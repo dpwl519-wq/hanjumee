@@ -1025,6 +1025,72 @@
     border-color:#AFD6BE;
     color:var(--green-deep);
   }
+  .seg.four .seat-direct{
+    grid-column:1 / -1;
+    height:38px;
+    flex-direction:row;
+    gap:6px;
+    font-size:12px;
+  }
+  .seg.four .seat-direct .em{ font-size:12px; }
+  .seat-stepper{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:12px;
+    margin:-4px 0 14px;
+    padding:8px 12px;
+    border:1.5px solid #EAE3D1;
+    border-radius:15px;
+    background:#FCFAF1;
+  }
+  .seat-stepper[hidden]{ display:none; }
+  .seat-stepper button{
+    width:34px;
+    height:34px;
+    border:1.5px solid #E3DCC8;
+    border-radius:11px;
+    background:#fff;
+    color:var(--green-deep);
+    font-size:19px;
+    font-weight:800;
+    line-height:1;
+    cursor:pointer;
+  }
+  .seat-stepper button:disabled{ opacity:.32; cursor:default; }
+  .seat-stepper button:active:not(:disabled){ transform:scale(.95); }
+  .seat-stepper .val{
+    min-width:80px;
+    text-align:center;
+    font-size:16px;
+    font-weight:800;
+    color:var(--green-deep);
+    letter-spacing:-.02em;
+  }
+  .seat-stepper .val small{ font-size:11.5px; font-weight:700; color:#7C8470; margin-left:2px; }
+  .seat-stepper .range{ font-size:11px; font-weight:600; color:#9AA28C; letter-spacing:-.02em; }
+
+  .time-direct{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    margin:-5px 0 12px;
+  }
+  .time-direct .opt{
+    flex:0 0 auto;
+    height:42px;
+    padding:0 11px;
+    font-size:12.5px;
+    white-space:nowrap;
+  }
+  .time-direct .time-input{
+    flex:1 1 auto;
+    min-width:0;
+    height:42px;
+    padding:0 12px;
+    border-radius:13px;
+    font-size:13.5px;
+  }
 
   /* appointment */
   .opts{
@@ -1439,6 +1505,20 @@
   .prop-head .ago{ font-size:10.5px; font-weight:600; color:#A8AF9A; flex:0 0 auto; }
   .prop-terms{ display:flex; align-items:center; gap:5px; margin-top:8px; flex-wrap:wrap; }
   .prop-terms .pill{ height:22px; font-size:11px; }
+  .prop-time{
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    margin-top:7px;
+    padding:4px 9px;
+    border-radius:10px;
+    background:#EDF5EF;
+    color:#2C7A51;
+    font-size:11.5px;
+    font-weight:800;
+    letter-spacing:-.02em;
+  }
+  .prop-time .em{ font-size:11px; }
   .prop-content{
     margin:6px 0 0;
     font-size:13px;
@@ -1910,6 +1990,13 @@
         <button type="button" data-seat="2" aria-pressed="false"><span class="em">2명</span>나눔</button>
         <button type="button" data-seat="3" aria-pressed="false"><span class="em">3명</span>나눔</button>
         <button type="button" data-seat="4" aria-pressed="false"><span class="em">4명</span>나눔</button>
+        <button type="button" data-seat="direct" class="seat-direct" aria-pressed="false"><span class="em">＋</span>직접 입력 · 5명+</button>
+      </div>
+      <div class="seat-stepper" id="seatStepper" hidden>
+        <button type="button" id="seatDown" aria-label="인원 줄이기">−</button>
+        <span class="val"><b id="seatVal">5</b><small>명</small></span>
+        <button type="button" id="seatUp" aria-label="인원 늘리기">+</button>
+        <span class="range">2~20명</span>
       </div>
 
       <div class="write-field">
@@ -2142,21 +2229,21 @@
   var proposals = {
     m1: [
       {
-        id:"p1", by:"감자도리", av:"🥔", temp:38.2,
+        id:"p1", by:"감자도리", av:"🥔", temp:38.2, time:"오늘 19:30",
         method:"cash", amount:1500, want:"",
         content:"쪽파 반 단이면 1,000원에 살게요",
         note:"퇴근 7시 반쯤 정문에서 만나요",
         ago:"5분 전", picked:false
       },
       {
-        id:"p2", by:"요리하는곰", av:"🐻", temp:37.4,
+        id:"p2", by:"요리하는곰", av:"🐻", temp:37.4, time:"내일 08:00",
         method:"swap", amount:0, want:"마늘 한 줌 + 청양고추",
         content:"마늘 한 줌이랑 청양고추 조금 있어요",
         note:"양은 서로 맞춰요. 내일 아침도 괜찮아요",
         ago:"12분 전", picked:false
       },
       {
-        id:"p3", by:"밤산책", av:"🌙", temp:36.8,
+        id:"p3", by:"밤산책", av:"🌙", temp:36.8, time:"오늘 20:30",
         method:"cash", amount:2000, want:"",
         content:"2,000원에 살게요. 오늘 8시 반 어때요?",
         note:"역 3번 출구 쪽으로 나가면 가까워요",
@@ -2280,9 +2367,10 @@
   }
 
   function proposalTerms(p){
-    return p.method === "swap"
+    var t = p.method === "swap"
       ? '🔄 ' + esc(p.want || "물물교환")
       : '💵 ' + (p.amount ? won(p.amount) : "가격 협의");
+    return t + (p.time ? ' · ⏰ ' + esc(p.time) : '');
   }
 
   /* ---------------- scope ---------------- */
@@ -2670,6 +2758,7 @@
 
   /* ---------------- 제안 보내기 ---------------- */
   var proposeItem = null;
+  var proposeTime = "";
   var proposeMethod = "cash";
 
   function proposePlaceholder(m){
@@ -2681,6 +2770,8 @@
     proposeItem = it;
     proposeMethod = it.method === "swap" ? "swap" : "cash";
     var cat = CATS[it.cat];
+    var pTimes = uniq((it.when && it.when !== "시간 협의" ? [it.when] : []).concat(TIME_OPTS));
+    proposeTime = (it.when && it.when !== "시간 협의") ? it.when : "";
 
     $("proposeBody").innerHTML = '' +
       '<div class="sheet-head">' +
@@ -2695,6 +2786,16 @@
       '<div class="write-field">' +
         '<label class="field-label" for="pContent" id="pContentLabel">제안 내용</label>' +
         '<input class="input" id="pContent" type="text" maxlength="46" autocomplete="off" placeholder="' + esc(proposePlaceholder(proposeMethod)) + '">' +
+      '</div>' +
+      '<span class="field-label">가능한 시간 <span class="soft">· 직접 적어도 돼요</span></span>' +
+      '<div class="opts" id="propTimeOpts" role="group" aria-label="가능한 시간">' +
+        pTimes.map(function(t){
+          return '<button class="opt" type="button" data-v="' + esc(t) + '" aria-pressed="' + (t === proposeTime) + '">' + esc(t) + '</button>';
+        }).join("") +
+      '</div>' +
+      '<div class="time-direct">' +
+        '<button class="opt" type="button" data-direct="ptime" aria-pressed="false">✏️ 직접 입력</button>' +
+        '<input class="input time-input" id="propTimeInput" type="text" maxlength="30" autocomplete="off" placeholder="예: 내일 14:30" aria-label="가능한 시간 직접 입력">' +
       '</div>' +
       '<div class="write-field">' +
         '<label class="field-label" for="pNote">한마디 <span class="soft">· 선택</span></label>' +
@@ -2718,6 +2819,31 @@
       return;
     }
 
+    var pdir = e.target.closest("[data-direct='ptime']");
+    if(pdir){
+      var pinp = $("propTimeInput");
+      proposeTime = pinp ? pinp.value.trim() : "";
+      Array.prototype.forEach.call(document.querySelectorAll("#propTimeOpts .opt"), function(o){
+        o.setAttribute("aria-pressed", "false");
+      });
+      pdir.setAttribute("aria-pressed", "true");
+      if(pinp) pinp.focus();
+      return;
+    }
+
+    var ptime = e.target.closest("#propTimeOpts .opt");
+    if(ptime){
+      proposeTime = ptime.getAttribute("data-v");
+      Array.prototype.forEach.call(document.querySelectorAll("#propTimeOpts .opt"), function(o){
+        o.setAttribute("aria-pressed", String(o === ptime));
+      });
+      var pi2 = $("propTimeInput");
+      if(pi2) pi2.value = "";
+      var pd2 = document.querySelector("[data-direct='ptime']");
+      if(pd2) pd2.setAttribute("aria-pressed", "false");
+      return;
+    }
+
     if(e.target.closest("#proposeSend")){
       if(!proposeItem) return;
       var content = $("pContent").value.trim();
@@ -2725,6 +2851,12 @@
       if(!content){
         toast("제안 내용을 적어 주세요");
         $("pContent").focus();
+        return;
+      }
+      if(!proposeTime){
+        toast("가능한 시간을 골라 주세요");
+        var pit = $("propTimeInput");
+        if(pit) pit.focus();
         return;
       }
 
@@ -2737,6 +2869,7 @@
         want:proposeMethod === "swap" ? content : "",
         content:content,
         note:note,
+        time:proposeTime,
         ago:"방금",
         status:"답변 대기",
         picked:false
@@ -2767,6 +2900,21 @@
       var cur = proposeItem;
       closeSheet($("proposeSheet"));
       if(cur) setTimeout(function(){ openDetail(cur.id); }, 40);
+    }
+  });
+
+  $("proposeBody").addEventListener("input", function(e){
+    if(!e.target || e.target.id !== "propTimeInput") return;
+    var v = e.target.value.trim();
+    var d = document.querySelector("[data-direct='ptime']");
+    if(d) d.setAttribute("aria-pressed", "true");
+    if(v){
+      proposeTime = v;
+      Array.prototype.forEach.call(document.querySelectorAll("#propTimeOpts .opt"), function(o){
+        o.setAttribute("aria-pressed", "false");
+      });
+    }else{
+      proposeTime = "";
     }
   });
 
@@ -2819,6 +2967,7 @@
               '<small>여의도동 인증 · 매너 ' + p.temp.toFixed(1) + '°C</small></div>' +
             '<span class="ago">' + esc(p.ago) + '</span>' +
           '</div>' +
+          (p.time ? '<div class="prop-time"><span class="em">⏰</span>' + esc(p.time) + ' 가능</div>' : '') +
           '<div class="prop-terms">' +
             (p.method === "swap"
               ? '<span class="pill m-swap"><span class="em">🔄</span>' + esc(p.want || "물물교환") + '</span>'
@@ -3050,11 +3199,16 @@
 
   /* ---- 시간·장소 고르기 ---- */
   function optGroupsHTML(times, places){
+    var custom = !!pick.time && times.indexOf(pick.time) === -1;
     return '<span class="field-label">만날 시간</span>' +
       '<div class="opts" data-kind="time">' +
         times.map(function(t){
           return '<button class="opt" type="button" data-v="' + esc(t) + '" aria-pressed="' + (t === pick.time) + '">' + esc(t) + '</button>';
         }).join("") +
+      '</div>' +
+      '<div class="time-direct">' +
+        '<button class="opt" type="button" data-direct="time" aria-pressed="' + (custom ? 'true' : 'false') + '">✏️ 직접 입력</button>' +
+        '<input class="input time-input" id="timeInput" type="text" maxlength="30" placeholder="예: 토요일 오전 11시" autocomplete="off" aria-label="만날 시간 직접 입력" value="' + (custom ? esc(pick.time) : '') + '">' +
       '</div>' +
       '<span class="field-label">만날 장소</span>' +
       '<div class="opts" data-kind="place">' +
@@ -3067,9 +3221,10 @@
   function openAppt(it, proposal){
     apptCtx = { item:it, proposal: proposal || null };
     reschedCtx = null;
-    var times  = uniq([it.when].concat(TIME_OPTS));
+    var pTime  = proposal && proposal.time ? proposal.time : "";
+    var times  = uniq([pTime, it.when].concat(TIME_OPTS));
     var places = uniq([it.place].concat(PLACE_OPTS));
-    pick.time  = it.when || times[0];
+    pick.time  = pTime || it.when || times[0];
     pick.place = it.place || places[0];
 
     var who  = proposal ? proposal.by : it.owner;
@@ -3126,19 +3281,44 @@
   }
 
   $("apptBody").addEventListener("click", function(e){
-    var opt = e.target.closest(".opt");
+    var dir = e.target.closest("[data-direct='time']");
+    if(dir){
+      var ti = $("timeInput");
+      var cur = ti ? ti.value.trim() : "";
+      Array.prototype.forEach.call(document.querySelectorAll('#apptBody .opts[data-kind="time"] .opt'), function(o){
+        o.setAttribute("aria-pressed", "false");
+      });
+      dir.setAttribute("aria-pressed", "true");
+      pick.time = cur;
+      if(ti) ti.focus();
+      return;
+    }
+
+    var opt = e.target.closest(".opts .opt");
     if(opt){
       var group = opt.parentNode;
       Array.prototype.forEach.call(group.querySelectorAll(".opt"), function(o){
         o.setAttribute("aria-pressed", String(o === opt));
       });
       pick[group.getAttribute("data-kind")] = opt.getAttribute("data-v");
+      if(group.getAttribute("data-kind") === "time"){
+        var inp = $("timeInput");
+        if(inp) inp.value = "";
+        var db = document.querySelector("#apptBody [data-direct='time']");
+        if(db) db.setAttribute("aria-pressed", "false");
+      }
       return;
     }
 
     if(e.target.closest("#apptConfirm")){
       var ctx = apptCtx;
       if(!ctx.item) return;
+      if(!String(pick.time || "").trim()){
+        toast("만날 시간을 골라 주세요");
+        var t0 = $("timeInput");
+        if(t0) t0.focus();
+        return;
+      }
       var pr = ctx.proposal;
       var appt = {
         itemId: ctx.item.id,
@@ -3171,6 +3351,12 @@
 
     if(e.target.closest("#apptMoveConfirm")){
       if(!reschedCtx) return;
+      if(!String(pick.time || "").trim()){
+        toast("만날 시간을 골라 주세요");
+        var t1 = $("timeInput");
+        if(t1) t1.focus();
+        return;
+      }
       var a = reschedCtx;
       var changed = (a.when !== pick.time || a.place !== pick.place);
       a.prevWhen = a.when;
@@ -3224,6 +3410,20 @@
       var done = apptNow;
       closeSheet($("apptSheet"));
       if(done) setTimeout(function(){ openDetail(done.itemId); }, 40);
+    }
+  });
+
+  $("apptBody").addEventListener("input", function(e){
+    if(!e.target || e.target.id !== "timeInput") return;
+    var v = e.target.value.trim();
+    var dir = document.querySelector("#apptBody [data-direct='time']");
+    var opts = document.querySelectorAll('#apptBody .opts[data-kind="time"] .opt');
+    if(dir) dir.setAttribute("aria-pressed", "true");
+    if(v){
+      pick.time = v;
+      Array.prototype.forEach.call(opts, function(o){ o.setAttribute("aria-pressed", "false"); });
+    }else{
+      pick.time = "";
     }
   });
 
@@ -3373,13 +3573,47 @@
     syncWriteMethod();
   });
 
+  var SEAT_MIN = 2, SEAT_MAX = 20;
+
+  function syncSeatStepper(show){
+    var box = $("seatStepper");
+    if(!box) return;
+    if(!show){ box.hidden = true; return; }
+    box.hidden = false;
+    var v = Math.min(SEAT_MAX, Math.max(SEAT_MIN, state.seats || SEAT_MIN));
+    state.seats = v;
+    $("seatVal").textContent = String(v);
+    $("seatDown").disabled = v <= SEAT_MIN;
+    $("seatUp").disabled = v >= SEAT_MAX;
+  }
+
   $("seatSeg").addEventListener("click", function(e){
     var btn = e.target.closest("button[data-seat]");
     if(!btn) return;
-    state.seats = Number(btn.getAttribute("data-seat")) || 1;
+    var raw = btn.getAttribute("data-seat");
+    if(raw === "direct"){
+      state.seats = (state.seats >= 5 && state.seats <= SEAT_MAX) ? state.seats : 5;
+      Array.prototype.forEach.call(this.querySelectorAll("button"), function(b){
+        b.setAttribute("aria-pressed", String(b === btn));
+      });
+      syncSeatStepper(true);
+      return;
+    }
+    state.seats = Number(raw) || 1;
     Array.prototype.forEach.call(this.querySelectorAll("button"), function(b){
       b.setAttribute("aria-pressed", String(b === btn));
     });
+    syncSeatStepper(false);
+  });
+
+  $("seatStepper").addEventListener("click", function(e){
+    var b = e.target.closest("button");
+    if(!b) return;
+    var d = b.id === "seatUp" ? 1 : (b.id === "seatDown" ? -1 : 0);
+    if(!d) return;
+    var next = (state.seats || SEAT_MIN) + d;
+    state.seats = Math.min(SEAT_MAX, Math.max(SEAT_MIN, next));
+    syncSeatStepper(true);
   });
 
   var seq = 6;
@@ -3456,6 +3690,7 @@
     Array.prototype.forEach.call(document.querySelectorAll("#seatSeg button"), function(b){
       b.setAttribute("aria-pressed", String(b.getAttribute("data-seat") === "1"));
     });
+    syncSeatStepper(false);
     closeSheet($("writeSheet"));
     toast("올렸어요 · 이웃이 제안하면 [내 나눔]에서 골라요");
   });
