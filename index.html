@@ -1,0 +1,3197 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#EAF6EE">
+<title>동네한줌</title>
+<link rel="icon" type="image/png" sizes="512x512" href="app-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-title" content="동네한줌">
+<style>
+  :root{
+    --bg:#FAF8F0;
+    --sheet:#FFFDF8;
+    --card:#FFFFFF;
+    --ink:#26311F;
+    --ink-2:#4A5540;
+    --muted:#79836A;
+    --faint:#A2A88F;
+    --line:#EDE7D6;
+    --green:#2D8A56;
+    --green-2:#38A169;
+    --green-deep:#1F6B42;
+    --green-tint:#EAF6EE;
+    --wood:#7A5C3E;
+    --wood-tint:#F3EDE1;
+    --carrot:#E97438;
+    --carrot-ink:#C85B22;
+    --carrot-tint:#FDEDE1;
+    --r-card:22px;
+    --shadow-card:0 2px 0 #EFE7D5, 0 16px 26px -22px rgba(90,70,40,.45);
+  }
+
+  *,*::before,*::after{ box-sizing:border-box; }
+  html,body{ height:100%; }
+
+  body{
+    margin:0;
+    background:#F2EFE3;
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard Variable",Pretendard,"Noto Sans CJK KR",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    overflow:hidden;
+    -webkit-tap-highlight-color:transparent;
+    -webkit-text-size-adjust:100%;
+  }
+
+  button,input,textarea{ font-family:inherit; }
+  button{ -webkit-tap-highlight-color:transparent; }
+
+  .app{
+    position:relative;
+    height:100dvh;
+    max-width:430px;
+    margin:0 auto;
+    display:flex;
+    flex-direction:column;
+    background:var(--bg);
+    overflow:hidden;
+    user-select:none;
+  }
+
+  /* ---------- App bar ---------- */
+  .appbar{
+    flex:0 0 auto;
+    background:linear-gradient(180deg,#E6F5EC 0%,#F3FAF5 62%,#FAF8F0 100%);
+    border-bottom:1.5px dashed #D9E9D9;
+    padding-top:calc(10px + env(safe-area-inset-top));
+    z-index:10;
+  }
+
+  .appbar-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding:3px 18px 11px;
+  }
+
+  .brand{ margin:0; flex:0 0 auto; }
+  .brand-btn{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    margin:0;
+    padding:0;
+    border:0;
+    background:none;
+    color:var(--ink);
+    font-size:22px;
+    font-weight:800;
+    line-height:1.1;
+    letter-spacing:-.05em;
+    cursor:pointer;
+    transition:transform .12s;
+  }
+  .brand-btn:active{ transform:scale(.97); }
+  .brand .mascot{
+    width:43px; height:43px;
+    flex:0 0 auto;
+    margin:-5px 0 -5px -1px;
+    border-radius:50%;
+    background:#FFFDF7 url("hanjumi-face.png") no-repeat 50% 36%;
+    background-size:126%;
+    border:2px solid #CFE3D3;
+    box-shadow:0 2px 0 rgba(45,138,86,.12), inset 0 0 0 2px #FFFDF8;
+  }
+  .brand em{ font-style:normal; color:var(--green-deep); }
+
+  .loc-badge{
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    height:32px;
+    padding:0 9px 0 10px;
+    border:1.5px solid #CFE4D6;
+    border-radius:999px;
+    background:#FFFFFF;
+    color:var(--green-deep);
+    font-size:12px;
+    font-weight:700;
+    letter-spacing:-.02em;
+    cursor:pointer;
+    white-space:nowrap;
+    transition:background .15s, transform .15s;
+    min-width:0;
+    max-width:206px;
+    box-shadow:0 2px 0 rgba(45,138,86,.10);
+  }
+  .loc-badge:active{ transform:scale(.96); background:#F6FBF7; }
+  .loc-badge .em{ font-size:12.5px; line-height:1; }
+  .loc-badge .nm{
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    max-width:86px;
+  }
+  .loc-badge .sep{ color:#B9CBB8; font-weight:600; }
+  .loc-badge .dist{ color:var(--green); flex:0 0 auto; }
+  .loc-badge .chev{ width:10px; height:10px; color:#9DB79F; flex:0 0 auto; }
+
+  /* scope toggle */
+  .scope{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:2px;
+    margin:0 14px 10px;
+    padding:3px;
+    background:rgba(255,255,255,.78);
+    border:1.5px solid #D3E7D9;
+    border-radius:14px;
+  }
+  .scope button{
+    height:33px;
+    border:0;
+    border-radius:10px;
+    background:transparent;
+    color:#63765C;
+    font-size:11.5px;
+    font-weight:700;
+    letter-spacing:-.04em;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:2px;
+    cursor:pointer;
+    transition:background .16s, color .16s, box-shadow .16s;
+    white-space:nowrap;
+    padding:0 1px;
+    min-width:0;
+  }
+  .scope button .em{ font-size:11.5px; line-height:1; }
+  .scope button[aria-pressed="true"]{
+    background:linear-gradient(165deg,#3BA96C,#2D8A56);
+    color:#fff;
+    box-shadow:0 2px 0 #1F6B42, 0 8px 14px -10px rgba(31,107,66,.9);
+  }
+
+  .chips{
+    display:flex;
+    gap:5px;
+    padding:0 14px 12px;
+    overflow-x:auto;
+    scrollbar-width:none;
+  }
+  .chips::-webkit-scrollbar{ display:none; }
+
+  .chip{
+    flex:0 0 auto;
+    display:inline-flex;
+    align-items:center;
+    gap:3px;
+    height:35px;
+    padding:0 11px;
+    border:1.5px solid #E6DFCC;
+    border-radius:999px;
+    background:#FFFFFF;
+    color:#6C7460;
+    font-size:12.5px;
+    font-weight:600;
+    letter-spacing:-.03em;
+    cursor:pointer;
+    transition:background .18s, color .18s, border-color .18s, box-shadow .18s, transform .12s;
+  }
+  .chip:active{ transform:scale(.96); }
+  .chip .em{ font-size:12.5px; line-height:1; }
+  .chip[aria-pressed="true"]{
+    background:linear-gradient(165deg,#3BA96C,#2D8A56);
+    border-color:#2D8A56;
+    color:#fff;
+    box-shadow:0 2px 0 #1F6B42;
+  }
+
+  /* ---------- Landing (메인 화면) ---------- */
+  .landing{
+    position:absolute;
+    inset:0;
+    z-index:40;
+    display:flex;
+    flex-direction:column;
+    padding:calc(12px + env(safe-area-inset-top)) 20px calc(14px + env(safe-area-inset-bottom));
+    background:
+      radial-gradient(125% 58% at 50% -4%, #DEF3E6 0%, #EFF8F1 42%, rgba(250,248,240,0) 74%),
+      var(--bg);
+    overflow:hidden;
+  }
+  .landing[hidden]{ display:none; }
+  /* 탭한 그 프레임에 display:none을 넣으면 렌더러가 죽는 사례가 있어
+     레이어를 없애지 않고 화면 밖으로 밀어 숨긴다 */
+  .landing.is-out{ transform:translateX(-101%); visibility:hidden; pointer-events:none; }
+  .landing::after{
+    content:"";
+    position:absolute;
+    left:0; right:0; bottom:0;
+    height:230px;
+    background:linear-gradient(180deg, rgba(59,169,108,0) 0%, rgba(59,169,108,.055) 58%, rgba(59,169,108,.11) 100%);
+    pointer-events:none;
+  }
+  .ld-in{
+    position:relative;
+    z-index:1;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-evenly;
+    height:100%;
+    min-height:0;
+  }
+
+  .ld-top{
+    flex:0 0 auto;
+    min-height:0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:flex-start;
+    text-align:center;
+  }
+  .ld-figure{ position:relative; display:block; }
+  .ld-shadow{
+    position:absolute;
+    left:50%; bottom:4px;
+    width:168px; height:20px;
+    transform:translateX(-50%);
+    border-radius:50%;
+    background:radial-gradient(ellipse at center, rgba(96,74,42,.19), rgba(96,74,42,0) 72%);
+  }
+  .ld-hero{
+    position:relative;
+    display:block;
+    height:180px;
+    width:auto;
+    max-width:100%;
+  }
+  .ld-brand{
+    margin:4px 0 0;
+    font-size:30px;
+    font-weight:800;
+    line-height:1.05;
+    letter-spacing:-.06em;
+    color:var(--ink);
+  }
+  .ld-brand em{ font-style:normal; color:var(--green-deep); }
+  .ld-tag{
+    margin:6px 0 0;
+    font-size:13px;
+    font-weight:600;
+    letter-spacing:-.03em;
+    color:#7B866D;
+  }
+
+  .ld-mid{ padding:2px 0 0; flex:0 0 auto; }
+  .ld-q{
+    margin:0 0 11px;
+    text-align:center;
+    font-size:16.5px;
+    font-weight:800;
+    letter-spacing:-.045em;
+    color:var(--ink);
+  }
+  .ld-q .sp{ color:var(--green-deep); }
+  .ld-grid{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+  .ld-card{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    min-width:0;
+    height:80px;
+    padding:0 12px;
+    border:1.5px solid #E9E2CE;
+    border-radius:20px;
+    background:#FFFFFF;
+    box-shadow:0 2px 0 #EFE7D5, 0 16px 24px -22px rgba(90,70,40,.55);
+    cursor:pointer;
+    text-align:left;
+    transition:transform .13s, background .14s, border-color .14s;
+  }
+  .ld-card:active{ transform:scale(.975); background:#FFFEFA; border-color:#CFE4D6; }
+  .ld-card .em{
+    width:39px; height:39px;
+    border-radius:13px;
+    background:var(--tint,#EAF6EE);
+    display:grid;
+    place-items:center;
+    font-size:19px;
+    flex:0 0 auto;
+  }
+  .ld-card .tx{ min-width:0; }
+  .ld-card .lb{
+    display:block;
+    font-size:14.5px;
+    font-weight:800;
+    letter-spacing:-.045em;
+    color:var(--ink);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .ld-card .sm{
+    display:block;
+    margin-top:1px;
+    font-size:10.5px;
+    font-weight:600;
+    letter-spacing:-.02em;
+    color:#9AA389;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+
+  .ld-cta{
+    width:100%;
+    height:56px;
+    border:0;
+    border-radius:18px;
+    background:linear-gradient(165deg,#3BA96C,#2D8A56);
+    color:#fff;
+    font-size:16px;
+    font-weight:800;
+    letter-spacing:-.04em;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:7px;
+    cursor:pointer;
+    box-shadow:0 4px 0 #1F6B42, 0 18px 24px -18px rgba(31,107,66,.95);
+    transition:transform .12s, box-shadow .15s;
+  }
+  .ld-cta:active{ transform:translateY(2px); box-shadow:0 2px 0 #1F6B42; }
+  .ld-cta .em{ font-size:15px; line-height:1; }
+
+  /* ---------- Feed ---------- */
+  .feed{
+    flex:1 1 auto;
+    min-height:0;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    padding:13px 16px calc(96px + env(safe-area-inset-bottom));
+    display:flex;
+    flex-direction:column;
+    gap:11px;
+  }
+
+  .card{
+    position:relative;
+    display:grid;
+    grid-template-columns:100px minmax(0,1fr);
+    gap:13px;
+    padding:13px;
+    min-height:126px;
+    border:1.5px solid #EFE8D6;
+    border-radius:var(--r-card);
+    background:var(--card);
+    box-shadow:var(--shadow-card);
+    cursor:pointer;
+    transition:transform .14s ease, background .14s ease;
+    animation:cardIn .28s ease both;
+  }
+  .card:active{ transform:scale(.986); background:#FFFEFA; }
+  .card:focus-visible{ outline:2px solid var(--green); outline-offset:2px; }
+
+  @keyframes cardIn{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:none; } }
+
+  .thumb{
+    border-radius:16px;
+    background:var(--tint,#EAF6EE);
+    display:grid;
+    place-items:center;
+    font-size:40px;
+    line-height:1;
+    min-height:100px;
+    border:1.5px dashed rgba(45,138,86,.26);
+  }
+
+  .card-body{
+    min-width:0;
+    display:flex;
+    flex-direction:column;
+    gap:5px;
+    padding-top:1px;
+  }
+
+  .badges{
+    display:flex;
+    align-items:center;
+    gap:5px;
+    flex-wrap:nowrap;
+    overflow:hidden;
+  }
+
+  .pill{
+    display:inline-flex;
+    align-items:center;
+    gap:3px;
+    height:21px;
+    padding:0 7px;
+    border-radius:7px;
+    font-size:10.5px;
+    font-weight:700;
+    letter-spacing:-.02em;
+    white-space:nowrap;
+    flex:0 0 auto;
+  }
+  .pill .em{ font-size:10px; }
+  .pill.cat{ background:var(--cat-bg,#E4F4EA); color:var(--cat-fg,#1F7A4A); }
+  .pill.m-cash{ background:#E4F4EA; color:#1F7A4A; }
+  .pill.m-swap{ background:#F3EDE1; color:#7A5C3E; }
+  .pill.m-both{ background:#EDF2E0; color:#4C6B2C; }
+  .pill .or{ margin:0 1px; color:#9AAE8A; font-weight:700; }
+  .pill.m-both .em{ font-size:9.5px; }
+  .pill.hot{ background:var(--carrot-tint); color:var(--carrot-ink); }
+  .pill.hot::before{ content:""; width:5px; height:5px; border-radius:50%; background:currentColor; }
+  .pill.open{ background:var(--green-tint); color:var(--green-deep); }
+  .pill.neutral{ background:var(--wood-tint); color:var(--wood); }
+
+  .dist{
+    margin-left:auto;
+    font-size:10.5px;
+    font-weight:600;
+    color:var(--faint);
+    letter-spacing:-.01em;
+    flex:0 0 auto;
+    padding-left:2px;
+  }
+
+  .card-title{
+    margin:0;
+    font-size:16px;
+    font-weight:700;
+    line-height:1.3;
+    letter-spacing:-.035em;
+    color:var(--ink);
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+    word-break:keep-all;
+  }
+
+  .meta{
+    margin:0;
+    display:flex;
+    align-items:center;
+    gap:4px;
+    font-size:12px;
+    font-weight:500;
+    color:var(--muted);
+    letter-spacing:-.02em;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .meta svg{ width:11.5px; height:11.5px; flex:0 0 auto; color:#9CAA8C; }
+
+  .card-foot{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    margin-top:1px;
+  }
+
+  .cond{
+    margin:0;
+    display:flex;
+    align-items:center;
+    gap:4px;
+    font-size:13px;
+    font-weight:700;
+    letter-spacing:-.02em;
+    color:var(--green-deep);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .cond.swap{ color:var(--wood); }
+  .cond .tag{
+    display:inline-flex;
+    align-items:center;
+    height:17px;
+    padding:0 5px;
+    border-radius:5px;
+    background:var(--green-tint);
+    color:#4C8360;
+    font-size:10px;
+    font-weight:700;
+    letter-spacing:0;
+    flex:0 0 auto;
+  }
+
+  .temp{
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    height:19px;
+    padding:0 6px;
+    border-radius:6px;
+    background:var(--wood-tint);
+    color:var(--wood);
+    font-size:10.5px;
+    font-weight:700;
+    letter-spacing:-.01em;
+    white-space:nowrap;
+    flex:0 0 auto;
+  }
+  .temp::before{ content:""; width:4px; height:4px; border-radius:50%; background:currentColor; }
+  .temp.warm{ background:var(--green-tint); color:var(--green-deep); }
+  .temp.hot{ background:var(--carrot-tint); color:var(--carrot-ink); }
+
+  .empty{
+    margin:auto 4px;
+    text-align:center;
+    color:var(--muted);
+    font-size:14px;
+    line-height:1.7;
+    letter-spacing:-.02em;
+  }
+  .empty .mascot-lg{
+    display:block;
+    width:86px; height:86px;
+    margin:0 auto 4px;
+    background:url("hanjumi.png") no-repeat center/contain;
+  }
+  .empty strong{ display:block; color:var(--ink); font-size:16px; margin-bottom:4px; letter-spacing:-.03em; }
+
+  /* ---------- Tab bar ---------- */
+  .tabbar{
+    position:absolute;
+    left:0; right:0; bottom:0;
+    z-index:30;
+    height:calc(68px + env(safe-area-inset-bottom));
+    padding:0 8px env(safe-area-inset-bottom);
+    display:flex;
+    align-items:center;
+    gap:2px;
+    background:rgba(255,253,248,.97);
+    backdrop-filter:blur(18px);
+    -webkit-backdrop-filter:blur(18px);
+    border-top:1.5px solid #EDE6D3;
+  }
+
+  .tab{
+    flex:1 1 0;
+    height:100%;
+    border:0;
+    background:none;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+    color:#949B82;
+    font-size:10.5px;
+    font-weight:600;
+    letter-spacing:-.02em;
+    cursor:pointer;
+    transition:color .15s, transform .12s;
+  }
+  .tab:active{ transform:scale(.94); }
+  .tab.on{ color:var(--green-deep); }
+  .tab svg{ width:22px; height:22px; }
+
+  .fab{
+    flex:1.45 1 0;
+    height:46px;
+    margin:0 6px;
+    border:0;
+    border-radius:16px;
+    background:linear-gradient(165deg,#3BA96C,#2D8A56);
+    color:#fff;
+    font-size:14.5px;
+    font-weight:700;
+    letter-spacing:-.03em;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:3px;
+    cursor:pointer;
+    box-shadow:0 4px 0 #1F6B42, 0 12px 20px -14px rgba(31,107,66,.9);
+    transition:transform .12s, box-shadow .15s;
+  }
+  .fab:active{ transform:translateY(2px); box-shadow:0 2px 0 #1F6B42; }
+  .fab svg{ width:16px; height:16px; margin-top:-1px; }
+
+  /* ---------- Sheets ---------- */
+  .sheet-layer{
+    position:absolute;
+    inset:0;
+    z-index:60;
+    display:none;
+  }
+  .sheet-layer.open{ display:block; }
+
+  .scrim{
+    position:absolute;
+    inset:0;
+    background:rgba(38,49,31,.36);
+    opacity:0;
+    transition:opacity .26s ease;
+  }
+  .sheet-layer.open .scrim{ opacity:1; }
+
+  .sheet{
+    position:absolute;
+    left:0; right:0; bottom:0;
+    max-height:92%;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    background:var(--sheet);
+    border-radius:28px 28px 0 0;
+    padding:10px 20px calc(22px + env(safe-area-inset-bottom));
+    transform:translateY(102%);
+    transition:transform .32s cubic-bezier(.22,.8,.24,1);
+    box-shadow:0 -18px 40px -24px rgba(60,45,20,.45);
+  }
+  .sheet-layer.open .sheet{ transform:translateY(0); }
+
+  .grab{
+    width:38px; height:4px;
+    border-radius:999px;
+    background:#DBE7D8;
+    margin:0 auto 14px;
+  }
+
+  .sheet-head{ margin-bottom:13px; }
+  .sheet-title{
+    margin:0 0 5px;
+    font-size:19.5px;
+    font-weight:800;
+    letter-spacing:-.045em;
+    color:var(--ink);
+  }
+  .sheet-sub{
+    margin:0;
+    font-size:13px;
+    line-height:1.55;
+    color:var(--muted);
+    letter-spacing:-.02em;
+    word-break:keep-all;
+  }
+
+  .btn{
+    width:100%;
+    height:54px;
+    border:1.5px solid transparent;
+    border-radius:16px;
+    font-size:15.5px;
+    font-weight:700;
+    letter-spacing:-.03em;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    cursor:pointer;
+    transition:transform .12s, background .15s, box-shadow .15s, opacity .15s;
+  }
+  .btn:active{ transform:translateY(2px); }
+  .btn.primary{
+    background:linear-gradient(165deg,#3BA96C,#2D8A56);
+    color:#fff;
+    box-shadow:0 4px 0 #1F6B42;
+  }
+  .btn.primary:active{ box-shadow:0 2px 0 #1F6B42; }
+  .btn.ghost{ background:#F7F4E9; color:var(--ink-2); border-color:#E8E1CD; box-shadow:0 2px 0 #E8E1CD; }
+  .btn.ghost:active{ box-shadow:0 1px 0 #E8E1CD; background:#F1EDDF; }
+  .btn[disabled]{ opacity:.6; cursor:default; box-shadow:none; }
+  .btn-row{ display:flex; gap:9px; margin-top:14px; }
+  .btn-row .btn{ width:auto; }
+  .btn-row .grow{ flex:1.3; }
+  .btn-row .slim{ flex:1; }
+
+  .note{
+    margin:12px 2px;
+    font-size:12.5px;
+    line-height:1.6;
+    color:#78836B;
+    letter-spacing:-.02em;
+    word-break:keep-all;
+  }
+
+  /* radius figure */
+  .radius-fig{
+    position:relative;
+    height:126px;
+    margin:2px 0 14px;
+    border-radius:20px;
+    background:
+      radial-gradient(circle at 50% 90%, rgba(59,169,108,.16), rgba(59,169,108,0) 64%),
+      linear-gradient(180deg,#F8FDF9,#EFF8F2);
+    border:1.5px dashed #CFE6D6;
+    overflow:hidden;
+    display:grid;
+    place-items:center;
+  }
+  .radius-fig svg{ width:100%; height:100%; display:block; }
+
+  .loc-status{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    padding:11px 13px;
+    border-radius:14px;
+    background:var(--green-tint);
+    border:1.5px solid #D3EADB;
+    margin-bottom:12px;
+  }
+  .loc-status .dot{
+    width:8px; height:8px; border-radius:50%;
+    background:var(--green);
+    box-shadow:0 0 0 4px rgba(45,138,86,.15);
+    flex:0 0 auto;
+  }
+  .loc-status p{
+    margin:0;
+    font-size:12.5px;
+    line-height:1.45;
+    color:var(--ink-2);
+    letter-spacing:-.02em;
+  }
+  .loc-status b{ color:var(--green-deep); }
+
+  .field-label{
+    display:block;
+    margin:0 0 7px;
+    font-size:11.5px;
+    font-weight:700;
+    letter-spacing:-.02em;
+    color:#7D876C;
+  }
+  .field-label .soft{ color:#ABB298; font-weight:600; }
+
+  .pick-list{
+    display:flex;
+    flex-direction:column;
+    gap:7px;
+    margin:2px 0 4px;
+  }
+  .pick{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    width:100%;
+    padding:11px 12px;
+    border:1.5px solid #EAE3D1;
+    border-radius:15px;
+    background:#fff;
+    cursor:pointer;
+    text-align:left;
+    transition:background .15s, border-color .15s, transform .12s;
+  }
+  .pick:active{ transform:scale(.985); }
+  .pick .em{
+    width:32px; height:32px;
+    border-radius:10px;
+    background:var(--green-tint);
+    display:grid;
+    place-items:center;
+    font-size:15px;
+    flex:0 0 auto;
+  }
+  .pick .txt{ min-width:0; flex:1; }
+  .pick .nm{
+    display:block;
+    font-size:14px;
+    font-weight:700;
+    letter-spacing:-.03em;
+    color:var(--ink);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .pick .mt{
+    display:block;
+    margin-top:1px;
+    font-size:11.5px;
+    font-weight:500;
+    color:#959D86;
+    letter-spacing:-.02em;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .pick .ok{
+    font-size:10.5px;
+    font-weight:700;
+    color:#A3AA93;
+    background:#F6F3E8;
+    border-radius:6px;
+    padding:4px 6px;
+    flex:0 0 auto;
+  }
+  .pick[aria-pressed="true"]{
+    background:#F5FCF7;
+    border-color:#AFD6BE;
+  }
+  .pick[aria-pressed="true"] .ok{ background:#DDF0E4; color:var(--green-deep); }
+
+  .dong-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:7px;
+    margin:2px 0 4px;
+  }
+  .dong{
+    height:44px;
+    border:1.5px solid #EAE3D1;
+    border-radius:13px;
+    background:#fff;
+    color:#54604A;
+    font-size:13px;
+    font-weight:600;
+    letter-spacing:-.03em;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:5px;
+    transition:background .15s, border-color .15s, color .15s, transform .12s;
+  }
+  .dong:active{ transform:scale(.97); }
+  .dong[aria-pressed="true"]{
+    background:var(--green-tint);
+    border-color:#AFD6BE;
+    color:var(--green-deep);
+  }
+  .dong .cnt{ font-size:10.5px; font-weight:600; color:#A3AA93; }
+  .dong[aria-pressed="true"] .cnt{ color:#4C8360; }
+
+  .panel[hidden]{ display:none; }
+
+  /* detail */
+  .d-hero{
+    height:140px;
+    border-radius:18px;
+    background:var(--tint,#EAF6EE);
+    display:grid;
+    place-items:center;
+    font-size:58px;
+    line-height:1;
+    margin:2px 0 13px;
+    border:1.5px dashed rgba(45,138,86,.24);
+  }
+  .d-pills{ display:flex; align-items:center; gap:6px; margin-bottom:8px; }
+  .d-title{
+    margin:0 0 12px;
+    font-size:20.5px;
+    font-weight:800;
+    line-height:1.3;
+    letter-spacing:-.045em;
+    color:var(--ink);
+    word-break:keep-all;
+  }
+  .info-panel{
+    border:1.5px solid #EDE6D4;
+    border-radius:18px;
+    overflow:hidden;
+    background:#FFFDF7;
+  }
+  .info-row{
+    display:flex;
+    align-items:flex-start;
+    gap:10px;
+    padding:12px 13px;
+    border-bottom:1.5px solid #F2ECDC;
+  }
+  .info-row:last-child{ border-bottom:0; }
+  .info-row .ic{
+    width:24px; height:24px;
+    border-radius:8px;
+    background:var(--green-tint);
+    display:grid;
+    place-items:center;
+    flex:0 0 auto;
+    margin-top:1px;
+  }
+  .info-row .ic svg{ width:13px; height:13px; color:var(--green); }
+  .info-row .k{ display:block; font-size:10.5px; font-weight:700; color:#9EA68F; letter-spacing:-.01em; margin-bottom:2px; }
+  .info-row .v{ margin:0; font-size:14px; font-weight:600; color:var(--ink-2); letter-spacing:-.03em; line-height:1.4; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .info-row .v.green{ color:var(--green-deep); font-weight:700; }
+  .info-row .v .sub{ font-size:11.5px; font-weight:600; color:#8B9479; }
+  .info-row div .sub{ display:block; margin-top:2px; font-size:11.5px; font-weight:600; color:#8B9479; letter-spacing:-.02em; }
+
+  .d-memo{
+    margin:12px 2px 0;
+    font-size:13px;
+    line-height:1.6;
+    color:#65705A;
+    letter-spacing:-.02em;
+    word-break:keep-all;
+  }
+
+  .appt-strip{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-top:13px;
+    padding:11px 12px;
+    border-radius:15px;
+    background:var(--green-tint);
+    border:1.5px solid #D3EADB;
+  }
+  .appt-strip .txt{ flex:1; min-width:0; }
+  .appt-strip .k{ display:block; font-size:10.5px; font-weight:700; color:#5C9673; letter-spacing:-.01em; }
+  .appt-strip p{ margin:2px 0 0; font-size:13.5px; font-weight:700; color:var(--green-deep); letter-spacing:-.03em; word-break:keep-all; }
+  .appt-strip .q{ font-size:11.5px; font-weight:600; color:#6D8A78; letter-spacing:-.02em; }
+  .appt-strip.sent{ background:#FDF6E9; border-color:#F0E0C4; }
+  .appt-strip.sent .k{ color:#B5843C; }
+  .appt-strip.sent p{ color:#8A5F22; }
+  .appt-strip.sent .q{ color:#9C8156; }
+
+  .mini-btn{
+    height:30px;
+    padding:0 10px;
+    border:0;
+    border-radius:9px;
+    background:var(--green);
+    color:#fff;
+    font-size:11.5px;
+    font-weight:700;
+    letter-spacing:-.02em;
+    cursor:pointer;
+    flex:0 0 auto;
+    box-shadow:0 2px 0 #1F6B42;
+  }
+  .mini-btn:active{ transform:translateY(1px); box-shadow:0 1px 0 #1F6B42; }
+
+  /* write */
+  .write-field{ margin-bottom:11px; }
+  .input{
+    width:100%;
+    height:52px;
+    padding:0 14px;
+    border:1.5px solid #E7E0CB;
+    border-radius:15px;
+    background:#FCFAF1;
+    color:var(--ink);
+    font-size:15px;
+    font-weight:500;
+    letter-spacing:-.02em;
+    transition:border-color .15s, background .15s, box-shadow .15s;
+  }
+  .input::placeholder{ color:#B0B49B; font-weight:500; }
+  .input:focus{
+    outline:none;
+    border-color:#8CC9A4;
+    background:#fff;
+    box-shadow:0 0 0 4px rgba(45,138,86,.10);
+  }
+
+  .seg{
+    display:grid;
+    grid-template-columns:1fr 1fr 1fr;
+    gap:6px;
+    margin-bottom:14px;
+  }
+  .seg.two{ grid-template-columns:1fr 1fr; }
+  .seg button{
+    height:48px;
+    border:1.5px solid #EAE3D1;
+    border-radius:14px;
+    background:#fff;
+    color:#68725A;
+    font-size:12px;
+    font-weight:700;
+    letter-spacing:-.03em;
+    cursor:pointer;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:2px;
+    transition:background .15s, border-color .15s, color .15s, transform .12s;
+  }
+  .seg button .em{ font-size:14px; line-height:1; }
+  .seg button:active{ transform:scale(.97); }
+  .seg button[aria-pressed="true"]{
+    background:var(--green-tint);
+    border-color:#AFD6BE;
+    color:var(--green-deep);
+  }
+
+  /* appointment */
+  .opts{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:7px;
+    margin:0 0 14px;
+  }
+  .opt{
+    height:44px;
+    padding:0 10px;
+    border:1.5px solid #EAE3D1;
+    border-radius:13px;
+    background:#fff;
+    color:#56614A;
+    font-size:13px;
+    font-weight:600;
+    letter-spacing:-.03em;
+    cursor:pointer;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+    transition:background .15s, border-color .15s, color .15s, transform .12s;
+  }
+  .opts .opt:last-child:nth-child(odd){ grid-column:1 / -1; }
+  .opt:active{ transform:scale(.97); }
+  .opt[aria-pressed="true"]{
+    background:var(--green-tint);
+    border-color:#9FCFB2;
+    color:var(--green-deep);
+    font-weight:700;
+  }
+
+  .appt-card{
+    margin:2px 0 2px;
+    padding:22px 18px 20px;
+    border-radius:22px;
+    background:linear-gradient(180deg,#F4FCF7,#E7F5EC);
+    border:1.5px solid #C7E4D2;
+    text-align:center;
+  }
+  .appt-check{
+    width:46px; height:46px;
+    margin:0 auto 12px;
+    border-radius:50%;
+    background:linear-gradient(165deg,#3BA96C,#2D8A56);
+    color:#fff;
+    display:grid;
+    place-items:center;
+    box-shadow:0 3px 0 #1F6B42;
+  }
+  .appt-check svg{ width:22px; height:22px; }
+  .appt-kicker{
+    margin:0 0 4px;
+    font-size:11.5px;
+    font-weight:700;
+    letter-spacing:.02em;
+    color:#3F8A5C;
+  }
+  .appt-card h3{
+    margin:0 0 8px;
+    font-size:18px;
+    font-weight:800;
+    line-height:1.32;
+    letter-spacing:-.04em;
+    color:var(--ink);
+    word-break:keep-all;
+  }
+  .appt-when{
+    margin:0 0 4px;
+    font-size:14.5px;
+    font-weight:700;
+    color:var(--green-deep);
+    letter-spacing:-.02em;
+  }
+  .appt-with{
+    margin:0;
+    font-size:12px;
+    color:#6F8066;
+    letter-spacing:-.02em;
+  }
+
+  /* review */
+  .review-tags{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    margin:2px 0 16px;
+  }
+  .rtag{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    width:100%;
+    height:54px;
+    padding:0 14px;
+    border:1.5px solid #E9E2CE;
+    border-radius:15px;
+    background:#fff;
+    color:#4E5944;
+    font-size:13.5px;
+    font-weight:600;
+    letter-spacing:-.03em;
+    cursor:pointer;
+    text-align:left;
+    transition:background .15s, border-color .15s, color .15s, transform .12s;
+  }
+  .rtag:active{ transform:scale(.985); }
+  .rtag .emo{ font-size:18px; line-height:1; }
+  .rtag .chk{
+    margin-left:auto;
+    width:22px; height:22px;
+    border-radius:50%;
+    border:1.5px solid #E2DAC4;
+    display:grid;
+    place-items:center;
+    color:transparent;
+    flex:0 0 auto;
+  }
+  .rtag .chk svg{ width:13px; height:13px; }
+  .rtag[aria-pressed="true"]{
+    background:var(--green-tint);
+    border-color:#9FCFB2;
+    color:var(--green-deep);
+    font-weight:700;
+  }
+  .rtag[aria-pressed="true"] .chk{ background:var(--green); border-color:var(--green); color:#fff; }
+
+  .temp-step{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    margin:0 0 6px;
+    font-size:15px;
+    font-weight:800;
+    letter-spacing:-.03em;
+    color:var(--green-deep);
+  }
+  .temp-step .arrow{ color:#8FB79C; font-weight:700; }
+  .temp-step .to{ color:var(--carrot-ink); }
+
+  /* profile + mine */
+  .profile{
+    display:flex;
+    align-items:center;
+    gap:11px;
+    padding:11px 12px;
+    border-radius:16px;
+    background:#F4FBF6;
+    border:1.5px solid #DCEEE1;
+    margin-bottom:16px;
+  }
+  .profile .av{
+    width:40px; height:40px;
+    border-radius:50%;
+    background:linear-gradient(165deg,#3BA96C,#1F6B42);
+    color:#fff;
+    display:grid;
+    place-items:center;
+    font-size:15px;
+    font-weight:700;
+    flex:0 0 auto;
+    box-shadow:0 2px 0 #1A5C39;
+  }
+  .profile .txt{ min-width:0; flex:1; }
+  .profile .txt p{
+    margin:0;
+    font-size:14.5px;
+    font-weight:700;
+    letter-spacing:-.03em;
+    color:var(--ink);
+  }
+  .profile .txt small{
+    display:block;
+    margin-top:2px;
+    font-size:11.5px;
+    color:#7F8C72;
+    letter-spacing:-.02em;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+
+  .mine-list{ display:flex; flex-direction:column; gap:7px; margin:2px 0 4px; }
+  .mine-item{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:10px 11px;
+    border:1.5px solid #EDE6D4;
+    border-radius:15px;
+    background:#fff;
+  }
+  .mine-item .t{
+    width:40px; height:40px;
+    border-radius:11px;
+    display:grid;
+    place-items:center;
+    font-size:20px;
+    flex:0 0 auto;
+    background:var(--tint,#EAF6EE);
+    border:1.5px dashed rgba(45,138,86,.22);
+  }
+  .mine-item .txt{ min-width:0; flex:1; }
+  .mine-item .txt p{
+    margin:0;
+    font-size:13.5px;
+    font-weight:600;
+    color:var(--ink);
+    letter-spacing:-.03em;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .mine-item .txt small{
+    display:block;
+    margin-top:2px;
+    font-size:11px;
+    color:#939B84;
+    letter-spacing:-.02em;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .mine-item .flag{
+    font-size:10.5px;
+    font-weight:700;
+    color:var(--green-deep);
+    background:var(--green-tint);
+    border-radius:6px;
+    padding:4px 7px;
+    flex:0 0 auto;
+  }
+
+  /* 받은 제안 */
+  .prop-list{ display:flex; flex-direction:column; gap:8px; margin:2px 0 4px; }
+  .prop{
+    border:1.5px solid #EBE4D2;
+    border-radius:18px;
+    background:#fff;
+    padding:10px 13px 10px;
+    box-shadow:0 2px 0 #EFE7D5;
+    transition:border-color .15s, background .15s;
+  }
+  .prop.on{ background:#F6FCF8; border-color:#9FCFB2; }
+  .prop-head{ display:flex; align-items:center; gap:9px; }
+  .prop-head .av{
+    width:34px; height:34px;
+    border-radius:50%;
+    background:var(--green-tint);
+    border:1.5px solid #D3EADB;
+    display:grid;
+    place-items:center;
+    font-size:16px;
+    flex:0 0 auto;
+  }
+  .prop-head .who{ min-width:0; flex:1; }
+  .prop-head .who strong{
+    display:block;
+    font-size:13.5px;
+    font-weight:700;
+    letter-spacing:-.03em;
+    color:var(--ink);
+  }
+  .prop-head .who small{
+    display:block;
+    margin-top:1px;
+    font-size:10.5px;
+    font-weight:500;
+    color:#8B957C;
+    letter-spacing:-.02em;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .prop-head .ago{ font-size:10.5px; font-weight:600; color:#A8AF9A; flex:0 0 auto; }
+  .prop-terms{ display:flex; align-items:center; gap:5px; margin-top:8px; flex-wrap:wrap; }
+  .prop-terms .pill{ height:22px; font-size:11px; }
+  .prop-content{
+    margin:6px 0 0;
+    font-size:13px;
+    line-height:1.45;
+    color:var(--ink-2);
+    letter-spacing:-.02em;
+    word-break:keep-all;
+  }
+  .prop-note{
+    margin:2px 0 0;
+    font-size:11.5px;
+    line-height:1.45;
+    color:#95A089;
+    letter-spacing:-.02em;
+    word-break:keep-all;
+  }
+  .prop-foot{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    margin-top:8px;
+  }
+  .prop-state{
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:-.01em;
+    color:#99A28B;
+  }
+  .prop.on .prop-state{ color:#3F8A5C; }
+  .prop-pick{
+    height:34px;
+    padding:0 14px;
+    border:0;
+    border-radius:11px;
+    background:linear-gradient(165deg,#3BA96C,#2D8A56);
+    color:#fff;
+    font-size:12.5px;
+    font-weight:700;
+    letter-spacing:-.03em;
+    cursor:pointer;
+    box-shadow:0 2px 0 #1F6B42;
+    flex:0 0 auto;
+  }
+  .prop-pick:active{ transform:translateY(1px); box-shadow:0 1px 0 #1F6B42; }
+  .prop-pick[disabled]{ background:#E9EFE4; color:#8EA383; box-shadow:none; cursor:default; }
+
+  /* chat */
+  .chat-head{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding-bottom:12px;
+    border-bottom:1.5px solid #F0EADA;
+    margin-bottom:13px;
+  }
+  .chat-head .av{
+    width:38px; height:38px;
+    border-radius:50%;
+    background:var(--green-tint);
+    border:1.5px solid #D3EADB;
+    display:grid;
+    place-items:center;
+    font-size:18px;
+    flex:0 0 auto;
+  }
+  .chat-head strong{ display:block; font-size:14.5px; letter-spacing:-.03em; }
+  .chat-head small{ display:block; font-size:11px; color:var(--green); font-weight:600; margin-top:2px; }
+  .bubbles{ display:flex; flex-direction:column; gap:8px; margin-bottom:13px; max-height:36vh; overflow-y:auto; }
+  .bubble{
+    max-width:80%;
+    padding:10px 13px;
+    border-radius:14px;
+    font-size:13px;
+    line-height:1.5;
+    letter-spacing:-.02em;
+    word-break:keep-all;
+    background:#F4F1E6;
+    color:var(--ink-2);
+    align-self:flex-start;
+    border-top-left-radius:5px;
+  }
+  .bubble.me{
+    align-self:flex-end;
+    background:linear-gradient(165deg,#3BA96C,#2D8A56);
+    color:#fff;
+    border-radius:14px;
+    border-top-right-radius:5px;
+  }
+  .chat-form{ display:flex; gap:8px; }
+  .chat-form .input{ flex:1; }
+  .chat-form .send{
+    width:52px; height:52px;
+    border:0; border-radius:15px;
+    background:linear-gradient(165deg,#3BA96C,#2D8A56);
+    color:#fff;
+    display:grid; place-items:center;
+    cursor:pointer;
+    flex:0 0 auto;
+    box-shadow:0 3px 0 #1F6B42;
+  }
+  .chat-form .send svg{ width:19px; height:19px; }
+
+  /* toast */
+  .toast{
+    position:absolute;
+    left:50%;
+    bottom:calc(84px + env(safe-area-inset-bottom));
+    transform:translate(-50%,10px);
+    z-index:90;
+    max-width:calc(100% - 48px);
+    padding:11px 17px;
+    border-radius:12px;
+    background:rgba(38,49,31,.95);
+    color:#fff;
+    font-size:12.5px;
+    font-weight:600;
+    letter-spacing:-.02em;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease;
+    box-shadow:0 12px 24px -12px rgba(40,30,10,.6);
+  }
+  .toast.show{ opacity:1; transform:translate(-50%,0); }
+
+  @media (max-width:370px){
+    .ld-card{ height:76px; padding:0 10px; gap:7px; }
+    .ld-card .em{ width:34px; height:34px; font-size:17px; border-radius:11px; }
+    .ld-card .lb{ font-size:13.5px; }
+    .ld-card .sm{ font-size:10px; }
+    .landing{ padding-left:16px; padding-right:16px; }
+    .scope{ margin:0 10px 10px; }
+    .chips{ padding:0 10px 12px; gap:4px; }
+    .chip{ padding:0 9px; font-size:12px; }
+    .card{ grid-template-columns:88px minmax(0,1fr); gap:11px; padding:12px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{ animation-duration:.001ms !important; transition-duration:.001ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- 메인(첫 화면) -->
+  <section class="landing" id="landing" aria-label="동네한줌 메인">
+    <div class="ld-in">
+      <div class="ld-top">
+        <div class="ld-figure">
+          <span class="ld-shadow" aria-hidden="true"></span>
+          <img class="ld-hero" src="hanjumi-hero.png" alt="쪽파를 든 한줌이" width="210" height="180">
+        </div>
+        <h1 class="ld-brand"><em>동네</em>한줌</h1>
+        <p class="ld-tag">우리 동네 야채 소분 · 1+1 · 물물교환</p>
+      </div>
+
+      <div class="ld-mid">
+        <p class="ld-q">어디서 <span class="sp">나눌까요?</span></p>
+        <div class="ld-grid">
+          <button class="ld-card" type="button" data-go="apt">
+            <span class="em" style="--tint:#E7F2EC">🏢</span>
+            <span class="tx"><span class="lb">우리 아파트</span><span class="sm">같은 단지 주민</span></span>
+          </button>
+          <button class="ld-card" type="button" data-go="station">
+            <span class="em" style="--tint:#E9EEF6">🚇</span>
+            <span class="tx"><span class="lb">같은 역</span><span class="sm">역 300m 이웃</span></span>
+          </button>
+          <button class="ld-card" type="button" data-go="mart">
+            <span class="em" style="--tint:#FDEDE1">🛒</span>
+            <span class="tx"><span class="lb">동네 마트</span><span class="sm">마트 앞 100m</span></span>
+          </button>
+          <button class="ld-card" type="button" data-go="dong">
+            <span class="em" style="--tint:#EAF6EE">📍</span>
+            <span class="tx"><span class="lb">내 주변 500m</span><span class="sm">걸어서 5분</span></span>
+          </button>
+        </div>
+      </div>
+
+      <button class="ld-cta" id="goFeed" type="button" data-go="dong">
+        <span class="em">🥬</span>우리 동네 둘러보기
+      </button>
+    </div>
+  </section>
+
+  <header class="appbar">
+    <div class="appbar-row">
+      <h1 class="brand">
+        <button class="brand-btn" id="brandBtn" type="button" aria-label="동네한줌 메인으로">
+          <span class="mascot" aria-hidden="true"></span>
+          <span><em>동네</em>한줌</span>
+        </button>
+      </h1>
+      <button class="loc-badge" id="locBtn" type="button" aria-haspopup="dialog">
+        <span class="em" id="locEmoji">📍</span>
+        <span class="nm" id="locName">여의도동</span>
+        <span class="sep">·</span>
+        <span class="dist" id="locDist">500m</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+    </div>
+
+    <div class="scope" id="scopeSeg" role="group" aria-label="나눔 범위">
+      <button type="button" data-scope="apt" aria-pressed="false"><span class="em">🏢</span>아파트</button>
+      <button type="button" data-scope="station" aria-pressed="false"><span class="em">🚇</span>같은 역</button>
+      <button type="button" data-scope="mart" aria-pressed="false"><span class="em">🛒</span>마트</button>
+      <button type="button" data-scope="dong" aria-pressed="true"><span class="em">📍</span>500m</button>
+    </div>
+
+    <nav class="chips" id="chips" aria-label="나눔 카테고리">
+      <button class="chip" type="button" data-cat="all" aria-pressed="true">전체</button>
+      <button class="chip" type="button" data-cat="veg" aria-pressed="false"><span class="em">🥬</span>야채 소분</button>
+      <button class="chip" type="button" data-cat="bb" aria-pressed="false"><span class="em">🛍️</span>1+1 반반</button>
+      <button class="chip" type="button" data-cat="swaponly" aria-pressed="false"><span class="em">🔄</span>물물교환만</button>
+    </nav>
+  </header>
+
+  <main class="feed" id="feed" aria-label="동네 나눔 목록"></main>
+
+  <nav class="tabbar" aria-label="앱 메뉴">
+    <button class="tab on" type="button" data-nav="home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.6 12 4l8 6.6V19a1.6 1.6 0 0 1-1.6 1.6h-3.2V15H8.8v5.6H5.6A1.6 1.6 0 0 1 4 19v-8.4Z"/></svg>
+      홈
+    </button>
+    <button class="tab" type="button" data-nav="scope">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>
+      동네인증
+    </button>
+    <button class="fab" id="writeBtn" type="button" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      올리기
+    </button>
+    <button class="tab" type="button" data-nav="mine">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.2s-7.4-4.6-7.4-9.9A4.1 4.1 0 0 1 12 7a4.1 4.1 0 0 1 7.4 3.3c0 5.3-7.4 9.9-7.4 9.9Z"/></svg>
+      내 나눔
+    </button>
+  </nav>
+
+  <!-- 나눔 범위 / 위치 인증 -->
+  <div class="sheet-layer" id="scopeSheet">
+    <div class="scrim" data-close></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="scopeTitle">
+      <div class="grab"></div>
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="scopeTitle">동네 인증</h2>
+        <p class="sheet-sub" id="scopeSub">아파트 단지·같은 역·마트·동네 500m 중에서 나눔 범위를 골라요.</p>
+      </div>
+
+      <div class="scope" id="scopeSeg2" role="group" aria-label="나눔 범위" style="margin:0 0 14px">
+        <button type="button" data-scope="apt" aria-pressed="false"><span class="em">🏢</span>아파트</button>
+        <button type="button" data-scope="station" aria-pressed="false"><span class="em">🚇</span>같은 역</button>
+        <button type="button" data-scope="mart" aria-pressed="false"><span class="em">🛒</span>마트</button>
+        <button type="button" data-scope="dong" aria-pressed="true"><span class="em">📍</span>500m</button>
+      </div>
+
+      <!-- 우리 아파트 -->
+      <div class="panel" data-panel="apt" hidden>
+        <div class="radius-fig" aria-hidden="true">
+          <svg viewBox="0 0 340 126">
+            <circle cx="170" cy="58" r="43" fill="rgba(59,169,108,.07)" stroke="#C9E2D2" stroke-dasharray="4 6"/>
+            <rect x="150" y="36" width="40" height="38" rx="6" fill="#E3F3E9" stroke="#AFD6BE"/>
+            <g fill="#8FC9A6">
+              <rect x="157" y="43" width="7" height="7" rx="1.6"/>
+              <rect x="168" y="43" width="7" height="7" rx="1.6"/>
+              <rect x="179" y="43" width="7" height="7" rx="1.6"/>
+              <rect x="157" y="54" width="7" height="7" rx="1.6"/>
+              <rect x="168" y="54" width="7" height="7" rx="1.6"/>
+              <rect x="179" y="54" width="7" height="7" rx="1.6"/>
+            </g>
+            <rect x="166" y="64" width="8" height="10" rx="2" fill="#2D8A56"/>
+            <circle cx="228" cy="74" r="3.6" fill="#E97438"/>
+            <circle cx="117" cy="48" r="3.2" fill="#3BA96C" opacity=".6"/>
+            <circle cx="126" cy="82" r="2.8" fill="#3BA96C" opacity=".45"/>
+            <text x="170" y="119" text-anchor="middle" font-size="10.5" fill="#7F8F76" font-family="Pretendard, sans-serif">우리 단지 반경</text>
+          </svg>
+        </div>
+        <div class="loc-status">
+          <span class="dot"></span>
+          <p><b id="aptStatusName">여의도 자이</b> 주민으로 인증됐어요. 우리 단지 글만 보여요.</p>
+        </div>
+        <p class="note" style="margin-top:0">아파트 인증을 하면 <b>같은 단지 주민끼리만</b> 글을 올리고 나눌 수 있어요. GPS로 단지 위치를 확인한 뒤 동·호수를 골라요.</p>
+        <button class="btn primary" type="button" data-gps="apt" style="margin-bottom:16px">GPS로 단지 인증하기</button>
+        <span class="field-label">우리 단지 고르기</span>
+        <div class="pick-list" id="aptList">
+          <button class="pick" type="button" data-apt="여의도 자이" aria-pressed="true">
+            <span class="em">🏢</span>
+            <span class="txt"><span class="nm">여의도 자이</span><span class="mt">1,248세대 · 102동 · 120m</span></span>
+            <span class="ok">인증</span>
+          </button>
+          <button class="pick" type="button" data-apt="여의도 e편한세상" aria-pressed="false">
+            <span class="em">🏢</span>
+            <span class="txt"><span class="nm">여의도 e편한세상</span><span class="mt">958세대 · 260m</span></span>
+            <span class="ok">선택</span>
+          </button>
+          <button class="pick" type="button" data-apt="삼부아파트" aria-pressed="false">
+            <span class="em">🏢</span>
+            <span class="txt"><span class="nm">삼부아파트</span><span class="mt">640세대 · 410m</span></span>
+            <span class="ok">선택</span>
+          </button>
+          <button class="pick" type="button" data-apt="광장현대" aria-pressed="false">
+            <span class="em">🏢</span>
+            <span class="txt"><span class="nm">광장현대</span><span class="mt">1,120세대 · 480m</span></span>
+            <span class="ok">선택</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 같은 역 -->
+      <div class="panel" data-panel="station" hidden>
+        <div class="radius-fig" aria-hidden="true">
+          <svg viewBox="0 0 340 126">
+            <circle cx="170" cy="63" r="44" fill="rgba(59,169,108,.08)" stroke="#C9E2D2" stroke-dasharray="4 6"/>
+            <circle cx="170" cy="63" r="6" fill="#2D8A56"/>
+            <circle cx="170" cy="63" r="11" fill="none" stroke="rgba(45,138,86,.28)"/>
+            <circle cx="215" cy="81" r="4.4" fill="#E97438"/>
+            <circle cx="128" cy="40" r="4" fill="#3BA96C" opacity=".65"/>
+            <text x="170" y="116" text-anchor="middle" font-size="10.5" fill="#7F8F76" font-family="Pretendard, sans-serif">역 반경 300m</text>
+          </svg>
+        </div>
+        <div class="loc-status">
+          <span class="dot"></span>
+          <p><b id="stationStatusName">여의도역</b> 반경 300m 글을 보고 있어요.</p>
+        </div>
+        <p class="note" style="margin-top:0">자주 가는 역을 정해 두면 <b>같은 역을 쓰는 이웃</b>의 글만 모아 볼 수 있어요. 퇴근길에 들르기 좋아요.</p>
+        <button class="btn primary" type="button" data-gps="station" style="margin-bottom:16px">현재 위치로 가까운 역 찾기</button>
+        <span class="field-label">자주 가는 역</span>
+        <div class="pick-list" id="stationList">
+          <button class="pick" type="button" data-station="여의도역" aria-pressed="true">
+            <span class="em">🚇</span>
+            <span class="txt"><span class="nm">여의도역</span><span class="mt">5·9호선 · 도보 6분</span></span>
+            <span class="ok">인증</span>
+          </button>
+          <button class="pick" type="button" data-station="당산역" aria-pressed="false">
+            <span class="em">🚇</span>
+            <span class="txt"><span class="nm">당산역</span><span class="mt">2·9호선 · 도보 14분</span></span>
+            <span class="ok">선택</span>
+          </button>
+          <button class="pick" type="button" data-station="신촌역" aria-pressed="false">
+            <span class="em">🚇</span>
+            <span class="txt"><span class="nm">신촌역</span><span class="mt">2호선 · 자주 가는 역</span></span>
+            <span class="ok">선택</span>
+          </button>
+          <button class="pick" type="button" data-station="역삼역" aria-pressed="false">
+            <span class="em">🚇</span>
+            <span class="txt"><span class="nm">역삼역</span><span class="mt">2호선 · 자주 가는 역</span></span>
+            <span class="ok">선택</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 동네 500m -->
+      <div class="panel" data-panel="dong">
+        <div class="radius-fig" aria-hidden="true">
+          <svg viewBox="0 0 340 126">
+            <circle cx="170" cy="63" r="46" fill="rgba(59,169,108,.06)" stroke="#C9E2D2" stroke-dasharray="4 6"/>
+            <circle cx="170" cy="63" r="26" fill="rgba(59,169,108,.11)"/>
+            <circle cx="170" cy="63" r="6" fill="#2D8A56"/>
+            <circle cx="170" cy="63" r="11" fill="none" stroke="rgba(45,138,86,.28)"/>
+            <circle cx="211" cy="51" r="4" fill="#E97438"/>
+            <circle cx="136" cy="86" r="4" fill="#3BA96C" opacity=".7"/>
+            <circle cx="205" cy="93" r="3.6" fill="#3BA96C" opacity=".5"/>
+            <text x="170" y="116" text-anchor="middle" font-size="10.5" fill="#7F8F76" font-family="Pretendard, sans-serif">반경 500m</text>
+          </svg>
+        </div>
+        <div class="loc-status">
+          <span class="dot"></span>
+          <p><b id="dongStatusName">여의도동</b> 반경 500m 글을 보고 있어요.</p>
+        </div>
+        <p class="note" style="margin-top:0">현재 위치를 인증하면 <b>걸어서 5분 거리</b>의 나눔만 모아 보여 드려요.</p>
+        <button class="btn primary" type="button" data-gps="dong" style="margin-bottom:16px">현재 위치로 인증하기</button>
+        <span class="field-label">동네 직접 고르기 <span class="soft">· 테스트용</span></span>
+        <div class="dong-grid" id="dongGrid">
+          <button class="dong" type="button" data-dong="여의도동" aria-pressed="true">여의도동 <span class="cnt">5</span></button>
+          <button class="dong" type="button" data-dong="당산동" aria-pressed="false">당산동 <span class="cnt">8</span></button>
+          <button class="dong" type="button" data-dong="신촌동" aria-pressed="false">신촌동 <span class="cnt">15</span></button>
+          <button class="dong" type="button" data-dong="성수동" aria-pressed="false">성수동 <span class="cnt">21</span></button>
+          <button class="dong" type="button" data-dong="역삼동" aria-pressed="false">역삼동 <span class="cnt">9</span></button>
+          <button class="dong" type="button" data-dong="정자동" aria-pressed="false">정자동 <span class="cnt">6</span></button>
+        </div>
+      </div>
+
+      <!-- 마트 -->
+      <div class="panel" data-panel="mart" hidden>
+        <div class="radius-fig" aria-hidden="true">
+          <svg viewBox="0 0 340 126">
+            <circle cx="170" cy="58" r="46" fill="rgba(59,169,108,.07)" stroke="#C9E2D2" stroke-dasharray="4 6"/>
+            <!-- 마트 매장 -->
+            <rect x="146" y="34" width="38" height="26" rx="3" fill="#E3F3E9" stroke="#AFD6BE"/>
+            <rect x="152" y="42" width="10" height="7" rx="1.5" fill="#AFD6BE"/>
+            <rect x="168" y="42" width="10" height="18" rx="2" fill="#AFD6BE"/>
+            <rect x="144" y="26" width="42" height="8" rx="2.5" fill="#8FC9A6"/>
+            <g stroke="#FFFDF8" stroke-width="1.6" stroke-linecap="round">
+              <path d="M154 27v6M165 27v6M176 27v6"/>
+            </g>
+            <!-- 장바구니 -->
+            <g transform="translate(196,44)" stroke="#2D8A56" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M0 0h5l4 12h14l3.6-9.6H8"/>
+              <circle cx="12" cy="19" r="2.2" fill="#2D8A56"/>
+              <circle cx="22" cy="19" r="2.2" fill="#2D8A56"/>
+            </g>
+            <circle cx="224" cy="76" r="3.6" fill="#E97438"/>
+            <circle cx="118" cy="44" r="3.2" fill="#3BA96C" opacity=".55"/>
+            <circle cx="128" cy="82" r="2.8" fill="#3BA96C" opacity=".4"/>
+            <text x="170" y="119" text-anchor="middle" font-size="10.5" fill="#7F8F76" font-family="Pretendard, sans-serif">마트 앞 100m</text>
+          </svg>
+        </div>
+        <div class="loc-status">
+          <span class="dot"></span>
+          <p><b id="martStatusName">이마트 여의도점</b> 앞 100m 나눔을 모아 봐요.</p>
+        </div>
+        <p class="note" style="margin-top:0">마트에서 <b>1+1이나 대용량</b>을 사면 계산하고 바로 앞에서 반 나눠요. 장 보는 김에 만나기 좋아요.</p>
+        <button class="btn primary" type="button" data-gps="mart" style="margin-bottom:16px">현재 위치로 가까운 마트 찾기</button>
+        <span class="field-label">자주 가는 마트</span>
+        <div class="pick-list" id="martList">
+          <button class="pick" type="button" data-mart="이마트 여의도점" aria-pressed="true">
+            <span class="em">🛒</span>
+            <span class="txt"><span class="nm">이마트 여의도점</span><span class="mt">도보 4분 · 1+1·대용량 소분 2건</span></span>
+            <span class="ok">인증</span>
+          </button>
+          <button class="pick" type="button" data-mart="롯데마트 제타플러스" aria-pressed="false">
+            <span class="em">🛒</span>
+            <span class="txt"><span class="nm">롯데마트 제타플러스</span><span class="mt">도보 9분 · 1+1 반반 1건</span></span>
+            <span class="ok">선택</span>
+          </button>
+          <button class="pick" type="button" data-mart="홈플러스 여의도점" aria-pressed="false">
+            <span class="em">🛒</span>
+            <span class="txt"><span class="nm">홈플러스 여의도점</span><span class="mt">도보 12분 · 1+1 반반 1건</span></span>
+            <span class="ok">선택</span>
+          </button>
+          <button class="pick" type="button" data-mart="우리동네 식자재마트" aria-pressed="false">
+            <span class="em">🛒</span>
+            <span class="txt"><span class="nm">우리동네 식자재마트</span><span class="mt">도보 6분 · 야채 소분 1건</span></span>
+            <span class="ok">선택</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 글 올리기 -->
+  <div class="sheet-layer" id="writeSheet">
+    <div class="scrim" data-close></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="writeTitle">
+      <div class="grab"></div>
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="writeTitle">나눔 올리기</h2>
+        <p class="sheet-sub" id="writeSub">동네 500m 이웃에게 보여요.</p>
+      </div>
+
+      <span class="field-label">무엇을 나눠요?</span>
+      <div class="seg two" id="catSeg" role="group" aria-label="카테고리" style="margin-bottom:12px">
+        <button type="button" data-cat="veg" aria-pressed="true"><span class="em">🥬</span>야채 소분</button>
+        <button type="button" data-cat="bb" aria-pressed="false"><span class="em">🛍️</span>1+1 반반</button>
+      </div>
+
+      <span class="field-label">어떻게 나눠요?</span>
+      <div class="seg" id="methodSeg" role="group" aria-label="나눔 방식" style="margin-bottom:14px">
+        <button type="button" data-method="cash" aria-pressed="true"><span class="em">💵</span>현금</button>
+        <button type="button" data-method="swap" aria-pressed="false"><span class="em">🔄</span>물물교환</button>
+        <button type="button" data-method="both" aria-pressed="false"><span class="em">💵🔄</span>둘 다</button>
+      </div>
+
+      <div class="write-field">
+        <label class="field-label" for="wTitle">제목</label>
+        <input class="input" id="wTitle" type="text" maxlength="40" placeholder="예: 대파 1단 반만 나눌 분" autocomplete="off">
+      </div>
+      <div class="write-field">
+        <label class="field-label" id="priceLabel" for="wPrice">가격</label>
+        <input class="input" id="wPrice" type="text" maxlength="30" placeholder="예: 1,500원" autocomplete="off">
+      </div>
+      <div class="write-field">
+        <label class="field-label" for="wWhen">만날 장소 · 시간</label>
+        <input class="input" id="wWhen" type="text" maxlength="40" placeholder="예: 오늘 19:00 · 아파트 정문" autocomplete="off">
+      </div>
+
+      <button class="btn primary" id="submitBtn" type="button" style="margin-top:5px">동네에 올리기</button>
+    </section>
+  </div>
+
+  <!-- 상세 -->
+  <div class="sheet-layer" id="detailSheet">
+    <div class="scrim" data-close></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+      <div class="grab"></div>
+      <div id="detailBody"></div>
+    </section>
+  </div>
+
+  <!-- 제안 보내기 -->
+  <div class="sheet-layer" id="proposeSheet">
+    <div class="scrim" data-close></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="proposeTitle">
+      <div class="grab"></div>
+      <div id="proposeBody"></div>
+    </section>
+  </div>
+
+  <!-- 받은 제안 -->
+  <div class="sheet-layer" id="propsSheet">
+    <div class="scrim" data-close></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="propsTitle">
+      <div class="grab"></div>
+      <div id="propsBody"></div>
+    </section>
+  </div>
+
+  <!-- 약속 잡기 -->
+  <div class="sheet-layer" id="apptSheet">
+    <div class="scrim" data-close></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="apptTitle">
+      <div class="grab"></div>
+      <div id="apptBody"></div>
+    </section>
+  </div>
+
+  <!-- 후기 -->
+  <div class="sheet-layer" id="reviewSheet">
+    <div class="scrim" data-close></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="reviewTitle">
+      <div class="grab"></div>
+      <div id="reviewBody"></div>
+    </section>
+  </div>
+
+  <!-- 채팅 -->
+  <div class="sheet-layer" id="chatSheet">
+    <div class="scrim" data-close></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="chatName">
+      <div class="grab"></div>
+      <div class="chat-head">
+        <div class="av" id="chatAvatar">🥬</div>
+        <div>
+          <strong id="chatName">감자도리</strong>
+          <small id="chatMeta">여의도동 인증 · 매너 38.2°C</small>
+        </div>
+      </div>
+      <div class="bubbles" id="bubbles">
+        <div class="bubble">안녕하세요! 나눔 글 보고 연락드려요 :)</div>
+      </div>
+      <form class="chat-form" id="chatForm">
+        <input class="input" id="chatInput" type="text" placeholder="메시지 보내기" autocomplete="off" aria-label="메시지">
+        <button class="send" type="submit" aria-label="보내기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12 20 4.5 15.6 20l-3.4-6.1L4.5 12Z"/></svg>
+        </button>
+      </form>
+    </section>
+  </div>
+
+  <!-- 내 나눔 -->
+  <div class="sheet-layer" id="mineSheet">
+    <div class="scrim" data-close></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="mineTitle">
+      <div class="grab"></div>
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="mineTitle">내 나눔</h2>
+      </div>
+      <div id="mineBody"></div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- data ---------------- */
+  var CATS = {
+    all: { label:"전체", em:"", bg:"#E4F4EA", fg:"#1F7A4A" },
+    veg: { label:"야채 소분", em:"🥬", bg:"#E4F4EA", fg:"#1F7A4A", tint:"#E7F6EC", def:"🥬" },
+    bb : { label:"1+1 반반",  em:"🛍️", bg:"#FDEDE1", fg:"#C85B22", tint:"#FDF0E4", def:"🛍️" }
+  };
+
+  var state = {
+    filter:"all",
+    cat:"veg",
+    method:"cash",
+    scope:"dong",
+    apt:"여의도 자이",
+    station:"여의도역",
+    mart:"이마트 여의도점",
+    dong:"여의도동"
+  };
+
+  var items = [
+    {
+      id:"m1", cat:"veg", title:"쪽파 한 단 소분해요",
+      method:"both", price:1500, want:"마늘 한 줌",
+      when:"오늘 19:30", place:"아파트 정문",
+      status:{ text:"제안 3건", type:"open" }, dist:"내 글",
+      emoji:"🌿", tint:"#E7F6EC", owner:"나", temp:36.5, slots:"1단 중 반 단",
+      scopes:["apt","station","dong"],
+      memo:"마트에서 한 단 사면 양이 많아서 반만 나눠요. 씻지 않은 그대로 드려요. 봉투 챙겨 오세요!"
+    },
+    {
+      id:"s1", cat:"veg", title:"대파 1단 반만 나눌 분",
+      method:"cash", price:1500, want:"",
+      when:"오늘 19:00", place:"아파트 정문",
+      status:{ text:"오늘 마감", type:"hot" }, dist:"120m",
+      emoji:"🥬", tint:"#E7F6EC", owner:"감자도리", temp:38.2, slots:"2명 중 1명",
+      scopes:["apt","station","dong"],
+      memo:"마트에서 1단 사면 양이 많아서요. 씻지 않은 그대로 반만 나눠 드려요. 봉투 가져오시면 됩니다!"
+    },
+    {
+      id:"s2", cat:"bb", title:"올리브영 클렌징폼 1+1 반반",
+      method:"cash", price:6900, want:"",
+      when:"오늘 21:00", place:"여의도역 3번 출구",
+      status:{ text:"1자리 남음", type:"open" }, dist:"250m",
+      emoji:"🧴", tint:"#FDF0E4", owner:"밤산책", temp:36.8, slots:"2명 중 1명",
+      scopes:["station","dong"],
+      memo:"1+1 행사로 샀는데 한 개만 필요해서 반쪽만 넘겨요. 영수증 같이 드립니다."
+    },
+    {
+      id:"s3", cat:"veg", title:"양파 3개 ↔ 마늘 한 줌",
+      method:"swap", price:0, want:"마늘 한 줌",
+      when:"내일 08:00", place:"105동 앞",
+      status:{ text:"교환 원해요", type:"neutral" }, dist:"90m",
+      emoji:"🧅", tint:"#F2ECDF", owner:"요리하는곰", temp:37.4, slots:"1:1 교환",
+      scopes:["apt","station","dong"],
+      memo:"양파가 남아서요. 마늘이나 대파 쪽이면 더 좋아요. 양은 서로 맞춰요."
+    },
+    {
+      id:"s4", cat:"veg", title:"방울토마토 1kg 반반 나눠요",
+      method:"cash", price:4000, want:"",
+      when:"오늘 20:30", place:"여의도공원 입구",
+      status:{ text:"2자리 남음", type:"open" }, dist:"340m",
+      emoji:"🍅", tint:"#FDEDE1", owner:"토마토밭", temp:39.0, slots:"3명 중 2명",
+      scopes:["dong"],
+      memo:"1kg 한 판을 셋이 나눠요. 퇴근길에 공원 입구에서 만나요."
+    },
+    {
+      id:"s5", cat:"bb", title:"생수 2L 6병 반반 나눠요",
+      method:"cash", price:3000, want:"",
+      when:"오늘 18:30", place:"102동 로비",
+      status:{ text:"주민 한정", type:"neutral" }, dist:"40m",
+      emoji:"💧", tint:"#E8F2F3", owner:"102동주민", temp:36.5, slots:"2명 중 1명",
+      scopes:["apt","station","dong"],
+      memo:"한 박스 사면 남아서요. 102동 로비에서 바로 드려요."
+    },
+    {
+      id:"k1", cat:"bb", title:"이마트 1+1 즉석밥 반반",
+      method:"both", price:2000, want:"계란 한 판",
+      when:"오늘 18:00", place:"이마트 입구 카트 앞",
+      status:{ text:"마트 앞", type:"open" }, dist:"210m",
+      emoji:"🍚", tint:"#F2ECDF", owner:"장보는토끼", temp:37.1, slots:"2명 중 1명",
+      scopes:["mart"], martName:"이마트 여의도점",
+      memo:"1+1로 사면 12개라 절반만 가져가실 분. 계산 직후 카트 앞에서 바로 나눠요."
+    },
+    {
+      id:"k2", cat:"veg", title:"대용량 감자 5kg 셋이 소분",
+      method:"cash", price:5000, want:"",
+      when:"내일 10:00", place:"이마트 주차장 1번 기둥",
+      status:{ text:"3명 중 1명", type:"open" }, dist:"240m",
+      emoji:"🥔", tint:"#EFE8DA", owner:"감자러버", temp:36.9, slots:"3명 중 1명",
+      scopes:["mart"], martName:"이마트 여의도점",
+      memo:"5kg 한 봉지를 셋이 나눠요. 1.6kg씩 담아 드립니다. 봉투 필요해요."
+    },
+    {
+      id:"k3", cat:"bb", title:"롯데마트 1+1 우유 반반",
+      method:"swap", price:0, want:"1+1 두부",
+      when:"오늘 21:00", place:"롯데마트 입구",
+      status:{ text:"오늘만", type:"hot" }, dist:"380m",
+      emoji:"🥛", tint:"#EAF1F4", owner:"밤장보기", temp:38.4, slots:"1:1 교환",
+      scopes:["mart"], martName:"롯데마트 제타플러스",
+      memo:"우유 1+1을 샀는데 한 팩만 필요해요. 두부 1+1 하신 분이면 딱이에요."
+    },
+    {
+      id:"k4", cat:"veg", title:"식자재마트 쪽파·당근 소분",
+      method:"cash", price:2000, want:"",
+      when:"내일 09:00", place:"식자재마트 계산대 앞",
+      status:{ text:"2자리 남음", type:"open" }, dist:"420m",
+      emoji:"🥕", tint:"#FDEFE2", owner:"알뜰장보기", temp:37.7, slots:"3명 중 2명",
+      scopes:["mart"], martName:"우리동네 식자재마트",
+      memo:"큰 봉지로만 팔아서요. 쪽파 반 단, 당근 3개씩 나눠요."
+    },
+    {
+      id:"k5", cat:"bb", title:"홈플러스 1+1 세제 반반",
+      method:"cash", price:4500, want:"",
+      when:"오늘 19:30", place:"홈플러스 1층 입구",
+      status:{ text:"1자리 남음", type:"open" }, dist:"520m",
+      emoji:"🧼", tint:"#EAF1F4", owner:"깨끗한하루", temp:36.6, slots:"2명 중 1명",
+      scopes:["mart"], martName:"홈플러스 여의도점",
+      memo:"1+1이라 한 통만 넘겨요. 무거우니 1층 입구에서 만나요."
+    }
+  ];
+
+  /* 내가 올린 글에 들어온 제안 (샘플) */
+  var proposals = {
+    m1: [
+      {
+        id:"p1", by:"감자도리", av:"🥔", temp:38.2,
+        method:"cash", amount:1500, want:"",
+        content:"쪽파 반 단이면 1,000원에 살게요",
+        note:"퇴근 7시 반쯤 정문에서 만나요",
+        ago:"5분 전", picked:false
+      },
+      {
+        id:"p2", by:"요리하는곰", av:"🐻", temp:37.4,
+        method:"swap", amount:0, want:"마늘 한 줌 + 청양고추",
+        content:"마늘 한 줌이랑 청양고추 조금 있어요",
+        note:"양은 서로 맞춰요. 내일 아침도 괜찮아요",
+        ago:"12분 전", picked:false
+      },
+      {
+        id:"p3", by:"밤산책", av:"🌙", temp:36.8,
+        method:"cash", amount:2000, want:"",
+        content:"2,000원에 살게요. 오늘 8시 반 어때요?",
+        note:"역 3번 출구 쪽으로 나가면 가까워요",
+        ago:"23분 전", picked:false
+      }
+    ]
+  };
+
+  var sent = [];       /* 내가 보낸 제안 */
+  var appts = [];      /* 잡은 약속 */
+
+  /* ---------------- helpers ---------------- */
+  var $ = function(id){ return document.getElementById(id); };
+
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c];
+    });
+  }
+
+  function won(n){
+    if(!n) return "";
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "원";
+  }
+  function digits(s){ return parseInt(String(s).replace(/[^0-9]/g, ""), 10) || 0; }
+
+  function tempBand(t){
+    if(t >= 38) return "hot";
+    if(t >= 37) return "warm";
+    return "";
+  }
+  function tempHTML(t){
+    return '<span class="temp ' + tempBand(t) + '">' + t.toFixed(1) + '°C</span>';
+  }
+
+  var toastEl = $("toast"), toastTimer = null;
+  function toast(msg){
+    toastEl.textContent = msg;
+    if(openLayer){
+      var sheet = openLayer.querySelector(".sheet");
+      var top = sheet ? Math.round(sheet.getBoundingClientRect().top) - 48 : 92;
+      toastEl.style.top = Math.max(66, top) + "px";
+      toastEl.style.bottom = "auto";
+    }else{
+      toastEl.style.top = "";
+      toastEl.style.bottom = "";
+    }
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2200);
+  }
+
+  function metaIcon(){
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M12 7.8V12l2.9 1.7"/></svg>';
+  }
+  function pinIcon(){
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>';
+  }
+  function tagIcon(){
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.6V5.2c0-.7.5-1.2 1.2-1.2h7.4c.4 0 .7.1.9.4l6 6c.5.5.5 1.2 0 1.7l-6.2 6.2c-.5.5-1.2.5-1.7 0l-6-6a1.3 1.3 0 0 1-.6-1.1Z"/><circle cx="9" cy="9" r="1.5"/></svg>';
+  }
+  function peopleIcon(){
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M4 19.5c0-2.8 2.2-4.6 5-4.6s5 1.8 5 4.6"/><path d="M16.5 11.2A3 3 0 0 0 17 5.3"/><path d="M17.4 15.2c1.6.5 2.6 1.9 2.6 4.3"/></svg>';
+  }
+  function chatIcon(){
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M20 12.4c0 3.6-3.6 6.4-8 6.4-1 0-2-.1-2.9-.4L4.6 20l1.2-3.3A6.2 6.2 0 0 1 4 12.4C4 8.8 7.6 6 12 6s8 2.8 8 6.4Z"/></svg>';
+  }
+  function calIcon(){
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:17px;height:17px"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M8 3.5v4M16 3.5v4M4 10.5h16"/></svg>';
+  }
+  function checkIcon(){
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+  }
+  function handIcon(){
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12V5.6a1.6 1.6 0 0 1 3.2 0V11"/><path d="M11.2 10.8V4.9a1.6 1.6 0 0 1 3.2 0v5.9"/><path d="M14.4 11V6.6a1.6 1.6 0 0 1 3.2 0v6.4"/><path d="M17.6 12.4V9.8a1.6 1.6 0 0 1 3.2 0v3.9c0 4-2.6 7.3-6.6 7.3-3.6 0-5-1.9-6.6-4.4L5.3 13a1.7 1.7 0 0 1 2.7-2l1.5 1.6"/></svg>';
+  }
+
+  function findItem(id){
+    return items.filter(function(x){ return x.id === id; })[0] || null;
+  }
+  function findAppt(id){
+    return appts.filter(function(a){ return a.itemId === id; })[0] || null;
+  }
+  function propCount(id){ return (proposals[id] || []).length; }
+
+  function statusOf(it){
+    if(it.owner === "나" && propCount(it.id) && !findAppt(it.id)){
+      return { text:"제안 " + propCount(it.id) + "건", type:"open" };
+    }
+    return it.status || { text:"모집 중", type:"open" };
+  }
+
+  function catPill(cat){
+    return '<span class="pill cat" style="--cat-bg:' + cat.bg + ';--cat-fg:' + cat.fg + '"><span class="em">' + cat.em + '</span>' + cat.label + '</span>';
+  }
+
+  /* 카드용: 🥬 야채 소분 + 💵 1,500원 / 🔄 물물교환 */
+  function methodPill(it){
+    if(it.method === "swap"){
+      return '<span class="pill m-swap"><span class="em">🔄</span>물물교환</span>';
+    }
+    if(it.method === "both"){
+      return '<span class="pill m-both"><span class="em">💵</span>' + (it.price ? won(it.price) : "협의") + '<span class="or">·</span>교환</span>';
+    }
+    return '<span class="pill m-cash"><span class="em">💵</span>' + (it.price ? won(it.price) : "가격 협의") + '</span>';
+  }
+
+  function methodRow(it){
+    if(it.method === "swap"){
+      return '<p class="v">🔄 물물교환</p><span class="sub">' + esc(it.want || "서로 맞춰요") + ' 원해요</span>';
+    }
+    if(it.method === "both"){
+      return '<p class="v green">💵 ' + (it.price ? won(it.price) : "가격 협의") + '</p>' +
+             '<span class="sub">또는 🔄 ' + esc(it.want || "물물교환") + '</span>';
+    }
+    return '<p class="v green">💵 ' + (it.price ? won(it.price) : "가격 협의") + '</p>';
+  }
+
+  function proposalTerms(p){
+    return p.method === "swap"
+      ? '🔄 ' + esc(p.want || "물물교환")
+      : '💵 ' + (p.amount ? won(p.amount) : "가격 협의");
+  }
+
+  /* ---------------- scope ---------------- */
+  function scopeBadge(){
+    if(state.scope === "apt")     return { emoji:"🏢", name:state.apt,     meta:"주민 인증" };
+    if(state.scope === "station") return { emoji:"🚇", name:state.station, meta:"역 300m" };
+    if(state.scope === "mart")    return { emoji:"🛒", name:state.mart,    meta:"마트 앞" };
+    return { emoji:"📍", name:state.dong, meta:"500m" };
+  }
+
+  function syncScopeUI(){
+    var b = scopeBadge();
+    $("locEmoji").textContent = b.emoji;
+    $("locName").textContent = b.name;
+    $("locDist").textContent = b.meta;
+
+    Array.prototype.forEach.call(document.querySelectorAll("#scopeSeg button, #scopeSeg2 button"), function(btn){
+      btn.setAttribute("aria-pressed", String(btn.getAttribute("data-scope") === state.scope));
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".panel"), function(p){
+      p.hidden = p.getAttribute("data-panel") !== state.scope;
+    });
+
+    $("aptStatusName").textContent = state.apt;
+    $("stationStatusName").textContent = state.station;
+    $("martStatusName").textContent = state.mart;
+    $("dongStatusName").textContent = state.dong;
+
+    $("writeSub").textContent =
+      state.scope === "apt"     ? "우리 아파트 주민에게만 보여요." :
+      state.scope === "station" ? "같은 역 이웃에게 보여요." :
+      state.scope === "mart"    ? "마트 앞 이웃에게 보여요." :
+                                  "동네 500m 이웃에게 보여요.";
+    $("submitBtn").textContent =
+      state.scope === "apt"     ? "우리 단지에 올리기" :
+      state.scope === "station" ? "같은 역에 올리기" :
+      state.scope === "mart"    ? "마트 앞에 올리기" : "동네에 올리기";
+  }
+
+  function setScope(scope, announce){
+    state.scope = scope;
+    syncScopeUI();
+    renderFeed();
+    feed.scrollTop = 0;
+    if(announce && !openLayer){
+      toast(scope === "apt" ? "우리 아파트 주민 글만 보여요"
+          : scope === "station" ? state.station + " 기준으로 보여요"
+          : scope === "mart" ? state.mart + " 앞 글만 모아 볼게요"
+          : state.dong + " 반경 500m로 보여요");
+    }
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll("#scopeSeg, #scopeSeg2"), function(seg){
+    seg.addEventListener("click", function(e){
+      var btn = e.target.closest("button[data-scope]");
+      if(!btn) return;
+      setScope(btn.getAttribute("data-scope"), true);
+    });
+  });
+
+  /* ---------------- feed ---------------- */
+  var feed = $("feed");
+
+  function visibleItems(){
+    return items.filter(function(it){
+      if(it.scopes.indexOf(state.scope) < 0) return false;
+      if(state.scope === "mart" && it.martName && it.martName !== state.mart) return false;
+      if(state.filter === "all") return true;
+      if(state.filter === "swaponly") return it.method === "swap" || it.method === "both";
+      return it.cat === state.filter;
+    });
+  }
+
+  function cardHTML(it){
+    var cat = CATS[it.cat];
+    var st  = statusOf(it);
+    return '' +
+      '<article class="card" role="button" tabindex="0" data-id="' + esc(it.id) + '" aria-label="' + esc(it.title) + ' 상세 보기">' +
+        '<div class="thumb" style="--tint:' + (it.tint || cat.tint) + '">' + esc(it.emoji || cat.def) + '</div>' +
+        '<div class="card-body">' +
+          '<div class="badges">' +
+            catPill(cat) +
+            methodPill(it) +
+            '<span class="dist">' + esc(it.dist) + '</span>' +
+          '</div>' +
+          '<h2 class="card-title">' + esc(it.title) + '</h2>' +
+          '<p class="meta">' + metaIcon() + esc(it.when) + ' · ' + esc(it.place) + '</p>' +
+          '<div class="card-foot">' +
+            '<span class="pill ' + st.type + '">' + esc(st.text) + '</span>' +
+            tempHTML(it.temp) +
+          '</div>' +
+        '</div>' +
+      '</article>';
+  }
+
+  function renderFeed(){
+    var list = visibleItems();
+    if(!list.length){
+      var where = state.scope === "apt" ? "우리 아파트엔"
+                : state.scope === "station" ? "같은 역엔"
+                : state.scope === "mart" ? "이 마트 앞엔"
+                : "이 동네엔";
+      var tip = state.scope === "mart" ? "마트에서 1+1이나 대용량을 사면 마트 앞에서 바로 나눠요." : "첫 나눔을 올리면 이웃에게 바로 보여요.";
+      feed.innerHTML = '<div class="empty"><span class="mascot-lg"></span><strong>' + where + ' 아직 이 나눔이 없어요</strong>' + tip + '</div>';
+      return;
+    }
+    feed.innerHTML = list.map(cardHTML).join("");
+  }
+
+  feed.addEventListener("click", function(e){
+    var card = e.target.closest(".card");
+    if(card) openDetail(card.getAttribute("data-id"));
+  });
+  feed.addEventListener("keydown", function(e){
+    var card = e.target.closest(".card");
+    if(card && (e.key === "Enter" || e.key === " ")){
+      e.preventDefault();
+      openDetail(card.getAttribute("data-id"));
+    }
+  });
+
+  /* ---------------- category chips ---------------- */
+  var chips = $("chips");
+  chips.addEventListener("click", function(e){
+    var btn = e.target.closest(".chip");
+    if(!btn) return;
+    state.filter = btn.getAttribute("data-cat");
+    Array.prototype.forEach.call(chips.querySelectorAll(".chip"), function(c){
+      c.setAttribute("aria-pressed", String(c === btn));
+    });
+    renderFeed();
+    feed.scrollTop = 0;
+  });
+
+  /* ---------------- sheets ---------------- */
+  var openLayer = null;
+
+  function openSheet(id){
+    if(openLayer && openLayer.id !== id) closeSheet(openLayer, true);
+    var layer = $(id);
+    if(!layer) return;
+    if(toastEl.classList.contains("show")) toastEl.classList.remove("show");
+    layer.classList.add("open");
+    openLayer = layer;
+    var sheet = layer.querySelector(".sheet");
+    if(sheet) sheet.scrollTop = 0;
+  }
+
+  function closeSheet(layer, silent){
+    layer = layer || openLayer;
+    if(!layer) return;
+    layer.classList.remove("open");
+    if(openLayer === layer) openLayer = null;
+    if(!silent){
+      var active = document.activeElement;
+      if(active && layer.contains(active) && active.blur) active.blur();
+    }
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".sheet-layer"), function(layer){
+    layer.addEventListener("click", function(e){
+      if(e.target.hasAttribute("data-close")) closeSheet(layer);
+    });
+  });
+
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape" && openLayer) closeSheet(openLayer);
+  });
+
+  /* ---------------- location / scope sheet ---------------- */
+  $("locBtn").addEventListener("click", function(){ openSheet("scopeSheet"); });
+  document.querySelector('[data-nav="scope"]').addEventListener("click", function(){ openSheet("scopeSheet"); });
+
+  $("aptList").addEventListener("click", function(e){
+    var btn = e.target.closest(".pick");
+    if(!btn) return;
+    state.apt = btn.getAttribute("data-apt");
+    Array.prototype.forEach.call(this.querySelectorAll(".pick"), function(b){
+      b.setAttribute("aria-pressed", String(b === btn));
+      b.querySelector(".ok").textContent = b === btn ? "인증" : "선택";
+    });
+    setScope("apt", false);
+    closeSheet($("scopeSheet"), true);
+    toast(state.apt + " 주민으로 인증했어요");
+  });
+
+  $("stationList").addEventListener("click", function(e){
+    var btn = e.target.closest(".pick");
+    if(!btn) return;
+    state.station = btn.getAttribute("data-station");
+    Array.prototype.forEach.call(this.querySelectorAll(".pick"), function(b){
+      b.setAttribute("aria-pressed", String(b === btn));
+      b.querySelector(".ok").textContent = b === btn ? "인증" : "선택";
+    });
+    setScope("station", false);
+    closeSheet($("scopeSheet"), true);
+    toast(state.station + " 기준으로 모아 볼게요");
+  });
+
+  $("martList").addEventListener("click", function(e){
+    var btn = e.target.closest(".pick");
+    if(!btn) return;
+    state.mart = btn.getAttribute("data-mart");
+    Array.prototype.forEach.call(this.querySelectorAll(".pick"), function(b){
+      b.setAttribute("aria-pressed", String(b === btn));
+      b.querySelector(".ok").textContent = b === btn ? "인증" : "선택";
+    });
+    setScope("mart", false);
+    closeSheet($("scopeSheet"), true);
+    toast(state.mart + " 앞 글만 모아 볼게요");
+  });
+
+  $("dongGrid").addEventListener("click", function(e){
+    var btn = e.target.closest(".dong");
+    if(!btn) return;
+    state.dong = btn.getAttribute("data-dong");
+    Array.prototype.forEach.call(this.querySelectorAll(".dong"), function(b){
+      b.setAttribute("aria-pressed", String(b === btn));
+    });
+    setScope("dong", false);
+    closeSheet($("scopeSheet"), true);
+    toast(state.dong + " 반경 500m로 인증했어요");
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-gps]"), function(btn){
+    btn.addEventListener("click", function(){
+      var mode = btn.getAttribute("data-gps");
+      var label = btn.textContent;
+      if(!navigator.geolocation){
+        toast("이 브라우저에선 위치를 쓸 수 없어요");
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = "위치 확인 중…";
+      navigator.geolocation.getCurrentPosition(
+        function(){
+          btn.disabled = false;
+          btn.textContent = label;
+          if(mode === "apt"){
+            setScope("apt", false);
+            closeSheet($("scopeSheet"), true);
+            toast("우리 단지 위치 확인 · " + state.apt + " 주민 인증");
+          }else if(mode === "station"){
+            setScope("station", false);
+            closeSheet($("scopeSheet"), true);
+            toast("가까운 역 확인 · " + state.station);
+          }else if(mode === "mart"){
+            setScope("mart", false);
+            closeSheet($("scopeSheet"), true);
+            toast("가까운 마트 확인 · " + state.mart + " 앞");
+          }else{
+            setScope("dong", false);
+            closeSheet($("scopeSheet"), true);
+            toast("현재 위치로 인증됐어요 · 반경 500m");
+          }
+        },
+        function(){
+          btn.disabled = false;
+          btn.textContent = label;
+          toast("위치를 가져오지 못했어요. 아래에서 직접 골라 주세요");
+        },
+        { enableHighAccuracy:true, timeout:8000, maximumAge:60000 }
+      );
+    });
+  });
+
+  /* ---------------- detail ---------------- */
+  function openDetail(id){
+    var it = findItem(id);
+    if(!it) return;
+    var cat = CATS[it.cat];
+    var st  = statusOf(it);
+    var own = it.owner === "나";
+    var prps = proposals[it.id] || [];
+    var mineSent = sent.filter(function(p){ return p.itemId === it.id; })[0] || null;
+    var appt = findAppt(it.id);
+    var body = $("detailBody");
+
+    var strips = '';
+    if(mineSent && !own){
+      strips +=
+        '<div class="appt-strip sent">' +
+          '<div class="txt"><span class="k">내가 보낸 제안 · ' + esc(mineSent.status) + '</span>' +
+            '<p>' + proposalTerms(mineSent) + '</p>' +
+            (mineSent.content !== mineSent.want ? '<p class="q">“' + esc(mineSent.content) + '”</p>' : '') +
+          '</div>' +
+        '</div>';
+    }
+    if(appt){
+      strips +=
+        '<div class="appt-strip">' +
+          '<div class="txt"><span class="k">잡은 약속</span>' +
+            '<p>' + esc(appt.when + " · " + appt.place) + '</p>' +
+            '<p class="q">' + esc(appt.owner) + ' · ' + esc(appt.terms || "") + '</p>' +
+          '</div>' +
+          (appt.status === "reviewed"
+            ? '<span class="flag" style="font-size:10.5px;font-weight:700;color:#1F6B42;background:#EAF6EE;border-radius:6px;padding:5px 8px">후기 완료</span>'
+            : '<button class="mini-btn" type="button" data-review="' + esc(it.id) + '">거래 완료</button>') +
+        '</div>';
+    }
+
+    var actions;
+    if(own){
+      actions = prps.length
+        ? '<button class="btn primary" id="propsBtn" type="button">받은 제안 보기 · ' + prps.length + '건</button>' +
+          '<p class="note" style="text-align:center">마음에 드는 제안 하나를 고르면 약속 잡기로 이어져요.</p>'
+        : '<button class="btn primary" id="propsBtn" type="button" disabled>받은 제안 없음</button>' +
+          '<p class="note" style="text-align:center">이웃이 제안을 보내면 여기서 바로 골라요.</p>';
+    }else{
+      actions =
+        '<div class="btn-row">' +
+          '<button class="btn primary grow" id="proposeBtn" type="button"' + (mineSent ? ' disabled' : '') + '>' +
+            (mineSent ? '제안 보냄' : '제안하기') +
+          '</button>' +
+          '<button class="btn ghost slim" id="chatBtn" type="button">채팅하기</button>' +
+        '</div>';
+    }
+
+    body.innerHTML = '' +
+      '<div class="d-pills">' +
+        catPill(cat) +
+        '<span class="pill ' + st.type + '">' + esc(st.text) + '</span>' +
+        '<span class="dist">' + esc(it.dist) + '</span>' +
+      '</div>' +
+      '<h2 class="d-title" id="dTitle">' + esc(it.title) + '</h2>' +
+      '<div class="d-hero" style="--tint:' + (it.tint || cat.tint) + '">' + esc(it.emoji || cat.def) + '</div>' +
+      '<div class="info-panel">' +
+        '<div class="info-row"><span class="ic">' + pinIcon() + '</span><div><span class="k">만날 장소 · 시간</span><p class="v">' + esc(it.when + " · " + it.place) + '</p></div></div>' +
+        '<div class="info-row"><span class="ic">' + tagIcon() + '</span><div><span class="k">나눔 방식</span>' + methodRow(it) + '</div></div>' +
+        '<div class="info-row"><span class="ic">' + peopleIcon() + '</span><div><span class="k">나눔자 · 매너 온도</span><p class="v">' + esc(own ? "나" : it.owner) + tempHTML(it.temp) + '<span class="sub">' + esc((own ? "내 글 · " : "여의도동 인증 · ") + it.slots) + '</span></p></div></div>' +
+      '</div>' +
+      (it.memo ? '<p class="d-memo">' + esc(it.memo) + '</p>' : '') +
+      strips +
+      actions;
+
+    var propsBtn = $("propsBtn");
+    if(propsBtn && prps.length){
+      propsBtn.addEventListener("click", function(){ openProps(it.id); });
+    }
+
+    var proposeBtn = $("proposeBtn");
+    if(proposeBtn && !mineSent){
+      proposeBtn.addEventListener("click", function(){ openPropose(it); });
+    }
+
+    var chatBtn = $("chatBtn");
+    if(chatBtn){
+      chatBtn.addEventListener("click", function(){
+        $("chatName").textContent = it.owner;
+        $("chatAvatar").textContent = it.emoji || cat.def;
+        $("chatMeta").textContent = "여의도동 인증 · 매너 " + it.temp.toFixed(1) + "°C";
+        $("bubbles").innerHTML = '<div class="bubble">안녕하세요! ' + esc(it.title) + ' 글 보고 연락드려요 :)</div>';
+        openSheet("chatSheet");
+        setTimeout(function(){
+          var input = $("chatInput");
+          if(input && window.matchMedia("(pointer: fine)").matches) input.focus();
+        }, 340);
+      });
+    }
+
+    var reviewBtn = body.querySelector("[data-review]");
+    if(reviewBtn){
+      reviewBtn.addEventListener("click", function(){
+        var a = findAppt(it.id);
+        if(a) openReview(a);
+      });
+    }
+
+    openSheet("detailSheet");
+  }
+
+  /* ---------------- 제안 보내기 ---------------- */
+  var proposeItem = null;
+  var proposeMethod = "cash";
+
+  function proposePlaceholder(m){
+    if(m === "swap") return "예: 마늘 한 줌 + 쪽파 조금";
+    return "예: 1,500원 · 반 단이면 1,000원";
+  }
+
+  function openPropose(it){
+    proposeItem = it;
+    proposeMethod = it.method === "swap" ? "swap" : "cash";
+    var cat = CATS[it.cat];
+
+    $("proposeBody").innerHTML = '' +
+      '<div class="sheet-head">' +
+        '<h2 class="sheet-title" id="proposeTitle">제안 보내기</h2>' +
+        '<p class="sheet-sub">' + esc(it.title) + ' · ' + esc(it.owner) + ' · 매너 ' + it.temp.toFixed(1) + '°C</p>' +
+      '</div>' +
+      '<span class="field-label">제안 방식</span>' +
+      '<div class="seg two" id="propMethodSeg" role="group" aria-label="제안 방식" style="margin-bottom:12px">' +
+        '<button type="button" data-pm="cash" aria-pressed="' + (proposeMethod === "cash") + '"><span class="em">💵</span>현금</button>' +
+        '<button type="button" data-pm="swap" aria-pressed="' + (proposeMethod === "swap") + '"><span class="em">🔄</span>물물교환</button>' +
+      '</div>' +
+      '<div class="write-field">' +
+        '<label class="field-label" for="pContent" id="pContentLabel">제안 내용</label>' +
+        '<input class="input" id="pContent" type="text" maxlength="46" autocomplete="off" placeholder="' + esc(proposePlaceholder(proposeMethod)) + '">' +
+      '</div>' +
+      '<div class="write-field">' +
+        '<label class="field-label" for="pNote">한마디 <span class="soft">· 선택</span></label>' +
+        '<input class="input" id="pNote" type="text" maxlength="46" autocomplete="off" placeholder="예: 퇴근길 7시쯤 정문에서 만나요">' +
+      '</div>' +
+      '<button class="btn primary" id="proposeSend" type="button" style="margin-top:5px">제안 보내기</button>' +
+      '<p class="note" style="text-align:center">' + esc(it.owner) + '님이 제안을 고르면 약속 잡기로 이어져요.</p>';
+
+    openSheet("proposeSheet");
+  }
+
+  $("proposeBody").addEventListener("click", function(e){
+    var seg = e.target.closest("#propMethodSeg button");
+    if(seg){
+      proposeMethod = seg.getAttribute("data-pm");
+      Array.prototype.forEach.call(this.querySelectorAll("#propMethodSeg button"), function(b){
+        b.setAttribute("aria-pressed", String(b === seg));
+      });
+      var input = $("pContent");
+      if(input) input.placeholder = proposePlaceholder(proposeMethod);
+      return;
+    }
+
+    if(e.target.closest("#proposeSend")){
+      if(!proposeItem) return;
+      var content = $("pContent").value.trim();
+      var note = $("pNote").value.trim();
+      if(!content){
+        toast("제안 내용을 적어 주세요");
+        $("pContent").focus();
+        return;
+      }
+
+      var p = {
+        id:"sp" + (sent.length + 1),
+        itemId:proposeItem.id,
+        by:"나", av:"🌿", temp:36.5,
+        method:proposeMethod,
+        amount:proposeMethod === "cash" ? digits(content) : 0,
+        want:proposeMethod === "swap" ? content : "",
+        content:content,
+        note:note,
+        ago:"방금",
+        status:"답변 대기",
+        picked:false
+      };
+      sent.unshift(p);
+
+      var it = proposeItem;
+      $("proposeBody").innerHTML = '' +
+        '<div class="sheet-head" style="margin-bottom:12px">' +
+          '<h2 class="sheet-title" id="proposeTitle">제안을 보냈어요</h2>' +
+          '<p class="sheet-sub">' + esc(it.owner) + '님에게 제안이 전해졌어요.</p>' +
+        '</div>' +
+        '<div class="appt-card">' +
+          '<div class="appt-check">' + checkIcon() + '</div>' +
+          '<p class="appt-kicker">내가 보낸 제안</p>' +
+          '<h3>' + esc(it.title) + '</h3>' +
+          '<p class="appt-when">' + proposalTerms(p) + '</p>' +
+          (p.content && p.content !== p.want ? '<p class="appt-with">“' + esc(p.content) + '”</p>' : '') +
+        '</div>' +
+        '<p class="note" style="text-align:center">' + esc(it.owner) + '님이 이 제안을 고르면 약속 잡기로 이어져요.<br>보낸 제안은 [내 나눔]에서 확인할 수 있어요.</p>' +
+        '<button class="btn primary" id="proposeDone" type="button" style="margin-top:2px">확인</button>';
+
+      renderFeed();
+      return;
+    }
+
+    if(e.target.closest("#proposeDone")){
+      var cur = proposeItem;
+      closeSheet($("proposeSheet"));
+      if(cur) setTimeout(function(){ openDetail(cur.id); }, 40);
+    }
+  });
+
+  /* ---------------- 받은 제안 목록 ---------------- */
+  function openProps(id){
+    var it = findItem(id);
+    if(!it) return;
+    var list = proposals[id] || [];
+    var appt = findAppt(id);
+    var html = '';
+
+    html += '<div class="sheet-head">' +
+      '<h2 class="sheet-title" id="propsTitle">받은 제안</h2>' +
+      '<p class="sheet-sub">' + esc(it.title) + ' · ' + esc(it.when + " · " + it.place) + '</p>' +
+    '</div>';
+
+    html += '<div class="appt-strip" style="margin-top:0;margin-bottom:10px">' +
+      '<div class="txt"><span class="k">내가 건 조건</span><p>' + esc("💵 " + (it.price ? won(it.price) : "가격 협의")) +
+        (it.method !== "cash" ? " 또는 🔄 " + esc(it.want || "물물교환") : "") + '</p></div>' +
+      '<span class="pill open">' + list.length + '건</span>' +
+    '</div>' +
+    '<p class="note" style="margin:1px 2px 10px">한 건을 고르면 약속 잡기로 바로 이어져요.</p>';
+
+    if(list.length){
+      html += '<div class="prop-list">' + list.map(function(p){
+        var picked = p.picked || (appt && appt.owner === p.by);
+        return '<div class="prop' + (picked ? ' on' : '') + '" data-pid="' + esc(p.id) + '">' +
+          '<div class="prop-head">' +
+            '<span class="av">' + esc(p.av) + '</span>' +
+            '<div class="who"><strong>' + esc(p.by) + '</strong>' +
+              '<small>여의도동 인증 · 매너 ' + p.temp.toFixed(1) + '°C</small></div>' +
+            '<span class="ago">' + esc(p.ago) + '</span>' +
+          '</div>' +
+          '<div class="prop-terms">' +
+            (p.method === "swap"
+              ? '<span class="pill m-swap"><span class="em">🔄</span>' + esc(p.want || "물물교환") + '</span>'
+              : '<span class="pill m-cash"><span class="em">💵</span>' + (p.amount ? won(p.amount) : "가격 협의") + '</span>') +
+          '</div>' +
+          '<p class="prop-content">' + esc(p.content) + '</p>' +
+          (p.note ? '<p class="prop-note">“' + esc(p.note) + '”</p>' : '') +
+          '<div class="prop-foot">' +
+            '<span class="prop-state">' + (picked ? '선택한 제안' : '답변 대기') + '</span>' +
+            '<button class="prop-pick" type="button" data-pick="' + esc(p.id) + '"' + (picked ? ' disabled' : '') + '>' +
+              (picked ? '선택됨' : '이 제안 선택') +
+            '</button>' +
+          '</div>' +
+        '</div>';
+      }).join("") + '</div>';
+    }else{
+      html += '<div class="empty" style="margin:18px 0 10px"><strong>아직 도착한 제안이 없어요</strong>이웃이 제안하면 여기에서 골라요.</div>';
+    }
+
+    if(sent.length){
+      html += '<div style="height:12px"></div><span class="field-label">내가 보낸 제안</span>' +
+        '<div class="mine-list">' + sent.map(function(p){
+          var t = findItem(p.itemId);
+          return '<div class="mine-item">' +
+            '<div class="t" style="--tint:' + (t ? t.tint : "#E7F6EC") + '">' + esc(t ? t.emoji : "🌿") + '</div>' +
+            '<div class="txt"><p>' + esc(t ? t.title : "나눔") + '</p>' +
+              '<small>' + proposalTerms(p) + ' · ' + esc(t ? t.owner : "") + '</small></div>' +
+            '<span class="flag">' + esc(p.picked ? "선택됨" : p.status) + '</span>' +
+          '</div>';
+        }).join("") + '</div>';
+    }
+
+    html += '<div style="height:10px"></div>';
+
+    $("propsBody").innerHTML = html;
+    openSheet("propsSheet");
+  }
+
+  $("propsBody").addEventListener("click", function(e){
+    var btn = e.target.closest("[data-pick]");
+    if(!btn) return;
+    var pid = btn.getAttribute("data-pick");
+    var itemId = null, target = null;
+    Object.keys(proposals).forEach(function(k){
+      (proposals[k] || []).forEach(function(p){
+        if(p.id === pid){ itemId = k; target = p; }
+      });
+    });
+    if(!target) return;
+    var it = findItem(itemId);
+    if(!it) return;
+    openAppt(it, target);
+  });
+
+  /* ---------------- 약속 잡기 ---------------- */
+  var apptCtx = { item:null, proposal:null };
+  var pick = { time:"", place:"" };
+  var lastAppt = null;
+
+  var TIME_OPTS  = ["오늘 19:00", "오늘 20:30", "내일 08:00", "내일 19:00"];
+  var PLACE_OPTS = ["정문 앞", "후문 앞", "105동 앞", "여의도역 5번 출구"];
+
+  function uniq(list){
+    var out = [];
+    list.forEach(function(v){ if(v && out.indexOf(v) === -1) out.push(v); });
+    return out;
+  }
+
+  function openAppt(it, proposal){
+    apptCtx = { item:it, proposal: proposal || null };
+    var times  = uniq([it.when].concat(TIME_OPTS));
+    var places = uniq([it.place].concat(PLACE_OPTS));
+    pick.time  = it.when || times[0];
+    pick.place = it.place || places[0];
+
+    var who  = proposal ? proposal.by : it.owner;
+    var temp = proposal ? proposal.temp : it.temp;
+
+    var termsStrip = proposal
+      ? '<div class="appt-strip" style="margin-top:0;margin-bottom:14px">' +
+          '<div class="txt"><span class="k">선택한 제안 · ' + esc(proposal.ago) + '</span>' +
+            '<p>' + proposalTerms(proposal) + '</p>' +
+            '<p class="q">“' + esc(proposal.content) + '”</p>' +
+          '</div>' +
+        '</div>'
+      : '';
+
+    $("apptBody").innerHTML = '' +
+      '<div class="sheet-head">' +
+        '<h2 class="sheet-title" id="apptTitle">약속 잡기</h2>' +
+        '<p class="sheet-sub">' + esc(it.title) + ' · ' + esc(who) + ' · 매너 ' + temp.toFixed(1) + '°C</p>' +
+      '</div>' +
+      termsStrip +
+      '<span class="field-label">만날 시간</span>' +
+      '<div class="opts" data-kind="time">' +
+        times.map(function(t){
+          return '<button class="opt" type="button" data-v="' + esc(t) + '" aria-pressed="' + (t === pick.time) + '">' + esc(t) + '</button>';
+        }).join("") +
+      '</div>' +
+      '<span class="field-label">만날 장소</span>' +
+      '<div class="opts" data-kind="place">' +
+        places.map(function(p){
+          return '<button class="opt" type="button" data-v="' + esc(p) + '" aria-pressed="' + (p === pick.place) + '">' + esc(p) + '</button>';
+        }).join("") +
+      '</div>' +
+      '<button class="btn primary" id="apptConfirm" type="button">약속 확정</button>' +
+      '<p class="note" style="text-align:center">확정하면 상대에게 채팅으로 약속이 전해져요.</p>';
+
+    openSheet("apptSheet");
+  }
+
+  $("apptBody").addEventListener("click", function(e){
+    var opt = e.target.closest(".opt");
+    if(opt){
+      var group = opt.parentNode;
+      Array.prototype.forEach.call(group.querySelectorAll(".opt"), function(o){
+        o.setAttribute("aria-pressed", String(o === opt));
+      });
+      pick[group.getAttribute("data-kind")] = opt.getAttribute("data-v");
+      return;
+    }
+
+    if(e.target.closest("#apptConfirm")){
+      var ctx = apptCtx;
+      if(!ctx.item) return;
+      var pr = ctx.proposal;
+      var appt = {
+        itemId: ctx.item.id,
+        title: ctx.item.title,
+        owner: pr ? pr.by : ctx.item.owner,
+        temp: pr ? pr.temp : ctx.item.temp,
+        when: pick.time,
+        place: pick.place,
+        emoji: ctx.item.emoji,
+        tint: ctx.item.tint,
+        status: "booked",
+        tags: [],
+        terms: pr ? (pr.method === "swap" ? "🔄 " + (pr.want || "물물교환") : "💵 " + (pr.amount ? won(pr.amount) : "가격 협의")) : ""
+      };
+      for(var ai = appts.length - 1; ai >= 0; ai--){
+        if(appts[ai].itemId === appt.itemId) appts.splice(ai, 1);
+      }
+      appts.unshift(appt);
+      lastAppt = appt;
+      if(pr){ pr.picked = true; pr.status = "선택됨"; }
+      ctx.item.status = { text:"약속 잡힘", type:"neutral" };
+
+      $("apptBody").innerHTML = '' +
+        '<div class="sheet-head" style="margin-bottom:12px">' +
+          '<h2 class="sheet-title" id="apptTitle">약속이 잡혔어요</h2>' +
+          '<p class="sheet-sub">상대에게도 같은 약속이 보여요.</p>' +
+        '</div>' +
+        '<div class="appt-card">' +
+          '<div class="appt-check">' + checkIcon() + '</div>' +
+          '<p class="appt-kicker">' + esc(pick.time) + '</p>' +
+          '<h3>' + esc(appt.title) + '</h3>' +
+          '<p class="appt-when">' + esc(pick.time) + ' · ' + esc(pick.place) + '</p>' +
+          '<p class="appt-with">' + esc(appt.owner) + ' · 매너 ' + appt.temp.toFixed(1) + '°C</p>' +
+          (appt.terms ? '<p class="appt-with" style="margin-top:3px;color:#3F8A5C;font-weight:700">' + esc(appt.terms) + '</p>' : '') +
+        '</div>' +
+        '<p class="note" style="text-align:center">만나고 나면 거래 완료를 눌러 한마디 남겨 주세요.</p>' +
+        '<div class="btn-row" style="margin-top:6px">' +
+          '<button class="btn ghost slim" id="apptDone" type="button">확인</button>' +
+          '<button class="btn primary grow" id="apptReview" type="button">거래 완료</button>' +
+        '</div>';
+
+      return;
+    }
+
+    if(e.target.closest("#apptDone")){
+      var done = lastAppt;
+      closeSheet($("apptSheet"));
+      if(done) setTimeout(function(){ openDetail(done.itemId); }, 40);
+      return;
+    }
+
+    if(e.target.closest("#apptReview")){
+      if(lastAppt) openReview(lastAppt);
+    }
+  });
+
+  /* ---------------- review ---------------- */
+  var REVIEW_TAGS = [
+    { emo:"⏰", text:"시간 약속 잘 지켜요" },
+    { emo:"🥬", text:"재료가 신선해요" },
+    { emo:"😊", text:"친절해요" }
+  ];
+  var reviewTarget = null;
+
+  function openReview(appt){
+    reviewTarget = { appt: appt, tags: [] };
+    var item = findItem(appt.itemId);
+    var temp = item ? item.temp : appt.temp;
+
+    $("reviewBody").innerHTML = '' +
+      '<div class="sheet-head">' +
+        '<h2 class="sheet-title" id="reviewTitle">후기 남기기</h2>' +
+        '<p class="sheet-sub">' + esc(appt.owner) + ' · 매너 ' + temp.toFixed(1) + '°C · ' + esc(appt.when) + ' · ' + esc(appt.place) + '</p>' +
+      '</div>' +
+      '<span class="field-label">잘한 점을 골라 주세요 <span class="soft">· 여러 개도 좋아요</span></span>' +
+      '<div class="review-tags">' +
+        REVIEW_TAGS.map(function(t, i){
+          return '<button class="rtag" type="button" data-i="' + i + '" aria-pressed="false">' +
+            '<span class="emo">' + t.emo + '</span>' + t.text +
+            '<span class="chk">' + checkIcon() + '</span>' +
+          '</button>';
+        }).join("") +
+      '</div>' +
+      '<button class="btn primary" id="reviewSend" type="button">후기 보내기</button>' +
+      '<p class="note" style="text-align:center">후기를 받으면 상대의 매너 온도가 조금 올라가요.</p>';
+
+    openSheet("reviewSheet");
+  }
+
+  $("reviewBody").addEventListener("click", function(e){
+    var tag = e.target.closest(".rtag");
+    if(tag){
+      var i = Number(tag.getAttribute("data-i"));
+      var pressed = tag.getAttribute("aria-pressed") === "true";
+      tag.setAttribute("aria-pressed", String(!pressed));
+      if(!reviewTarget) return;
+      if(pressed){
+        reviewTarget.tags = reviewTarget.tags.filter(function(x){ return x !== i; });
+      }else{
+        reviewTarget.tags.push(i);
+      }
+      return;
+    }
+
+    if(e.target.closest("#reviewSend")){
+      if(!reviewTarget) return;
+      if(!reviewTarget.tags.length){
+        toast("한 가지만 골라 주세요");
+        return;
+      }
+      var appt = reviewTarget.appt;
+      var item = findItem(appt.itemId);
+      var before = item ? item.temp : appt.temp;
+      var after = Math.round((before + 0.2) * 10) / 10;
+
+      if(item) item.temp = after;
+      appt.temp = after;
+      appt.status = "reviewed";
+      appt.tags = reviewTarget.tags.slice();
+      reviewTarget = null;
+
+      var chosen = appt.tags.map(function(i){ return REVIEW_TAGS[i].text; }).join(" · ");
+
+      $("reviewBody").innerHTML = '' +
+        '<div class="sheet-head" style="margin-bottom:12px">' +
+          '<h2 class="sheet-title" id="reviewTitle">후기를 남겼어요</h2>' +
+          '<p class="sheet-sub">' + esc(appt.owner) + '님에게 한마디가 전해졌어요.</p>' +
+        '</div>' +
+        '<div class="appt-card">' +
+          '<div class="appt-check">' + checkIcon() + '</div>' +
+          '<p class="appt-kicker">매너 온도</p>' +
+          '<div class="temp-step"><span>' + before.toFixed(1) + '°C</span><span class="arrow">→</span><span class="to">' + after.toFixed(1) + '°C</span></div>' +
+          '<h3 style="margin-top:10px">' + esc(appt.title) + '</h3>' +
+          '<p class="appt-with">' + esc(chosen) + '</p>' +
+        '</div>' +
+        '<p class="note" style="text-align:center">온도가 오르면 이웃이 더 편하게 나눔을 걸어요.</p>' +
+        '<button class="btn primary" id="reviewDone" type="button" style="margin-top:4px">확인</button>';
+
+      renderFeed();
+      return;
+    }
+
+    if(e.target.closest("#reviewDone")){
+      closeSheet($("reviewSheet"));
+      if(openLayer === $("detailSheet")) closeSheet($("detailSheet"));
+    }
+  });
+
+  /* ---------------- chat ---------------- */
+  $("chatForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var input = $("chatInput");
+    var text = input.value.trim();
+    if(!text) return;
+    var bubble = document.createElement("div");
+    bubble.className = "bubble me";
+    bubble.textContent = text;
+    $("bubbles").appendChild(bubble);
+    input.value = "";
+    $("bubbles").scrollTop = $("bubbles").scrollHeight;
+    setTimeout(function(){
+      var reply = document.createElement("div");
+      reply.className = "bubble";
+      reply.textContent = "넵! 확인했어요. 시간 맞춰서 봬요 :)";
+      $("bubbles").appendChild(reply);
+      $("bubbles").scrollTop = $("bubbles").scrollHeight;
+    }, 700);
+  });
+
+  /* ---------------- write ---------------- */
+  $("writeBtn").addEventListener("click", function(){ openSheet("writeSheet"); });
+
+  $("catSeg").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-cat]");
+    if(!btn) return;
+    state.cat = btn.getAttribute("data-cat");
+    Array.prototype.forEach.call(this.querySelectorAll("button"), function(b){
+      b.setAttribute("aria-pressed", String(b === btn));
+    });
+  });
+
+  function syncWriteMethod(){
+    var input = $("wPrice"), label = $("priceLabel");
+    if(state.method === "cash"){
+      label.innerHTML = "가격";
+      input.placeholder = "예: 1,500원";
+    }else if(state.method === "swap"){
+      label.innerHTML = "교환하고 싶은 것";
+      input.placeholder = "예: 마늘 한 줌 + 쪽파 조금";
+    }else{
+      label.innerHTML = "가격 <span class=\"soft\">· 교환도 된다면 교환 품목</span>";
+      input.placeholder = "예: 1,500원 / 마늘 한 줌";
+    }
+  }
+
+  $("methodSeg").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-method]");
+    if(!btn) return;
+    state.method = btn.getAttribute("data-method");
+    Array.prototype.forEach.call(this.querySelectorAll("button"), function(b){
+      b.setAttribute("aria-pressed", String(b === btn));
+    });
+    syncWriteMethod();
+  });
+
+  var seq = 6;
+
+  $("submitBtn").addEventListener("click", function(){
+    var title = $("wTitle").value.trim();
+    var when  = $("wWhen").value.trim();
+    var raw   = $("wPrice").value.trim();
+    var cat   = CATS[state.cat];
+
+    if(!title){
+      toast("제목을 입력해 주세요");
+      $("wTitle").focus();
+      return;
+    }
+
+    var price = digits(raw);
+    var want = "";
+    if(state.method !== "cash"){
+      want = raw;
+      if(state.method === "both"){
+        var parts = raw.split("/");
+        want = parts.length > 1 ? parts.slice(1).join("/").trim() : (/[가-힣]/.test(raw) ? raw.replace(/\d[\d,]*\s*원?/, "").trim() : "");
+      }
+    }
+
+    var timeText = when || "시간 협의";
+    var placeText = "장소 협의";
+    if(when.indexOf("·") > -1){
+      var wparts = when.split("·");
+      timeText  = wparts[0].trim() || "시간 협의";
+      placeText = wparts.slice(1).join("·").trim() || "장소 협의";
+    }
+
+    var dist = state.scope === "apt" ? "같은 단지"
+             : state.scope === "station" ? "같은 역"
+             : state.scope === "mart" ? "마트 앞" : "내 동네";
+
+    var it = {
+      id:"n" + (seq++),
+      cat:state.cat,
+      title:title,
+      method:state.method,
+      price:price,
+      want:want,
+      when:timeText,
+      place:placeText,
+      status:{ text:"방금 등록", type:"open" },
+      dist:dist,
+      emoji:cat.def,
+      tint:cat.tint,
+      owner:"나",
+      temp:36.5,
+      slots: state.method === "swap" ? "1:1 교환" : "2명 중 1명",
+      scopes:[state.scope],
+      martName: state.scope === "mart" ? state.mart : "",
+      memo:"방금 올린 나눔이에요. 이웃이 제안하면 [내 나눔]에서 골라요."
+    };
+
+    items.unshift(it);
+    proposals[it.id] = [];
+    state.filter = "all";
+    Array.prototype.forEach.call(chips.querySelectorAll(".chip"), function(c){
+      c.setAttribute("aria-pressed", String(c.getAttribute("data-cat") === "all"));
+    });
+    renderFeed();
+    feed.scrollTop = 0;
+
+    $("wTitle").value = "";
+    $("wWhen").value = "";
+    $("wPrice").value = "";
+    closeSheet($("writeSheet"));
+    toast("올렸어요 · 이웃이 제안하면 [내 나눔]에서 골라요");
+  });
+
+  /* ---------------- mine ---------------- */
+  function appointmentRow(a){
+    return '<div class="mine-item"><div class="t" style="--tint:' + a.tint + '">' + a.emoji + '</div>' +
+      '<div class="txt"><p>' + esc(a.title) + '</p><small>' + esc(a.when + " · " + a.place + " · " + a.owner) + '</small></div>' +
+      (a.status === "reviewed"
+        ? '<span class="flag">후기 완료</span>'
+        : '<button class="mini-btn" type="button" data-review="' + esc(a.itemId) + '">거래 완료</button>') +
+      '</div>';
+  }
+
+  function renderMine(){
+    var mine = items.filter(function(it){ return it.owner === "나"; });
+    var html = "";
+
+    html += '<div class="profile">' +
+      '<div class="av">예</div>' +
+      '<div class="txt"><p>예지님</p><small>' + esc(state.apt) + ' · 102동 주민 인증</small></div>' +
+      tempHTML(36.5) +
+    '</div>';
+
+    html += '<span class="field-label">내가 올린 나눔' + (mine.length ? " · " + mine.length + "건" : "") + '</span>';
+    if(mine.length){
+      html += '<div class="mine-list">' + mine.map(function(it){
+        var n = propCount(it.id);
+        return '<div class="mine-item" data-open="' + esc(it.id) + '" style="cursor:pointer">' +
+          '<div class="t" style="--tint:' + CATS[it.cat].tint + '">' + (it.emoji || CATS[it.cat].def) + '</div>' +
+          '<div class="txt"><p>' + esc(it.title) + '</p><small>' + esc(it.when + " · " + it.place) + '</small></div>' +
+          (n
+            ? '<button class="mini-btn" type="button" data-props="' + esc(it.id) + '">제안 ' + n + '</button>'
+            : '<span class="flag">' + esc(it.status.text) + '</span>') +
+        '</div>';
+      }).join("") + '</div>';
+    }else{
+      html += '<p class="sheet-sub" style="margin:0 0 10px">아직 올린 나눔이 없어요. 30초면 올릴 수 있어요.</p>';
+    }
+
+    if(sent.length){
+      html += '<div style="height:14px"></div><span class="field-label">보낸 제안 · ' + sent.length + '건</span>' +
+        '<div class="mine-list">' + sent.map(function(p){
+          var t = findItem(p.itemId);
+          return '<div class="mine-item">' +
+            '<div class="t" style="--tint:' + (t ? t.tint : "#E7F6EC") + '">' + esc(t ? t.emoji : "🌿") + '</div>' +
+            '<div class="txt"><p>' + esc(t ? t.title : "나눔") + '</p>' +
+              '<small>' + proposalTerms(p) + ' · ' + esc(t ? t.owner : "") + '</small></div>' +
+            '<span class="flag">' + esc(p.picked ? "선택됨" : p.status) + '</span>' +
+          '</div>';
+        }).join("") + '</div>';
+    }
+
+    html += '<div style="height:14px"></div>';
+    html += '<span class="field-label">잡은 약속' + (appts.length ? " · " + appts.length + "건" : "") + '</span>';
+    if(appts.length){
+      html += '<div class="mine-list">' + appts.map(appointmentRow).join("") + '</div>';
+    }else{
+      html += '<p class="sheet-sub" style="margin:0 0 10px">아직 잡은 약속이 없어요. 제안을 고르면 약속을 잡아요.</p>';
+    }
+
+    html += '<div style="height:16px"></div><button class="btn primary" id="mineWrite" type="button">새 나눔 올리기</button>';
+
+    $("mineBody").innerHTML = html;
+    $("mineWrite").addEventListener("click", function(){
+      closeSheet($("mineSheet"), true);
+      setTimeout(function(){ openSheet("writeSheet"); }, 60);
+    });
+    openSheet("mineSheet");
+  }
+
+  document.querySelector('[data-nav="mine"]').addEventListener("click", renderMine);
+
+  $("mineBody").addEventListener("click", function(e){
+    var props = e.target.closest("[data-props]");
+    if(props){
+      e.stopPropagation();
+      openProps(props.getAttribute("data-props"));
+      return;
+    }
+    var rev = e.target.closest("[data-review]");
+    if(rev){
+      var a = findAppt(rev.getAttribute("data-review"));
+      if(a) openReview(a);
+      return;
+    }
+    var row = e.target.closest("[data-open]");
+    if(row){
+      var id = row.getAttribute("data-open");
+      closeSheet($("mineSheet"), true);
+      setTimeout(function(){ openDetail(id); }, 40);
+    }
+  });
+
+  document.querySelector('[data-nav="home"]').addEventListener("click", function(){
+    if(openLayer) closeSheet(openLayer);
+    feed.scrollTo({ top:0, behavior:"smooth" });
+  });
+
+  /* ---------------- 메인(랜딩) 화면 ---------------- */
+  var landing = $("landing");
+
+  function showLanding(){
+    if(openLayer) closeSheet(openLayer, true);
+    landing.hidden = false;
+    landing.classList.remove("is-out");
+    if(toastEl.classList.contains("show")) toastEl.classList.remove("show");
+  }
+
+  function showFeed(){
+    landing.classList.add("is-out");
+  }
+
+  landing.addEventListener("click", function(e){
+    var btn = e.target.closest("[data-go]");
+    if(!btn) return;
+    var scope = btn.getAttribute("data-go");
+    setScope(scope, false);
+    showFeed();
+    var msg = scope === "apt" ? state.apt + " 주민 글만 보여요"
+            : scope === "station" ? state.station + " 기준으로 모았어요"
+            : scope === "mart" ? state.mart + " 앞 글만 모았어요"
+            : state.dong + " 반경 500m로 보여요";
+    /* 화면이 바뀌는 프레임과 겹치지 않게 토스트는 한 박자 미뤄 띄운다 */
+    setTimeout(function(){ toast(msg); }, 90);
+  });
+
+  $("brandBtn").addEventListener("click", showLanding);
+
+  /* ---------------- init ---------------- */
+  syncScopeUI();
+  syncWriteMethod();
+  renderFeed();
+
+  window.__app = {
+    state:state,
+    items:items,
+    proposals:proposals,
+    appts:appts,
+    sent:sent,
+    setScope:function(s){ setScope(s, false); },
+    setFilter:function(f){
+      state.filter = f;
+      Array.prototype.forEach.call(chips.querySelectorAll(".chip"), function(c){
+        c.setAttribute("aria-pressed", String(c.getAttribute("data-cat") === f));
+      });
+      renderFeed();
+    },
+    showLanding:showLanding,
+    showFeed:showFeed,
+    openSheet:openSheet,
+    openDetail:openDetail,
+    openProps:openProps,
+    openPropose:openPropose,
+    renderMine:renderMine,
+    closeAll:function(){ if(openLayer) closeSheet(openLayer); }
+  };
+})();
+</script>
+</body>
+</html>
