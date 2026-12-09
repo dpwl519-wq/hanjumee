@@ -997,6 +997,10 @@
     margin-bottom:14px;
   }
   .seg.two{ grid-template-columns:1fr 1fr; }
+  .seg.four{ grid-template-columns:repeat(4,1fr); gap:5px; }
+  .seg.four button{ padding:0 2px; }
+  .seg.four button .em{ font-size:12.5px; }
+  .seg.four button span:last-child{ font-size:11px; }
   .seg button{
     height:48px;
     border:1.5px solid #EAE3D1;
@@ -1026,11 +1030,11 @@
   .opts{
     display:grid;
     grid-template-columns:1fr 1fr;
-    gap:7px;
-    margin:0 0 14px;
+    gap:6px;
+    margin:0 0 12px;
   }
   .opt{
-    height:44px;
+    height:42px;
     padding:0 10px;
     border:1.5px solid #EAE3D1;
     border-radius:13px;
@@ -1057,15 +1061,15 @@
 
   .appt-card{
     margin:2px 0 2px;
-    padding:22px 18px 20px;
+    padding:18px 16px 16px;
     border-radius:22px;
     background:linear-gradient(180deg,#F4FCF7,#E7F5EC);
     border:1.5px solid #C7E4D2;
     text-align:center;
   }
   .appt-check{
-    width:46px; height:46px;
-    margin:0 auto 12px;
+    width:42px; height:42px;
+    margin:0 auto 10px;
     border-radius:50%;
     background:linear-gradient(165deg,#3BA96C,#2D8A56);
     color:#fff;
@@ -1102,6 +1106,140 @@
     font-size:12px;
     color:#6F8066;
     letter-spacing:-.02em;
+  }
+
+  /* 약속 규칙 (무료 약속 · 노쇼 패널티) */
+  .rule-box{
+    margin:11px 0 2px;
+    padding:12px 13px;
+    border-radius:16px;
+    background:#F3F8EE;
+    border:1.5px solid #D8E6C9;
+  }
+  .rule-box .rb-head{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-size:12.5px;
+    font-weight:800;
+    letter-spacing:-.03em;
+    color:#3F6A34;
+    word-break:keep-all;
+  }
+  .rule-box .rb-head .em{ font-size:14px; line-height:1; flex:0 0 auto; }
+  .rule-box .rb-row{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:9px;
+    margin-top:8px;
+    padding-top:8px;
+    border-top:1px dashed #DDE8D0;
+    font-size:11.5px;
+    line-height:1.4;
+    letter-spacing:-.02em;
+    word-break:keep-all;
+  }
+  .rule-box .rb-row .k{ color:#6E7A5E; font-weight:700; flex:1 1 auto; }
+  .rule-box .rb-row .v{ color:#3B4A2E; font-weight:800; text-align:right; flex:0 0 auto; }
+  .rule-box .rb-row.warn .v{ color:#B4471F; }
+  .rule-box .rb-row.good .v{ color:#2D8A56; }
+  .rule-box .rb-foot{
+    margin:9px 0 0;
+    font-size:10.5px;
+    line-height:1.45;
+    color:#87936F;
+    letter-spacing:-.02em;
+    word-break:keep-all;
+  }
+  .rule-box.warn{ background:#FDF3EC; border-color:#F0D9C8; }
+  .rule-box.warn .rb-head{ color:#B4471F; }
+  .rule-box.warn .rb-row{ border-top-color:#F0D9C8; }
+  .rule-box.ok{ background:#F2FBF5; border-color:#C9E7D4; }
+  .rule-box.ok .rb-head{ color:#1F6B42; }
+
+  .rule-chip{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+    margin:0 0 8px;
+    padding:5px 10px;
+    border-radius:999px;
+    background:#F1F8EA;
+    border:1.5px solid #D3E4C4;
+    color:#3F6A34;
+    font-size:11px;
+    font-weight:800;
+    letter-spacing:-.02em;
+    word-break:keep-all;
+  }
+  .rule-chip.ok{ background:var(--green-tint); border-color:#C7E4D2; color:var(--green-deep); }
+  .rule-chip.bad{ background:#FCEFE8; border-color:#F2D6C6; color:#B4471F; }
+
+  .btn.danger{ background:#FDF1EA; color:#B4471F; border-color:#F0D6C6; box-shadow:0 2px 0 #F0D6C6; }
+  .btn.danger:active{ box-shadow:0 1px 0 #F0D6C6; background:#F9E7DD; }
+
+  .btn-link{
+    display:block;
+    width:100%;
+    margin:8px 0 0;
+    padding:8px 0;
+    border:0;
+    background:none;
+    color:#8B957A;
+    font-size:12.5px;
+    font-weight:700;
+    letter-spacing:-.02em;
+    cursor:pointer;
+  }
+  .btn-link:active{ opacity:.6; }
+
+  /* 참여자별 약속 목록 */
+  .pt-block{ display:block; padding:12px 13px; }
+  .pt-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .pt-head .k{ font-size:10.5px; font-weight:700; color:#5C9673; letter-spacing:-.01em; }
+  .pt-left{
+    font-size:10.5px; font-weight:700; color:#8A5F22;
+    background:#FDF6E9; border:1px solid #F0E0C4; border-radius:6px; padding:3px 6px;
+  }
+  .pt-row{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    margin-top:9px;
+    padding-top:9px;
+    border-top:1px dashed #D8E9DB;
+  }
+  .pt-av{
+    width:30px; height:30px;
+    border-radius:50%;
+    background:#fff;
+    border:1.5px solid #D3EADB;
+    display:grid; place-items:center;
+    font-size:15px;
+    flex:0 0 auto;
+  }
+  .pt-txt{ flex:1; min-width:0; }
+  .pt-txt p{
+    margin:0;
+    display:flex; align-items:center; gap:5px;
+    font-size:12.5px; font-weight:700; color:var(--green-deep);
+    letter-spacing:-.02em;
+  }
+  .pt-txt small{
+    display:block;
+    margin-top:1px;
+    font-size:11px;
+    color:#8B9B82;
+    letter-spacing:-.02em;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .pt-state{
+    font-size:10px; font-weight:700;
+    padding:2px 5px; border-radius:5px;
+    background:#FDF6E9; color:#8A5F22;
+    flex:0 0 auto;
   }
 
   /* review */
@@ -1766,6 +1904,14 @@
         <button type="button" data-method="both" aria-pressed="false"><span class="em">💵🔄</span>둘 다</button>
       </div>
 
+      <span class="field-label">나눔 인원 <span class="soft">· 1:다수 소분도 돼요</span></span>
+      <div class="seg four" id="seatSeg" role="group" aria-label="나눔 인원" style="margin-bottom:14px">
+        <button type="button" data-seat="1" aria-pressed="true"><span class="em">1:1</span>나눔</button>
+        <button type="button" data-seat="2" aria-pressed="false"><span class="em">2명</span>나눔</button>
+        <button type="button" data-seat="3" aria-pressed="false"><span class="em">3명</span>나눔</button>
+        <button type="button" data-seat="4" aria-pressed="false"><span class="em">4명</span>나눔</button>
+      </div>
+
       <div class="write-field">
         <label class="field-label" for="wTitle">제목</label>
         <input class="input" id="wTitle" type="text" maxlength="40" placeholder="예: 대파 1단 반만 나눌 분" autocomplete="off">
@@ -1882,6 +2028,7 @@
     filter:"all",
     cat:"veg",
     method:"cash",
+    seats:1,
     scope:"dong",
     apt:"여의도 자이",
     station:"여의도역",
@@ -1895,7 +2042,7 @@
       method:"both", price:1500, want:"마늘 한 줌",
       when:"오늘 19:30", place:"아파트 정문",
       status:{ text:"제안 3건", type:"open" }, dist:"내 글",
-      emoji:"🌿", tint:"#E7F6EC", owner:"나", temp:36.5, slots:"1단 중 반 단",
+      emoji:"🌿", tint:"#E7F6EC", owner:"나", temp:36.5, seats:3, slots:"3명 나눔",
       scopes:["apt","station","dong"],
       memo:"마트에서 한 단 사면 양이 많아서 반만 나눠요. 씻지 않은 그대로 드려요. 봉투 챙겨 오세요!"
     },
@@ -1904,7 +2051,7 @@
       method:"cash", price:1500, want:"",
       when:"오늘 19:00", place:"아파트 정문",
       status:{ text:"오늘 마감", type:"hot" }, dist:"120m",
-      emoji:"🥬", tint:"#E7F6EC", owner:"감자도리", temp:38.2, slots:"2명 중 1명",
+      emoji:"🥬", tint:"#E7F6EC", owner:"감자도리", temp:38.2, seats:2, slots:"2명 중 1명",
       scopes:["apt","station","dong"],
       memo:"마트에서 1단 사면 양이 많아서요. 씻지 않은 그대로 반만 나눠 드려요. 봉투 가져오시면 됩니다!"
     },
@@ -1913,7 +2060,7 @@
       method:"cash", price:6900, want:"",
       when:"오늘 21:00", place:"여의도역 3번 출구",
       status:{ text:"1자리 남음", type:"open" }, dist:"250m",
-      emoji:"🧴", tint:"#FDF0E4", owner:"밤산책", temp:36.8, slots:"2명 중 1명",
+      emoji:"🧴", tint:"#FDF0E4", owner:"밤산책", temp:36.8, seats:2, slots:"2명 중 1명",
       scopes:["station","dong"],
       memo:"1+1 행사로 샀는데 한 개만 필요해서 반쪽만 넘겨요. 영수증 같이 드립니다."
     },
@@ -1922,7 +2069,7 @@
       method:"swap", price:0, want:"마늘 한 줌",
       when:"내일 08:00", place:"105동 앞",
       status:{ text:"교환 원해요", type:"neutral" }, dist:"90m",
-      emoji:"🧅", tint:"#F2ECDF", owner:"요리하는곰", temp:37.4, slots:"1:1 교환",
+      emoji:"🧅", tint:"#F2ECDF", owner:"요리하는곰", temp:37.4, seats:1, slots:"1:1 교환",
       scopes:["apt","station","dong"],
       memo:"양파가 남아서요. 마늘이나 대파 쪽이면 더 좋아요. 양은 서로 맞춰요."
     },
@@ -1931,7 +2078,7 @@
       method:"cash", price:4000, want:"",
       when:"오늘 20:30", place:"여의도공원 입구",
       status:{ text:"2자리 남음", type:"open" }, dist:"340m",
-      emoji:"🍅", tint:"#FDEDE1", owner:"토마토밭", temp:39.0, slots:"3명 중 2명",
+      emoji:"🍅", tint:"#FDEDE1", owner:"토마토밭", temp:39.0, seats:3, slots:"3명 중 2명",
       scopes:["dong"],
       memo:"1kg 한 판을 셋이 나눠요. 퇴근길에 공원 입구에서 만나요."
     },
@@ -1940,7 +2087,7 @@
       method:"cash", price:3000, want:"",
       when:"오늘 18:30", place:"102동 로비",
       status:{ text:"주민 한정", type:"neutral" }, dist:"40m",
-      emoji:"💧", tint:"#E8F2F3", owner:"102동주민", temp:36.5, slots:"2명 중 1명",
+      emoji:"💧", tint:"#E8F2F3", owner:"102동주민", temp:36.5, seats:2, slots:"2명 중 1명",
       scopes:["apt","station","dong"],
       memo:"한 박스 사면 남아서요. 102동 로비에서 바로 드려요."
     },
@@ -1949,7 +2096,7 @@
       method:"both", price:2000, want:"계란 한 판",
       when:"오늘 18:00", place:"이마트 입구 카트 앞",
       status:{ text:"마트 앞", type:"open" }, dist:"210m",
-      emoji:"🍚", tint:"#F2ECDF", owner:"장보는토끼", temp:37.1, slots:"2명 중 1명",
+      emoji:"🍚", tint:"#F2ECDF", owner:"장보는토끼", temp:37.1, seats:2, slots:"2명 중 1명",
       scopes:["mart"], martName:"이마트 여의도점",
       memo:"1+1로 사면 12개라 절반만 가져가실 분. 계산 직후 카트 앞에서 바로 나눠요."
     },
@@ -1958,7 +2105,7 @@
       method:"cash", price:5000, want:"",
       when:"내일 10:00", place:"이마트 주차장 1번 기둥",
       status:{ text:"3명 중 1명", type:"open" }, dist:"240m",
-      emoji:"🥔", tint:"#EFE8DA", owner:"감자러버", temp:36.9, slots:"3명 중 1명",
+      emoji:"🥔", tint:"#EFE8DA", owner:"감자러버", temp:36.9, seats:3, slots:"3명 중 1명",
       scopes:["mart"], martName:"이마트 여의도점",
       memo:"5kg 한 봉지를 셋이 나눠요. 1.6kg씩 담아 드립니다. 봉투 필요해요."
     },
@@ -1967,7 +2114,7 @@
       method:"swap", price:0, want:"1+1 두부",
       when:"오늘 21:00", place:"롯데마트 입구",
       status:{ text:"오늘만", type:"hot" }, dist:"380m",
-      emoji:"🥛", tint:"#EAF1F4", owner:"밤장보기", temp:38.4, slots:"1:1 교환",
+      emoji:"🥛", tint:"#EAF1F4", owner:"밤장보기", temp:38.4, seats:1, slots:"1:1 교환",
       scopes:["mart"], martName:"롯데마트 제타플러스",
       memo:"우유 1+1을 샀는데 한 팩만 필요해요. 두부 1+1 하신 분이면 딱이에요."
     },
@@ -1976,7 +2123,7 @@
       method:"cash", price:2000, want:"",
       when:"내일 09:00", place:"식자재마트 계산대 앞",
       status:{ text:"2자리 남음", type:"open" }, dist:"420m",
-      emoji:"🥕", tint:"#FDEFE2", owner:"알뜰장보기", temp:37.7, slots:"3명 중 2명",
+      emoji:"🥕", tint:"#FDEFE2", owner:"알뜰장보기", temp:37.7, seats:3, slots:"3명 중 2명",
       scopes:["mart"], martName:"우리동네 식자재마트",
       memo:"큰 봉지로만 팔아서요. 쪽파 반 단, 당근 3개씩 나눠요."
     },
@@ -1985,7 +2132,7 @@
       method:"cash", price:4500, want:"",
       when:"오늘 19:30", place:"홈플러스 1층 입구",
       status:{ text:"1자리 남음", type:"open" }, dist:"520m",
-      emoji:"🧼", tint:"#EAF1F4", owner:"깨끗한하루", temp:36.6, slots:"2명 중 1명",
+      emoji:"🧼", tint:"#EAF1F4", owner:"깨끗한하루", temp:36.6, seats:2, slots:"2명 중 1명",
       scopes:["mart"], martName:"홈플러스 여의도점",
       memo:"1+1이라 한 통만 넘겨요. 무거우니 1층 입구에서 만나요."
     }
@@ -2096,8 +2243,12 @@
   function propCount(id){ return (proposals[id] || []).length; }
 
   function statusOf(it){
-    if(it.owner === "나" && propCount(it.id) && !findAppt(it.id)){
-      return { text:"제안 " + propCount(it.id) + "건", type:"open" };
+    var total = it.seats || 1;
+    var done = findAppts(it.id).length;
+    if(it.owner === "나"){
+      if(done > 0) return { text: total > 1 ? done + "/" + total + "명 확정" : "약속 확정", type:"neutral" };
+      if(propCount(it.id)) return { text:"제안 " + propCount(it.id) + "건", type:"open" };
+      if(total > 1) return { text: total + "명 모집", type:"open" };
     }
     return it.status || { text:"모집 중", type:"open" };
   }
@@ -2407,7 +2558,8 @@
     var own = it.owner === "나";
     var prps = proposals[it.id] || [];
     var mineSent = sent.filter(function(p){ return p.itemId === it.id; })[0] || null;
-    var appt = findAppt(it.id);
+    var apptList = findAppts(it.id);
+    var seats = seatInfo(it);
     var body = $("detailBody");
 
     var strips = '';
@@ -2420,24 +2572,32 @@
           '</div>' +
         '</div>';
     }
-    if(appt){
+    if(apptList.length){
       strips +=
-        '<div class="appt-strip">' +
-          '<div class="txt"><span class="k">잡은 약속</span>' +
-            '<p>' + esc(appt.when + " · " + appt.place) + '</p>' +
-            '<p class="q">' + esc(appt.owner) + ' · ' + esc(appt.terms || "") + '</p>' +
+        '<div class="appt-strip pt-block">' +
+          '<div class="pt-head"><span class="k">잡은 약속' +
+            (seats.total > 1 ? ' · ' + seats.done + '/' + seats.total + '명' : '') + '</span>' +
+            (seats.total > 1 && seats.left > 0 ? '<span class="pt-left">' + seats.left + '자리 남음</span>' : '') +
           '</div>' +
-          (appt.status === "reviewed"
-            ? '<span class="flag" style="font-size:10.5px;font-weight:700;color:#1F6B42;background:#EAF6EE;border-radius:6px;padding:5px 8px">후기 완료</span>'
-            : '<button class="mini-btn" type="button" data-review="' + esc(it.id) + '">거래 완료</button>') +
+          apptList.map(function(a){
+            var s = apptStateText(a);
+            return '<div class="pt-row">' +
+              '<span class="pt-av">' + esc(a.av || a.emoji || "🌿") + '</span>' +
+              '<div class="pt-txt">' +
+                '<p>' + esc(a.owner) + '<span class="pt-state" style="color:' + s.color + ';background:' + s.bg + '">' + s.text + '</span></p>' +
+                '<small>' + esc(a.when + " · " + a.place) + '</small>' +
+              '</div>' +
+              apptActionHTML(a) +
+            '</div>';
+          }).join("") +
         '</div>';
     }
 
     var actions;
     if(own){
       actions = prps.length
-        ? '<button class="btn primary" id="propsBtn" type="button">받은 제안 보기 · ' + prps.length + '건</button>' +
-          '<p class="note" style="text-align:center">마음에 드는 제안 하나를 고르면 약속 잡기로 이어져요.</p>'
+        ? '<button class="btn primary" id="propsBtn" type="button">받은 제안 보기 · ' + prps.length + '건' + (seats.total > 1 ? ' · ' + (seats.left > 0 ? seats.left + '자리 남음' : '모집 마감') : '') + '</button>' +
+          '<p class="note" style="text-align:center">' + (seats.total > 1 ? '정원 ' + seats.total + '명까지 여러 제안을 수락할 수 있어요.' : '마음에 드는 제안 하나를 고르면 약속 잡기로 이어져요.') + '</p>'
         : '<button class="btn primary" id="propsBtn" type="button" disabled>받은 제안 없음</button>' +
           '<p class="note" style="text-align:center">이웃이 제안을 보내면 여기서 바로 골라요.</p>';
     }else{
@@ -2461,7 +2621,7 @@
       '<div class="info-panel">' +
         '<div class="info-row"><span class="ic">' + pinIcon() + '</span><div><span class="k">만날 장소 · 시간</span><p class="v">' + esc(it.when + " · " + it.place) + '</p></div></div>' +
         '<div class="info-row"><span class="ic">' + tagIcon() + '</span><div><span class="k">나눔 방식</span>' + methodRow(it) + '</div></div>' +
-        '<div class="info-row"><span class="ic">' + peopleIcon() + '</span><div><span class="k">나눔자 · 매너 온도</span><p class="v">' + esc(own ? "나" : it.owner) + tempHTML(it.temp) + '<span class="sub">' + esc((own ? "내 글 · " : "여의도동 인증 · ") + it.slots) + '</span></p></div></div>' +
+        '<div class="info-row"><span class="ic">' + peopleIcon() + '</span><div><span class="k">나눔자 · 매너 온도</span><p class="v">' + esc(own ? "나" : it.owner) + tempHTML(it.temp) + '<span class="sub">' + esc((own ? "내 글 · " : "여의도동 인증 · ") + seatLine(it)) + '</span></p></div></div>' +
       '</div>' +
       (it.memo ? '<p class="d-memo">' + esc(it.memo) + '</p>' : '') +
       strips +
@@ -2492,13 +2652,18 @@
       });
     }
 
-    var reviewBtn = body.querySelector("[data-review]");
-    if(reviewBtn){
-      reviewBtn.addEventListener("click", function(){
-        var a = findAppt(it.id);
+    var reviewBtns = body.querySelectorAll("[data-review]");
+    Array.prototype.forEach.call(reviewBtns, function(btn){
+      btn.addEventListener("click", function(){
+        var a = findApptByKey(btn.getAttribute("data-review"));
         if(a) openReview(a);
       });
-    }
+    });
+
+    var apptBtns = body.querySelectorAll("[data-appt]");
+    Array.prototype.forEach.call(apptBtns, function(btn){
+      btn.addEventListener("click", function(){ openApptConfirm(btn.getAttribute("data-appt")); });
+    });
 
     openSheet("detailSheet");
   }
@@ -2605,12 +2770,12 @@
     }
   });
 
-  /* ---------------- 받은 제안 목록 ---------------- */
+  /* ---------------- 받은 제안 목록 (1:다수 수락) ---------------- */
   function openProps(id){
     var it = findItem(id);
     if(!it) return;
     var list = proposals[id] || [];
-    var appt = findAppt(id);
+    var seats = seatInfo(it);
     var html = '';
 
     html += '<div class="sheet-head">' +
@@ -2619,16 +2784,35 @@
     '</div>';
 
     html += '<div class="appt-strip" style="margin-top:0;margin-bottom:10px">' +
-      '<div class="txt"><span class="k">내가 건 조건</span><p>' + esc("💵 " + (it.price ? won(it.price) : "가격 협의")) +
+      '<div class="txt"><span class="k">내가 건 조건 · 정원 ' + seats.total + '명</span><p>' + esc("💵 " + (it.price ? won(it.price) : "가격 협의")) +
         (it.method !== "cash" ? " 또는 🔄 " + esc(it.want || "물물교환") : "") + '</p></div>' +
-      '<span class="pill open">' + list.length + '건</span>' +
+      '<span class="pill open">' + seats.done + '/' + seats.total + '명</span>' +
     '</div>' +
-    '<p class="note" style="margin:1px 2px 10px">한 건을 고르면 약속 잡기로 바로 이어져요.</p>';
+    '<p class="note" style="margin:1px 2px 10px">' +
+      (seats.total > 1
+        ? "정원 " + seats.total + "명까지 여러 제안을 수락할 수 있어요 · " + (seats.left > 0 ? seats.left + "자리 남음" : "모집 마감")
+        : "한 건을 수락하면 약속 잡기로 이어져요.") +
+    '</p>';
 
     if(list.length){
       html += '<div class="prop-list">' + list.map(function(p){
-        var picked = p.picked || (appt && appt.owner === p.by);
-        return '<div class="prop' + (picked ? ' on' : '') + '" data-pid="' + esc(p.id) + '">' +
+        var a = appts.filter(function(x){ return x.itemId === it.id && x.pid === p.id; })[0];
+        var full = seats.left <= 0 && !a;
+        var stateText = a
+          ? (a.status === "reviewed" ? "후기 완료"
+             : a.check === "noshow" ? "노쇼 신고"
+             : a.check === "done" ? "만남 완료"
+             : a.moved ? "일정 변경" : "수락됨 · 약속 확정")
+          : (full ? "모집 마감" : "답변 대기");
+        var foot;
+        if(a){
+          foot = '<button class="prop-pick" type="button" data-appt="' + esc(apptKey(a)) + '">일정·상태 관리</button>';
+        }else if(full){
+          foot = '<button class="prop-pick" type="button" disabled>모집 마감</button>';
+        }else{
+          foot = '<button class="prop-pick" type="button" data-pick="' + esc(p.id) + '">이 제안 수락</button>';
+        }
+        return '<div class="prop' + (a ? ' on' : '') + '" data-pid="' + esc(p.id) + '">' +
           '<div class="prop-head">' +
             '<span class="av">' + esc(p.av) + '</span>' +
             '<div class="who"><strong>' + esc(p.by) + '</strong>' +
@@ -2643,10 +2827,8 @@
           '<p class="prop-content">' + esc(p.content) + '</p>' +
           (p.note ? '<p class="prop-note">“' + esc(p.note) + '”</p>' : '') +
           '<div class="prop-foot">' +
-            '<span class="prop-state">' + (picked ? '선택한 제안' : '답변 대기') + '</span>' +
-            '<button class="prop-pick" type="button" data-pick="' + esc(p.id) + '"' + (picked ? ' disabled' : '') + '>' +
-              (picked ? '선택됨' : '이 제안 선택') +
-            '</button>' +
+            '<span class="prop-state">' + stateText + '</span>' +
+            foot +
           '</div>' +
         '</div>';
       }).join("") + '</div>';
@@ -2662,7 +2844,7 @@
             '<div class="t" style="--tint:' + (t ? t.tint : "#E7F6EC") + '">' + esc(t ? t.emoji : "🌿") + '</div>' +
             '<div class="txt"><p>' + esc(t ? t.title : "나눔") + '</p>' +
               '<small>' + proposalTerms(p) + ' · ' + esc(t ? t.owner : "") + '</small></div>' +
-            '<span class="flag">' + esc(p.picked ? "선택됨" : p.status) + '</span>' +
+            '<span class="flag">' + esc(p.picked ? "수락됨" : p.status) + '</span>' +
           '</div>';
         }).join("") + '</div>';
     }
@@ -2674,6 +2856,11 @@
   }
 
   $("propsBody").addEventListener("click", function(e){
+    var ap = e.target.closest("[data-appt]");
+    if(ap){
+      openApptConfirm(ap.getAttribute("data-appt"));
+      return;
+    }
     var btn = e.target.closest("[data-pick]");
     if(!btn) return;
     var pid = btn.getAttribute("data-pick");
@@ -2686,16 +2873,25 @@
     if(!target) return;
     var it = findItem(itemId);
     if(!it) return;
+    if(seatInfo(it).left <= 0){
+      toast("모집이 마감됐어요");
+      return;
+    }
     openAppt(it, target);
   });
 
-  /* ---------------- 약속 잡기 ---------------- */
+  /* ---------------- 약속 잡기 (무료 · 1:다수) ---------------- */
   var apptCtx = { item:null, proposal:null };
   var pick = { time:"", place:"" };
-  var lastAppt = null;
+  var reschedCtx = null;   /* 일정 변경 중인 약속 */
+  var apptNow = null;      /* 지금 화면에 떠 있는 약속 */
 
   var TIME_OPTS  = ["오늘 19:00", "오늘 20:30", "내일 08:00", "내일 19:00"];
   var PLACE_OPTS = ["정문 앞", "후문 앞", "105동 앞", "여의도역 5번 출구"];
+
+  var NO_SHOW_TEMP = 5;    /* 무단 노쇼·일방 취소 시 차감(°C) */
+  var NO_SHOW_DAYS = 7;    /* 이용 제한(일) */
+  var DONE_TEMP    = 0.5;  /* 만남 완료 시 상승(°C) */
 
   function uniq(list){
     var out = [];
@@ -2703,32 +2899,158 @@
     return out;
   }
 
-  function openAppt(it, proposal){
-    apptCtx = { item:it, proposal: proposal || null };
-    var times  = uniq([it.when].concat(TIME_OPTS));
-    var places = uniq([it.place].concat(PLACE_OPTS));
-    pick.time  = it.when || times[0];
-    pick.place = it.place || places[0];
+  /* ---- 정원 · 참여자 ---- */
+  function findAppts(itemId){
+    return appts.filter(function(a){ return a.itemId === itemId; });
+  }
+  function apptKey(a){ return a.itemId + "|" + a.pid; }
+  function findApptByKey(key){
+    return appts.filter(function(a){ return apptKey(a) === key; })[0] || null;
+  }
+  function seatInfo(it){
+    var total = it.seats || 1;
+    var done = findAppts(it.id).length;
+    return { total:total, done:done, left:Math.max(0, total - done) };
+  }
+  function seatLine(it){
+    var s = seatInfo(it);
+    if(s.total <= 1) return "1:1 나눔";
+    if(it.owner === "나") return s.done + "/" + s.total + "명 확정 · " + (s.left > 0 ? s.left + "자리 남음" : "모집 마감");
+    return s.total + "명 모집";
+  }
 
-    var who  = proposal ? proposal.by : it.owner;
-    var temp = proposal ? proposal.temp : it.temp;
+  /* ---- 규칙 안내 박스 ---- */
+  function ruleBoxHTML(mode){
+    var cls = mode === "noshow" ? " warn" : (mode === "done") ? " ok" : "";
+    var head = mode === "noshow" ? "노쇼 신고 접수"
+             : mode === "done"   ? "만남 완료"
+             : "무료로 잡는 약속";
+    var rows, foot = "";
+    if(mode === "noshow"){
+      rows =
+        '<div class="rb-row warn"><span class="k">상대방 한줌 온도</span><span class="v">-5°C 차감</span></div>' +
+        '<div class="rb-row warn"><span class="k">이용 제한</span><span class="v">7일</span></div>';
+      foot = "신고가 접수되면 상대는 7일 동안 새 약속을 잡을 수 없어요.";
+    }else if(mode === "done"){
+      rows =
+        '<div class="rb-row good"><span class="k">한줌 온도</span><span class="v">+0.5°C</span></div>' +
+        '<div class="rb-row good"><span class="k">후기까지 남기면</span><span class="v">+0.2°C 더</span></div>';
+    }else{
+      rows =
+        '<div class="rb-row good"><span class="k">서로 합의한 일정 변경</span><span class="v">페널티 없이 허용</span></div>' +
+        '<div class="rb-row warn"><span class="k">무단 노쇼·일방 취소 시</span><span class="v">한줌 온도 -5°C · 7일 제한</span></div>';
+    }
+    return '<div class="rule-box' + cls + '">' +
+      '<div class="rb-head"><span class="em">🤝</span>' + head + '</div>' +
+      rows +
+      (foot ? '<p class="rb-foot">' + foot + '</p>' : '') +
+    '</div>';
+  }
 
-    var termsStrip = proposal
-      ? '<div class="appt-strip" style="margin-top:0;margin-bottom:14px">' +
-          '<div class="txt"><span class="k">선택한 제안 · ' + esc(proposal.ago) + '</span>' +
-            '<p>' + proposalTerms(proposal) + '</p>' +
-            '<p class="q">“' + esc(proposal.content) + '”</p>' +
-          '</div>' +
-        '</div>'
-      : '';
+  /* ---- 약속 카드 ---- */
+  function apptCardHTML(appt, chip, extra){
+    return '<div class="appt-card">' +
+      '<div class="appt-check">' + checkIcon() + '</div>' +
+      chip +
+      '<h3>' + esc(appt.title) + '</h3>' +
+      '<p class="appt-when">' + esc(appt.when) + ' · ' + esc(appt.place) + '</p>' +
+      '<p class="appt-with">' + esc(appt.owner) + ' · 매너 ' + appt.temp.toFixed(1) + '°C</p>' +
+      (appt.terms ? '<p class="appt-with" style="margin-top:3px;color:#3F8A5C;font-weight:700">' + esc(appt.terms) + '</p>' : '') +
+      (extra || '') +
+    '</div>';
+  }
+
+  /* ---- 잡은 약속 상태 ---- */
+  function apptStateText(a){
+    if(a.status === "reviewed") return { text:"후기 완료", color:"#1F6B42", bg:"#EAF6EE" };
+    if(a.check === "noshow")    return { text:"노쇼 신고", color:"#B4471F", bg:"#FCEFE8" };
+    if(a.check === "done")      return { text:"만남 완료", color:"#1F6B42", bg:"#EAF6EE" };
+    if(a.moved)                 return { text:"일정 변경", color:"#8A5F22", bg:"#FDF6E9" };
+    return { text:"약속 확정", color:"#1F6B42", bg:"#EAF6EE" };
+  }
+  function apptInfo(a){
+    if(a.check === "noshow") return { key:"bad", line:"노쇼 신고 접수 · 상대 온도 -5°C · 7일 제한" };
+    if(a.check === "done")   return { key:"ok",  line:"만남 완료 · 한줌 온도 +0.5°C" };
+    if(a.moved)              return { key:"moved", line:"합의로 일정 변경됨 · 페널티 없음" };
+    return { key:"pending", line:"무료 약속 · 노쇼 시 온도 -5°C · 7일 제한" };
+  }
+  function apptActionHTML(a){
+    var st = apptStateText(a);
+    if(a.status === "reviewed" || a.check === "noshow") return "";
+    if(a.check === "done"){
+      return '<button class="mini-btn" type="button" data-review="' + esc(apptKey(a)) + '">후기 쓰기</button>';
+    }
+    return '<button class="mini-btn" type="button" data-appt="' + esc(apptKey(a)) + '">만남 확인</button>';
+  }
+  function apptBadgeHTML(a){
+    var st = apptStateText(a);
+    return '<span class="pt-state" style="color:' + st.color + ';background:' + st.bg + '">' + st.text + '</span>';
+  }
+
+  /* ---- 확정된 약속 화면 ---- */
+  function renderApptSheet(appt){
+    apptNow = appt;
+    var st = appt.check || "pending";
+    var title, sub, chip, actions, note, extra = "";
+
+    if(st === "done"){
+      var before = Math.round((appt.temp - DONE_TEMP) * 10) / 10;
+      title = "만남 완료로 남겼어요";
+      sub = "한줌 온도가 0.5°C 올라갔어요. 후기까지 남기면 마무리돼요.";
+      chip = '<span class="rule-chip ok">정상 완료</span>';
+      extra = '<div class="temp-step" style="margin-top:10px"><span>' + before.toFixed(1) +
+              '°C</span><span class="arrow">→</span><span class="to">' + appt.temp.toFixed(1) + '°C</span></div>';
+      actions =
+        '<button class="btn primary" id="apptReview" type="button">후기 남기기</button>' +
+        '<button class="btn ghost" id="apptDone" type="button" style="margin-top:9px">나중에 하기</button>';
+      note = "후기를 남기면 상대의 한줌 온도가 조금 더 올라가요.";
+    }else if(st === "noshow"){
+      title = "노쇼 신고를 접수했어요";
+      sub = "상대방 한줌 온도가 5°C 차감되고 7일 동안 이용이 제한돼요.";
+      chip = '<span class="rule-chip bad">노쇼 신고 접수</span>';
+      actions = '<button class="btn primary" id="apptDone" type="button">확인</button>';
+      note = "같은 일이 반복되면 이용이 더 제한될 수 있어요.";
+    }else{
+      title = "약속이 잡혔어요";
+      sub = "예약금 없이 무료로 잡았어요. 상대에게도 같은 약속이 보여요.";
+      chip = appt.moved
+        ? '<span class="rule-chip ok">합의로 일정 변경됨 · 페널티 없음</span>'
+        : '<span class="rule-chip">무료 약속 · 확정</span>';
+      extra = (appt.moved && appt.prevWhen)
+        ? '<p class="appt-with" style="margin-top:4px">이전 일정 · ' + esc(appt.prevWhen + " · " + appt.prevPlace) + '</p>'
+        : '';
+      actions =
+        '<button class="btn ghost" id="apptResched" type="button">일정 변경 (서로 합의 시 허용)</button>' +
+        '<button class="btn primary" id="apptComplete" type="button" style="margin-top:9px">만남 완료 · 후기 남기기</button>' +
+        '<button class="btn danger" id="apptNoShow" type="button" style="margin-top:9px">무단 노쇼 · 일방 취소 신고</button>' +
+        '<button class="btn-link" id="apptClose" type="button">닫기</button>';
+      note = "합의한 변경은 페널티 없음 · 노쇼만 신고";
+    }
 
     $("apptBody").innerHTML = '' +
-      '<div class="sheet-head">' +
-        '<h2 class="sheet-title" id="apptTitle">약속 잡기</h2>' +
-        '<p class="sheet-sub">' + esc(it.title) + ' · ' + esc(who) + ' · 매너 ' + temp.toFixed(1) + '°C</p>' +
+      '<div class="sheet-head" style="margin-bottom:10px">' +
+        '<h2 class="sheet-title" id="apptTitle">' + title + '</h2>' +
+        '<p class="sheet-sub">' + sub + '</p>' +
       '</div>' +
-      termsStrip +
-      '<span class="field-label">만날 시간</span>' +
+      apptCardHTML(appt, chip, extra) +
+      ruleBoxHTML(st) +
+      '<div style="margin-top:13px">' + actions + '</div>' +
+      '<p class="note" style="text-align:center;margin:8px 2px 0">' + note + '</p>';
+
+    var sc = $("apptSheet").querySelector(".sheet");
+    if(sc) sc.scrollTop = 0;
+    if(!$("apptSheet").classList.contains("open")) openSheet("apptSheet");
+  }
+
+  function openApptConfirm(key){
+    var a = findApptByKey(key) || findAppt(key);
+    if(!a) return;
+    renderApptSheet(a);
+  }
+
+  /* ---- 시간·장소 고르기 ---- */
+  function optGroupsHTML(times, places){
+    return '<span class="field-label">만날 시간</span>' +
       '<div class="opts" data-kind="time">' +
         times.map(function(t){
           return '<button class="opt" type="button" data-v="' + esc(t) + '" aria-pressed="' + (t === pick.time) + '">' + esc(t) + '</button>';
@@ -2739,11 +3061,68 @@
         places.map(function(p){
           return '<button class="opt" type="button" data-v="' + esc(p) + '" aria-pressed="' + (p === pick.place) + '">' + esc(p) + '</button>';
         }).join("") +
+      '</div>';
+  }
+
+  function openAppt(it, proposal){
+    apptCtx = { item:it, proposal: proposal || null };
+    reschedCtx = null;
+    var times  = uniq([it.when].concat(TIME_OPTS));
+    var places = uniq([it.place].concat(PLACE_OPTS));
+    pick.time  = it.when || times[0];
+    pick.place = it.place || places[0];
+
+    var who  = proposal ? proposal.by : it.owner;
+    var temp = proposal ? proposal.temp : it.temp;
+    var s = seatInfo(it);
+
+    var termsStrip = proposal
+      ? '<div class="appt-strip" style="margin-top:0;margin-bottom:10px">' +
+          '<div class="txt"><span class="k">수락할 제안 · ' + esc(proposal.by) + ' · ' + esc(proposal.ago) + '</span>' +
+            '<p>' + proposalTerms(proposal) + '</p>' +
+          '</div>' +
+        '</div>'
+      : '';
+
+    $("apptBody").innerHTML = '' +
+      '<div class="sheet-head">' +
+        '<h2 class="sheet-title" id="apptTitle">약속 잡기</h2>' +
+        '<p class="sheet-sub">' + esc(it.title) + ' · ' + esc(who) + ' · 매너 ' + temp.toFixed(1) + '°C' +
+          (s.total > 1 ? '<br>정원 ' + s.total + '명 · 지금 ' + s.done + '명 확정 · ' + s.left + '자리 남음' : '') +
+        '</p>' +
       '</div>' +
-      '<button class="btn primary" id="apptConfirm" type="button">약속 확정</button>' +
-      '<p class="note" style="text-align:center">확정하면 상대에게 채팅으로 약속이 전해져요.</p>';
+      termsStrip +
+      optGroupsHTML(times, places) +
+      ruleBoxHTML("before") +
+      '<button class="btn primary" id="apptConfirm" type="button" style="margin-top:11px">약속 확정</button>' +
+      '<p class="note" style="text-align:center;margin:8px 2px 0">예약금 없이 무료로 확정돼요.</p>';
 
     openSheet("apptSheet");
+  }
+
+  /* ---- 일정 변경 (서로 합의 시) ---- */
+  function openApptReschedule(appt){
+    reschedCtx = appt;
+    var times  = uniq([appt.when].concat(TIME_OPTS));
+    var places = uniq([appt.place].concat(PLACE_OPTS));
+    pick.time  = appt.when;
+    pick.place = appt.place;
+
+    $("apptBody").innerHTML = '' +
+      '<div class="sheet-head" style="margin-bottom:12px">' +
+        '<h2 class="sheet-title" id="apptTitle">일정 변경</h2>' +
+        '<p class="sheet-sub">' + esc(appt.owner) + '님과 서로 합의한 변경이면 페널티가 없어요.</p>' +
+      '</div>' +
+      '<div class="appt-strip" style="margin-top:0;margin-bottom:12px">' +
+        '<div class="txt"><span class="k">지금 일정</span>' +
+          '<p>' + esc(appt.when + " · " + appt.place) + '</p></div>' +
+      '</div>' +
+      optGroupsHTML(times, places) +
+      '<button class="btn primary" id="apptMoveConfirm" type="button">합의로 일정 변경</button>' +
+      '<p class="note" style="text-align:center">변경한 일정은 상대에게도 그대로 전해져요. 페널티는 없어요.</p>';
+
+    var sc = $("apptSheet").querySelector(".sheet");
+    if(sc) sc.scrollTop = 0;
   }
 
   $("apptBody").addEventListener("click", function(e){
@@ -2763,56 +3142,88 @@
       var pr = ctx.proposal;
       var appt = {
         itemId: ctx.item.id,
+        pid: pr ? pr.id : ("direct-" + ctx.item.id),
         title: ctx.item.title,
         owner: pr ? pr.by : ctx.item.owner,
+        av: pr ? (pr.av || "🌿") : (ctx.item.emoji || "🌿"),
         temp: pr ? pr.temp : ctx.item.temp,
         when: pick.time,
         place: pick.place,
         emoji: ctx.item.emoji,
         tint: ctx.item.tint,
         status: "booked",
+        check: "pending",
+        moved: false,
         tags: [],
         terms: pr ? (pr.method === "swap" ? "🔄 " + (pr.want || "물물교환") : "💵 " + (pr.amount ? won(pr.amount) : "가격 협의")) : ""
       };
       for(var ai = appts.length - 1; ai >= 0; ai--){
-        if(appts[ai].itemId === appt.itemId) appts.splice(ai, 1);
+        if(apptKey(appts[ai]) === apptKey(appt)) appts.splice(ai, 1);
       }
       appts.unshift(appt);
-      lastAppt = appt;
-      if(pr){ pr.picked = true; pr.status = "선택됨"; }
-      ctx.item.status = { text:"약속 잡힘", type:"neutral" };
-
-      $("apptBody").innerHTML = '' +
-        '<div class="sheet-head" style="margin-bottom:12px">' +
-          '<h2 class="sheet-title" id="apptTitle">약속이 잡혔어요</h2>' +
-          '<p class="sheet-sub">상대에게도 같은 약속이 보여요.</p>' +
-        '</div>' +
-        '<div class="appt-card">' +
-          '<div class="appt-check">' + checkIcon() + '</div>' +
-          '<p class="appt-kicker">' + esc(pick.time) + '</p>' +
-          '<h3>' + esc(appt.title) + '</h3>' +
-          '<p class="appt-when">' + esc(pick.time) + ' · ' + esc(pick.place) + '</p>' +
-          '<p class="appt-with">' + esc(appt.owner) + ' · 매너 ' + appt.temp.toFixed(1) + '°C</p>' +
-          (appt.terms ? '<p class="appt-with" style="margin-top:3px;color:#3F8A5C;font-weight:700">' + esc(appt.terms) + '</p>' : '') +
-        '</div>' +
-        '<p class="note" style="text-align:center">만나고 나면 거래 완료를 눌러 한마디 남겨 주세요.</p>' +
-        '<div class="btn-row" style="margin-top:6px">' +
-          '<button class="btn ghost slim" id="apptDone" type="button">확인</button>' +
-          '<button class="btn primary grow" id="apptReview" type="button">거래 완료</button>' +
-        '</div>';
-
+      if(pr){ pr.picked = true; pr.status = "수락됨"; }
+      var s = seatInfo(ctx.item);
+      renderApptSheet(appt);
+      renderFeed();
+      toast("약속 확정 · 무료로 잡았어요" + (s.total > 1 ? " · " + s.done + "/" + s.total + "명" : ""));
       return;
     }
 
-    if(e.target.closest("#apptDone")){
-      var done = lastAppt;
-      closeSheet($("apptSheet"));
-      if(done) setTimeout(function(){ openDetail(done.itemId); }, 40);
+    if(e.target.closest("#apptMoveConfirm")){
+      if(!reschedCtx) return;
+      var a = reschedCtx;
+      var changed = (a.when !== pick.time || a.place !== pick.place);
+      a.prevWhen = a.when;
+      a.prevPlace = a.place;
+      a.when = pick.time;
+      a.place = pick.place;
+      a.moved = changed;
+      reschedCtx = null;
+      renderApptSheet(a);
+      renderFeed();
+      toast(changed ? "합의로 일정 변경됨 · 페널티 없음" : "지금과 같은 일정이에요");
+      return;
+    }
+
+    if(e.target.closest("#apptResched")){
+      if(apptNow) openApptReschedule(apptNow);
+      return;
+    }
+
+    if(e.target.closest("#apptComplete")){
+      if(!apptNow || apptNow.check !== "pending") return;
+      apptNow.check = "done";
+      apptNow.temp = Math.round((apptNow.temp + DONE_TEMP) * 10) / 10;
+      renderApptSheet(apptNow);
+      renderFeed();
+      toast("만남 완료 · 한줌 온도 +0.5°C");
+      return;
+    }
+
+    if(e.target.closest("#apptNoShow")){
+      if(!apptNow || apptNow.check !== "pending") return;
+      apptNow.check = "noshow";
+      apptNow.status = "noshow";
+      renderApptSheet(apptNow);
+      renderFeed();
+      toast("노쇼 신고 접수 · 상대 온도 -5°C · 7일 이용 제한");
       return;
     }
 
     if(e.target.closest("#apptReview")){
-      if(lastAppt) openReview(lastAppt);
+      if(apptNow) openReview(apptNow);
+      return;
+    }
+
+    if(e.target.closest("#apptClose")){
+      closeSheet($("apptSheet"));
+      return;
+    }
+
+    if(e.target.closest("#apptDone")){
+      var done = apptNow;
+      closeSheet($("apptSheet"));
+      if(done) setTimeout(function(){ openDetail(done.itemId); }, 40);
     }
   });
 
@@ -2826,8 +3237,7 @@
 
   function openReview(appt){
     reviewTarget = { appt: appt, tags: [] };
-    var item = findItem(appt.itemId);
-    var temp = item ? item.temp : appt.temp;
+    var temp = appt.temp;
 
     $("reviewBody").innerHTML = '' +
       '<div class="sheet-head">' +
@@ -2871,11 +3281,9 @@
         return;
       }
       var appt = reviewTarget.appt;
-      var item = findItem(appt.itemId);
-      var before = item ? item.temp : appt.temp;
+      var before = appt.temp;
       var after = Math.round((before + 0.2) * 10) / 10;
 
-      if(item) item.temp = after;
       appt.temp = after;
       appt.status = "reviewed";
       appt.tags = reviewTarget.tags.slice();
@@ -2965,6 +3373,15 @@
     syncWriteMethod();
   });
 
+  $("seatSeg").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-seat]");
+    if(!btn) return;
+    state.seats = Number(btn.getAttribute("data-seat")) || 1;
+    Array.prototype.forEach.call(this.querySelectorAll("button"), function(b){
+      b.setAttribute("aria-pressed", String(b === btn));
+    });
+  });
+
   var seq = 6;
 
   $("submitBtn").addEventListener("click", function(){
@@ -3016,7 +3433,8 @@
       tint:cat.tint,
       owner:"나",
       temp:36.5,
-      slots: state.method === "swap" ? "1:1 교환" : "2명 중 1명",
+      seats: state.seats,
+      slots: state.seats > 1 ? state.seats + "명 나눔" : (state.method === "swap" ? "1:1 교환" : "1:1 나눔"),
       scopes:[state.scope],
       martName: state.scope === "mart" ? state.mart : "",
       memo:"방금 올린 나눔이에요. 이웃이 제안하면 [내 나눔]에서 골라요."
@@ -3034,17 +3452,20 @@
     $("wTitle").value = "";
     $("wWhen").value = "";
     $("wPrice").value = "";
+    state.seats = 1;
+    Array.prototype.forEach.call(document.querySelectorAll("#seatSeg button"), function(b){
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-seat") === "1"));
+    });
     closeSheet($("writeSheet"));
     toast("올렸어요 · 이웃이 제안하면 [내 나눔]에서 골라요");
   });
 
   /* ---------------- mine ---------------- */
   function appointmentRow(a){
+    var right = apptActionHTML(a) || apptBadgeHTML(a);
     return '<div class="mine-item"><div class="t" style="--tint:' + a.tint + '">' + a.emoji + '</div>' +
-      '<div class="txt"><p>' + esc(a.title) + '</p><small>' + esc(a.when + " · " + a.place + " · " + a.owner) + '</small></div>' +
-      (a.status === "reviewed"
-        ? '<span class="flag">후기 완료</span>'
-        : '<button class="mini-btn" type="button" data-review="' + esc(a.itemId) + '">거래 완료</button>') +
+      '<div class="txt"><p>' + esc(a.title) + '</p><small>' + esc(a.owner + " · " + a.when + " · " + a.place) + '</small></div>' +
+      right +
       '</div>';
   }
 
@@ -3062,12 +3483,14 @@
     if(mine.length){
       html += '<div class="mine-list">' + mine.map(function(it){
         var n = propCount(it.id);
+        var s = seatInfo(it);
+        var seatNote = s.total > 1 ? " · " + s.done + "/" + s.total + "명" : "";
         return '<div class="mine-item" data-open="' + esc(it.id) + '" style="cursor:pointer">' +
           '<div class="t" style="--tint:' + CATS[it.cat].tint + '">' + (it.emoji || CATS[it.cat].def) + '</div>' +
-          '<div class="txt"><p>' + esc(it.title) + '</p><small>' + esc(it.when + " · " + it.place) + '</small></div>' +
+          '<div class="txt"><p>' + esc(it.title) + '</p><small>' + esc(it.when + " · " + it.place + seatNote) + '</small></div>' +
           (n
             ? '<button class="mini-btn" type="button" data-props="' + esc(it.id) + '">제안 ' + n + '</button>'
-            : '<span class="flag">' + esc(it.status.text) + '</span>') +
+            : '<span class="flag">' + esc(statusOf(it).text) + '</span>') +
         '</div>';
       }).join("") + '</div>';
     }else{
@@ -3116,8 +3539,13 @@
     }
     var rev = e.target.closest("[data-review]");
     if(rev){
-      var a = findAppt(rev.getAttribute("data-review"));
+      var a = findApptByKey(rev.getAttribute("data-review"));
       if(a) openReview(a);
+      return;
+    }
+    var ap = e.target.closest("[data-appt]");
+    if(ap){
+      openApptConfirm(ap.getAttribute("data-appt"));
       return;
     }
     var row = e.target.closest("[data-open]");
