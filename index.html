@@ -640,54 +640,7 @@
   .fab:active{ transform:translateY(2px); box-shadow:0 2px 0 #1F6B42; }
   .fab svg{ width:16px; height:16px; margin-top:-1px; }
 
-  /* ---------- Sheets ---------- */
-  .sheet-layer{
-    position:fixed;
-    inset:0;
-    z-index:60;
-    display:none;
-    align-items:flex-end;
-    justify-content:center;
-  }
-  .sheet-layer.open{ display:flex; }
-
-  .scrim{
-    position:absolute;
-    inset:0;
-    background:rgba(38,49,31,.36);
-    opacity:0;
-    transition:opacity .26s ease;
-  }
-  .sheet-layer.open .scrim{ opacity:1; }
-
-  .sheet{
-    position:relative;
-    width:100%;
-    max-width:430px;
-    max-height:92dvh;
-    height:auto;
-    overflow-x:hidden;
-    overflow-y:auto;
-    -webkit-overflow-scrolling:touch;
-    overscroll-behavior:contain;
-    touch-action:pan-y;
-    min-height:0;
-    background:var(--sheet);
-    border-radius:28px 28px 0 0;
-    padding:10px 20px calc(22px + env(safe-area-inset-bottom));
-    transform:translateY(102%);
-    transition:transform .32s cubic-bezier(.22,.8,.24,1);
-    box-shadow:0 -18px 40px -24px rgba(60,45,20,.45);
-  }
-  .sheet-layer.open .sheet{ transform:translateY(0); }
-
-  .grab{
-    width:38px; height:4px;
-    border-radius:999px;
-    background:#DBE7D8;
-    margin:0 auto 14px;
-  }
-
+  /* ---------- 전체 화면 페이지 공통 머리 ---------- */
   .sheet-head{ margin-bottom:13px; }
   .sheet-title{
     margin:0 0 5px;
@@ -1749,20 +1702,146 @@
     color:#B4471F;
   }
   .auth-err:empty{ display:none; }
-  .apt-suggest{ display:flex; flex-wrap:wrap; gap:5px; margin:-2px 0 12px; }
-  .apt-suggest button{
-    height:30px;
-    padding:0 10px;
-    border:1.5px solid #E6DFCC;
-    border-radius:999px;
-    background:#FFFDF8;
-    color:#6C7460;
-    font-size:11.5px;
-    font-weight:700;
-    letter-spacing:-.03em;
+  /* ---------- 로그인·가입 풀페이지 (바텀시트 아님) ---------- */
+  .page-view{
+    position:fixed;
+    inset:0;
+    left:0; right:0;
+    max-width:430px;
+    margin:0 auto;
+    z-index:60;
+    display:none;
+    flex-direction:column;
+    background:var(--bg);
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;
+    padding:0 18px calc(18px + env(safe-area-inset-bottom));
+  }
+  .page-view.open{ display:flex; animation:pvIn .26s cubic-bezier(.22,1,.36,1); }
+  @keyframes pvIn{ from{ opacity:0; transform:translateY(16px); } to{ opacity:1; transform:none; } }
+  .pv-top{
+    position:sticky;
+    top:0;
+    z-index:6;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin:0 -18px;
+    padding:calc(9px + env(safe-area-inset-top)) 16px 9px;
+    background:linear-gradient(180deg,rgba(250,248,240,.98) 70%,rgba(250,248,240,0));
+  }
+  .pv-back{
+    flex:0 0 auto;
+    width:38px; height:38px;
+    border:0; border-radius:12px;
+    background:#FFFFFF;
+    box-shadow:0 1.5px 0 #E7DFC9, 0 8px 16px -14px rgba(90,70,40,.5);
+    color:var(--ink);
+    font-size:17px; line-height:1;
     cursor:pointer;
   }
-  .apt-suggest button:active{ background:#EAF6EE; border-color:#BFDCC9; color:#1F6B42; }
+  .pv-back:active{ transform:scale(.94); }
+  .pv-brand{ font-size:12.5px; font-weight:800; color:var(--green-deep); letter-spacing:-.02em; }
+  .pv-inner{ width:100%; max-width:394px; margin:0 auto; padding-top:8px; }
+  .pv-title{ margin:0 0 6px; font-size:23px; line-height:1.28; letter-spacing:-.045em; color:var(--ink); }
+  .pv-sub{ margin:0 0 15px; font-size:13px; font-weight:600; line-height:1.5; letter-spacing:-.03em; color:var(--muted); }
+  .page-view .auth-tabs{ margin-bottom:16px; }
+  .page-view .auth-tabs button{ height:38px; font-size:13px; }
+  .page-view .input{ height:50px; }
+  .page-view .dice{ height:50px; }
+
+  /* 닉네임 랜덤 뽑기 */
+  .nick-row{ display:flex; align-items:center; gap:8px; }
+  .nick-row .input{ flex:1 1 auto; min-width:0; }
+  .dice{
+    flex:0 0 auto;
+    width:48px; height:52px;
+    border:1.5px solid #E7E0CB;
+    border-radius:15px;
+    background:#FFFFFF;
+    font-size:20px; line-height:1;
+    cursor:pointer;
+  }
+  .dice:active{ transform:scale(.94); }
+  .dice.spin{ animation:diceSpin .5s ease; }
+  @keyframes diceSpin{
+    0%{ transform:rotate(0deg); }
+    60%{ transform:rotate(200deg) scale(1.08); }
+    100%{ transform:rotate(360deg); }
+  }
+
+  /* 아파트·역·마트 검색 */
+  .loc-field{ position:relative; margin:0 0 10px; }
+  .loc-box{ position:relative; }
+  .loc-box .input{ padding-right:40px; }
+  .loc-mark{
+    position:absolute; right:13px; top:50%;
+    transform:translateY(-50%);
+    display:none;
+    font-size:14px; font-weight:800;
+    color:var(--green);
+  }
+  .loc-field.ok .loc-mark{ display:block; }
+  .loc-field.ok .input{ border-color:#BFDCC9; background:#F5FBF6; }
+  .loc-sug{
+    position:absolute;
+    left:0; right:0;
+    top:calc(100% + 5px);
+    z-index:30;
+    display:none;
+    max-height:236px;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;
+    padding:5px;
+    background:#FFFFFF;
+    border:1.5px solid #E4DDCA;
+    border-radius:15px;
+    box-shadow:0 18px 34px -20px rgba(60,45,20,.5);
+  }
+  .loc-sug.open{ display:block; }
+  .loc-opt{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    width:100%;
+    padding:9px 10px;
+    border:0;
+    border-radius:10px;
+    background:none;
+    text-align:left;
+    cursor:pointer;
+  }
+  .loc-opt .nm{ font-size:13.5px; font-weight:700; letter-spacing:-.03em; color:var(--ink); }
+  .loc-opt .mt{ margin-left:auto; font-size:10.5px; font-weight:600; color:var(--faint); white-space:nowrap; }
+  .loc-opt.on{ background:var(--green-tint); }
+  .loc-opt.on .nm{ color:var(--green-deep); }
+  .loc-opt.on .mt{ color:#7FAE90; }
+  .loc-opt.direct{ border-top:1.5px dashed #EDE7D6; border-radius:0 0 10px 10px; margin-top:2px; }
+  .loc-opt.direct .nm{ color:var(--green-deep); }
+  .loc-none{ margin:0; padding:11px 10px; font-size:12px; font-weight:600; color:var(--muted); letter-spacing:-.02em; }
+
+  /* 메일 보냈어요 · 새 비밀번호 */
+  .mail-box{
+    margin:0 0 15px;
+    padding:18px 15px;
+    background:#FFFFFF;
+    border:1.5px solid var(--line);
+    border-radius:18px;
+    text-align:center;
+  }
+  .mail-box .em{ display:block; margin-bottom:7px; font-size:30px; line-height:1; }
+  .mail-box .adr{ font-size:13px; font-weight:800; color:var(--green-deep); letter-spacing:-.02em; word-break:break-all; }
+  .mail-box .tip{ margin:7px 0 0; font-size:11.5px; font-weight:600; line-height:1.5; color:var(--muted); letter-spacing:-.02em; }
+  .field-hint{ margin:-3px 2px 10px; font-size:11.5px; font-weight:600; line-height:1.5; color:var(--muted); letter-spacing:-.02em; }
+  .pv-foot{ margin-top:6px; padding-bottom:6px; }
+
+  /* 채팅은 머리·입력칸 고정, 대화만 스크롤 */
+  .page-view.chat-page{ overflow:hidden; }
+  .chat-page .chat-head{ margin-top:4px; }
+  .chat-page .bubbles{ flex:1 1 auto; min-height:0; max-height:none; margin-bottom:10px; }
+  .chat-page .chat-form{ padding-bottom:calc(2px + env(safe-area-inset-bottom)); }
 
   /* ---------- 만날 장소 · 날짜 고르기 ---------- */
   .seg.place{ grid-template-columns:repeat(4,1fr); gap:5px; margin-bottom:8px; }
@@ -1921,10 +2000,9 @@
   </nav>
 
   <!-- 나눔 범위 / 위치 인증 -->
-  <div class="sheet-layer" id="scopeSheet">
-    <div class="scrim" data-close></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="scopeTitle">
-      <div class="grab"></div>
+  <section class="page-view" id="scopeSheet" aria-label="동네 인증">
+    <div class="pv-top"><button class="pv-back" type="button" data-back aria-label="뒤로">←</button><span class="pv-brand">동네한줌</span></div>
+    <div class="pv-inner">
       <div class="sheet-head">
         <h2 class="sheet-title" id="scopeTitle">동네 인증</h2>
         <p class="sheet-sub" id="scopeSub">아파트 단지·같은 역·마트·동네 500m 중에서 나눔 범위를 골라요.</p>
@@ -2086,14 +2164,13 @@
           </button>
         </div>
       </div>
-    </section>
-  </div>
+    </div>
+  </section>
 
   <!-- 글 올리기 -->
-  <div class="sheet-layer" id="writeSheet">
-    <div class="scrim" data-close></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="writeTitle">
-      <div class="grab"></div>
+  <section class="page-view" id="writeSheet" aria-label="나눔 올리기">
+    <div class="pv-top"><button class="pv-back" type="button" data-back aria-label="뒤로">←</button><span class="pv-brand">동네한줌</span></div>
+    <div class="pv-inner">
       <div class="sheet-head">
         <h2 class="sheet-title" id="writeTitle">나눔 올리기</h2>
         <p class="sheet-sub" id="writeSub">동네 500m 이웃에게 보여요.</p>
@@ -2173,59 +2250,52 @@
       </div>
 
       <button class="btn primary" id="submitBtn" type="button" style="margin-top:5px">동네에 올리기</button>
-    </section>
-  </div>
+    </div>
+  </section>
 
   <!-- 상세 -->
-  <div class="sheet-layer" id="detailSheet">
-    <div class="scrim" data-close></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="dTitle">
-      <div class="grab"></div>
+  <section class="page-view" id="detailSheet" aria-label="나눔 상세">
+    <div class="pv-top"><button class="pv-back" type="button" data-back aria-label="뒤로">←</button><span class="pv-brand">동네한줌</span></div>
+    <div class="pv-inner">
       <div id="detailBody"></div>
-    </section>
-  </div>
+    </div>
+  </section>
 
   <!-- 제안 보내기 -->
-  <div class="sheet-layer" id="proposeSheet">
-    <div class="scrim" data-close></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="proposeTitle">
-      <div class="grab"></div>
+  <section class="page-view" id="proposeSheet" aria-label="제안 보내기">
+    <div class="pv-top"><button class="pv-back" type="button" data-back aria-label="뒤로">←</button><span class="pv-brand">동네한줌</span></div>
+    <div class="pv-inner">
       <div id="proposeBody"></div>
-    </section>
-  </div>
+    </div>
+  </section>
 
   <!-- 받은 제안 -->
-  <div class="sheet-layer" id="propsSheet">
-    <div class="scrim" data-close></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="propsTitle">
-      <div class="grab"></div>
+  <section class="page-view" id="propsSheet" aria-label="받은 제안">
+    <div class="pv-top"><button class="pv-back" type="button" data-back aria-label="뒤로">←</button><span class="pv-brand">동네한줌</span></div>
+    <div class="pv-inner">
       <div id="propsBody"></div>
-    </section>
-  </div>
+    </div>
+  </section>
 
   <!-- 약속 잡기 -->
-  <div class="sheet-layer" id="apptSheet">
-    <div class="scrim" data-close></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="apptTitle">
-      <div class="grab"></div>
+  <section class="page-view" id="apptSheet" aria-label="약속">
+    <div class="pv-top"><button class="pv-back" type="button" data-back aria-label="뒤로">←</button><span class="pv-brand">동네한줌</span></div>
+    <div class="pv-inner">
       <div id="apptBody"></div>
-    </section>
-  </div>
+    </div>
+  </section>
 
   <!-- 후기 -->
-  <div class="sheet-layer" id="reviewSheet">
-    <div class="scrim" data-close></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="reviewTitle">
-      <div class="grab"></div>
+  <section class="page-view" id="reviewSheet" aria-label="후기 남기기">
+    <div class="pv-top"><button class="pv-back" type="button" data-back aria-label="뒤로">←</button><span class="pv-brand">동네한줌</span></div>
+    <div class="pv-inner">
       <div id="reviewBody"></div>
-    </section>
-  </div>
+    </div>
+  </section>
 
   <!-- 채팅 -->
-  <div class="sheet-layer" id="chatSheet">
-    <div class="scrim" data-close></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="chatName">
-      <div class="grab"></div>
+  <section class="page-view chat-page" id="chatSheet" aria-label="채팅">
+    <div class="pv-top"><button class="pv-back" type="button" data-back aria-label="뒤로">←</button><span class="pv-brand">채팅</span></div>
       <div class="chat-head">
         <div class="av" id="chatAvatar">🥬</div>
         <div>
@@ -2242,46 +2312,40 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12 20 4.5 15.6 20l-3.4-6.1L4.5 12Z"/></svg>
         </button>
       </form>
-    </section>
-  </div>
+  </section>
 
   <!-- 내 나눔 -->
-  <div class="sheet-layer" id="mineSheet">
-    <div class="scrim" data-close></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="mineTitle">
-      <div class="grab"></div>
+  <section class="page-view" id="mineSheet" aria-label="내 나눔">
+    <div class="pv-top"><button class="pv-back" type="button" data-back aria-label="뒤로">←</button><span class="pv-brand">동네한줌</span></div>
+    <div class="pv-inner">
       <div class="sheet-head">
         <h2 class="sheet-title" id="mineTitle">내 나눔</h2>
       </div>
       <div id="mineBody"></div>
-    </section>
-  </div>
+    </div>
+  </section>
 
-  <!-- 로그인 / 회원가입 -->
-  <div class="sheet-layer" id="authSheet">
-    <div class="scrim" data-close></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="authTitle">
-      <div class="grab"></div>
-      <div class="sheet-head">
-        <h2 class="sheet-title" id="authTitle">동네한줌 시작하기</h2>
-        <p class="sheet-sub" id="authSub">로그인하면 글을 올리고 제안을 주고받을 수 있어요.</p>
-      </div>
+  <!-- 로그인 / 회원가입 / 비밀번호 찾기 (풀페이지) -->
+  <section class="page-view" id="authSheet" aria-label="동네한줌 시작하기">
+    <div class="pv-top"><button class="pv-back" type="button" data-back aria-label="뒤로">←</button><span class="pv-brand">동네한줌</span></div>
+    <div class="pv-inner">
+      <h1 class="pv-title" id="authTitle">동네한줌 시작하기</h1>
+      <p class="pv-sub" id="authSub">로그인하면 글을 올리고 제안을 주고받을 수 있어요.</p>
       <div class="auth-tabs" id="authTabs" role="group" aria-label="로그인·가입">
         <button type="button" data-auth="signin" aria-pressed="true">로그인</button>
         <button type="button" data-auth="signup" aria-pressed="false">회원가입</button>
       </div>
       <div id="authBody"></div>
-    </section>
-  </div>
+    </div>
+  </section>
 
   <!-- 내 계정 -->
-  <div class="sheet-layer" id="accountSheet">
-    <div class="scrim" data-close></div>
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
-      <div class="grab"></div>
+  <section class="page-view" id="accountSheet" aria-label="내 계정">
+    <div class="pv-top"><button class="pv-back" type="button" data-back aria-label="뒤로">←</button><span class="pv-brand">동네한줌</span></div>
+    <div class="pv-inner">
       <div id="accountBody"></div>
-    </section>
-  </div>
+    </div>
+  </section>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div></div>
 
@@ -2331,7 +2395,283 @@
   var REVIEW_TEMP  = 0.2;   /* 후기 상승(°C) */
   var SEAT_MIN = 2, SEAT_MAX = 20;
 
-  var APT_SUGGEST = ["여의도 자이", "여의도 시범", "여의도 브라이튼", "여의도 e편한세상", "삼부아파트", "광장현대"];
+
+  /* 동네 검색 데이터 — 아파트 / 지하철역 / 마트 (내장 리스트, 입력할 때마다 즉시 걸러져요) */
+  var APT_LIST = [
+    {n:"여의도 자이", m:"영등포구 여의도동"},
+    {n:"여의도 브라이튼", m:"영등포구 여의도동"},
+    {n:"여의도 시범", m:"영등포구 여의도동"},
+    {n:"여의도 e편한세상", m:"영등포구 여의도동"},
+    {n:"삼부아파트", m:"영등포구 여의도동"},
+    {n:"광장현대", m:"영등포구 여의도동"},
+    {n:"여의도 한양", m:"영등포구 여의도동"},
+    {n:"여의도 공작", m:"영등포구 여의도동"},
+    {n:"여의도 대교", m:"영등포구 여의도동"},
+    {n:"여의도 목화", m:"영등포구 여의도동"},
+    {n:"여의도 수정", m:"영등포구 여의도동"},
+    {n:"여의도 화랑", m:"영등포구 여의도동"},
+    {n:"여의도 삼익", m:"영등포구 여의도동"},
+    {n:"여의도 진주", m:"영등포구 여의도동"},
+    {n:"여의도 한신", m:"영등포구 여의도동"},
+    {n:"여의도 은하", m:"영등포구 여의도동"},
+    {n:"당산동 코오롱", m:"영등포구 당산동"},
+    {n:"당산 삼성래미안", m:"영등포구 당산동"},
+    {n:"마포 래미안 푸르지오", m:"마포구 아현동"},
+    {n:"마포 프레스티지 자이", m:"마포구 염리동"},
+    {n:"공덕 자이", m:"마포구 공덕동"},
+    {n:"공덕 SK리더스뷰", m:"마포구 공덕동"},
+    {n:"상암 월드컵파크 7단지", m:"마포구 상암동"},
+    {n:"상암 월드컵파크 8단지", m:"마포구 상암동"},
+    {n:"성산시영", m:"마포구 성산동"},
+    {n:"한남더힐", m:"용산구 한남동"},
+    {n:"이촌 한강맨션", m:"용산구 이촌동"},
+    {n:"은마아파트", m:"강남구 대치동"},
+    {n:"대치 아이파크", m:"강남구 대치동"},
+    {n:"대치 선경", m:"강남구 대치동"},
+    {n:"타워팰리스", m:"강남구 도곡동"},
+    {n:"도곡 렉슬", m:"강남구 도곡동"},
+    {n:"개포 자이", m:"강남구 개포동"},
+    {n:"개포 래미안 포레스트", m:"강남구 개포동"},
+    {n:"압구정 현대아파트", m:"강남구 압구정동"},
+    {n:"압구정 신현대", m:"강남구 압구정동"},
+    {n:"삼성동 아이파크", m:"강남구 삼성동"},
+    {n:"역삼 래미안", m:"강남구 역삼동"},
+    {n:"청담 자이", m:"강남구 청담동"},
+    {n:"반포 자이", m:"서초구 반포동"},
+    {n:"아크로리버파크", m:"서초구 반포동"},
+    {n:"래미안 퍼스티지", m:"서초구 반포동"},
+    {n:"신반포 자이", m:"서초구 잠원동"},
+    {n:"잠원 한신", m:"서초구 잠원동"},
+    {n:"서초 그랑자이", m:"서초구 서초동"},
+    {n:"잠실 주공5단지", m:"송파구 잠실동"},
+    {n:"잠실 리센츠", m:"송파구 잠실동"},
+    {n:"잠실 엘스", m:"송파구 잠실동"},
+    {n:"잠실 트리지움", m:"송파구 잠실동"},
+    {n:"잠실 파크리오", m:"송파구 잠실동"},
+    {n:"가락 헬리오시티", m:"송파구 가락동"},
+    {n:"문정 올림픽푸르지오", m:"송파구 문정동"},
+    {n:"송파 파크하비오", m:"송파구 문정동"},
+    {n:"고덕 그라시움", m:"강동구 고덕동"},
+    {n:"고덕 아이파크", m:"강동구 고덕동"},
+    {n:"둔촌 올림픽파크포레온", m:"강동구 둔촌동"},
+    {n:"옥수 극동", m:"성동구 옥수동"},
+    {n:"성수 갤러리아포레", m:"성동구 성수동1가"},
+    {n:"목동 신시가지 7단지", m:"양천구 목동"}
+  ];
+
+  var ST_LINES = [
+    ["1호선", ["서울역","시청","종각","종로3가","종로5가","동대문","신설동","제기동","청량리","회기","석계","광운대","월계","창동","도봉산","의정부","영등포","신길","대방","노량진","용산","남영","구로","가산디지털단지","금천구청","안양","금정","수원","병점","오산","평택","천안","광명","온수","오류동","개봉","부평","부천","역곡","송내"]],
+    ["2호선", ["시청","을지로입구","을지로3가","을지로4가","동대문역사문화공원","신당","왕십리","한양대","뚝섬","성수","건대입구","구의","강변","잠실나루","잠실","잠실새내","종합운동장","삼성","선릉","역삼","강남","교대","서초","방배","사당","낙성대","서울대입구","봉천","신림","신대방","구로디지털단지","대림","신도림","문래","영등포구청","당산","합정","홍대입구","신촌","이대","아현","충정로"]],
+    ["3호선", ["대화","주엽","정발산","마두","백석","대곡","화정","원당","삼송","구파발","연신내","불광","홍제","독립문","경복궁","안국","종로3가","을지로3가","충무로","동대입구","약수","금호","옥수","압구정","신사","잠원","고속터미널","교대","남부터미널","양재","매봉","도곡","대치","학여울","대청","일원","수서","가락시장","경찰병원","오금"]],
+    ["4호선", ["당고개","상계","노원","창동","쌍문","수유","미아","미아사거리","길음","성신여대입구","한성대입구","혜화","동대문","동대문역사문화공원","충무로","명동","회현","서울역","숙대입구","삼각지","신용산","이촌","동작","이수","사당","남태령","과천","정부과천청사","인덕원","평촌","범계","금정","산본","안산","오이도"]],
+    ["5호선", ["방화","김포공항","마곡","발산","우장산","화곡","까치산","신정","목동","오목교","양평","영등포구청","영등포시장","신길","여의도","여의나루","마포","공덕","애오개","충정로","서대문","광화문","종로3가","을지로4가","동대문역사문화공원","청구","신금호","행당","왕십리","마장","답십리","장한평","군자","아차산","광나루","천호","강동","길동","명일","고덕","상일동","미사","하남시청","둔촌동","올림픽공원","방이","오금","개롱","거여","마천"]],
+    ["6호선", ["응암","역촌","불광","연신내","구산","새절","증산","디지털미디어시티","월드컵경기장","마포구청","망원","합정","상수","광흥창","대흥","공덕","효창공원앞","삼각지","녹사평","이태원","한강진","버티고개","약수","청구","신당","동묘앞","창신","보문","안암","고려대","월곡","상월곡","돌곶이","석계","태릉입구","화랑대","봉화산","신내"]],
+    ["7호선", ["장암","도봉산","수락산","마들","노원","중계","하계","공릉","태릉입구","먹골","중화","상봉","면목","사가정","용마산","중곡","군자","어린이대공원","건대입구","뚝섬유원지","청담","강남구청","학동","논현","반포","고속터미널","내방","이수","남성","숭실대입구","상도","장승배기","신대방삼거리","보라매","신풍","대림","남구로","가산디지털단지","철산","광명사거리","천왕","온수","부천종합운동장","신중동","부천시청","상동","삼산체육관","굴포천","부평구청","산곡","석남"]],
+    ["8호선", ["암사","천호","강동구청","몽촌토성","잠실","석촌","송파","가락시장","문정","장지","복정","남위례","남한산성입구","단대오거리","신흥","수진","모란"]],
+    ["9호선", ["개화","김포공항","마곡나루","가양","등촌","염창","선유도","당산","국회의사당","여의도","샛강","노량진","노들","흑석","동작","구반포","신반포","고속터미널","사평","신논현","언주","선정릉","삼성중앙","봉은사","종합운동장","삼전","석촌고분","석촌","송파나루","한성백제","올림픽공원","중앙보훈병원"]],
+    ["신분당선", ["신사","논현","신논현","강남","양재","양재시민의숲","청계산입구","판교","정자","미금","동천","수지구청","성복","상현","광교중앙","광교"]],
+    ["경의중앙선", ["문산","금촌","운정","야당","탄현","일산","풍산","백마","곡산","대곡","행신","한국항공대","수색","디지털미디어시티","가좌","서강대","공덕","효창공원앞","용산","이촌","서빙고","한남","옥수","응봉","왕십리","청량리","회기","중랑","상봉","망우","양원","구리","도농","덕소","팔당","양수","양평","용문","지평"]],
+    ["분당선", ["청량리","왕십리","서울숲","압구정로데오","강남구청","선정릉","선릉","한티","도곡","구룡","개포동","대모산입구","수서","복정","가천대","태평","모란","야탑","이매","서현","수내","정자","미금","오리","죽전","보정","구성","신갈","기흥","영통","망포","수원시청","수원"]],
+    ["공항철도", ["서울역","공덕","홍대입구","디지털미디어시티","마곡나루","김포공항","계양","검암","청라국제도시","영종","운서","인천공항1터미널","인천공항2터미널"]],
+    ["우이신설선", ["북한산우이","솔밭공원","4.19민주묘지","가오리","화계","삼양","삼양사거리","솔샘","북한산보국문","정릉","보문","신설동"]],
+    ["신림선", ["샛강","대방","서울지방병무청","보라매","보라매공원","보라매병원","당곡","신림","서원","서울대벤처타운","관악산"]],
+    ["부산 1호선", ["부산역","남포","중앙","서면","부전","연산","동래"]],
+    ["부산 2호선", ["해운대","광안","센텀시티","벡스코","서면"]],
+    ["대구 1호선", ["중앙로","동대구","대구역","반월당"]],
+    ["대전 1호선", ["대전역","중앙로","시청","정부청사"]],
+    ["광주 1호선", ["상무","광주터미널","금남로4가"]]
+  ];
+
+  var STATION_LIST = (function(){
+    var map = {}, order = [];
+    ST_LINES.forEach(function(g){
+      var line = g[0];
+      g[1].forEach(function(raw){
+        var nm = /역$/.test(raw) ? raw : raw + "역";
+        if(!map[nm]){ map[nm] = { n:nm, lines:[] }; order.push(nm); }
+        if(map[nm].lines.indexOf(line) < 0) map[nm].lines.push(line);
+      });
+    });
+    return order.map(function(nm){ return { n:nm, m:map[nm].lines.join(" · ") }; });
+  })();
+
+  var MART_LIST = [
+    {n:"이마트 여의도점", m:"대형마트"},
+    {n:"이마트 영등포점", m:"대형마트"},
+    {n:"이마트 목동점", m:"대형마트"},
+    {n:"이마트 가양점", m:"대형마트"},
+    {n:"이마트 은평점", m:"대형마트"},
+    {n:"이마트 수색점", m:"대형마트"},
+    {n:"이마트 성수점", m:"대형마트"},
+    {n:"이마트 자양점", m:"대형마트"},
+    {n:"이마트 명일점", m:"대형마트"},
+    {n:"이마트 창동점", m:"대형마트"},
+    {n:"이마트 월계점", m:"대형마트"},
+    {n:"이마트 미아점", m:"대형마트"},
+    {n:"이마트 잠실점", m:"대형마트"},
+    {n:"이마트 양재점", m:"대형마트"},
+    {n:"이마트 죽전점", m:"대형마트"},
+    {n:"이마트 분당점", m:"대형마트"},
+    {n:"이마트 수원점", m:"대형마트"},
+    {n:"이마트 인천점", m:"대형마트"},
+    {n:"이마트 부평점", m:"대형마트"},
+    {n:"이마트 일산점", m:"대형마트"},
+    {n:"홈플러스 여의도점", m:"대형마트"},
+    {n:"홈플러스 영등포점", m:"대형마트"},
+    {n:"홈플러스 목동점", m:"대형마트"},
+    {n:"롯데마트 제타플러스", m:"대형마트 · 영등포"},
+    {n:"롯데마트 서울역점", m:"대형마트"},
+    {n:"롯데마트 청량리점", m:"대형마트"},
+    {n:"롯데마트 김포공항점", m:"대형마트"},
+    {n:"코스트코 양평점", m:"창고형"},
+    {n:"코스트코 상봉점", m:"창고형"},
+    {n:"코스트코 고척점", m:"창고형"},
+    {n:"코스트코 김포점", m:"창고형"},
+    {n:"트레이더스 고양점", m:"창고형"},
+    {n:"트레이더스 월계점", m:"창고형"},
+    {n:"트레이더스 수원점", m:"창고형"},
+    {n:"하나로마트 양재점", m:"농협"},
+    {n:"하나로마트 창동점", m:"농협"},
+    {n:"노브랜드", m:"기업형 슈퍼"},
+    {n:"우리동네 식자재마트", m:"동네 마트"},
+    {n:"동네 청과마트", m:"동네 마트"},
+    {n:"이마트", m:"전 지점"},
+    {n:"홈플러스", m:"전 지점"},
+    {n:"롯데마트", m:"전 지점"},
+    {n:"코스트코", m:"전 지점"},
+    {n:"트레이더스", m:"전 지점"},
+    {n:"하나로마트", m:"전 지점"}
+  ];
+
+  /* 닉네임 랜덤: 형용사/단어 + 야채 */
+  var NICK_ADJ = ["싱싱한","따뜻한","부지런한","달콤한","귀여운","든든한","아삭한","산뜻한","포근한","통통한","알찬","정다운","말랑한","보송한","쫀득한","시원한","고소한","야무진","반짝이는","초록빛","고마운","느긋한","알뜰한","하늘빛","달빛","새벽의","동네의","싱그런","뽀얀","단단한"];
+  var NICK_VEG = ["대파","감자","양파","옥수수","방울토마토","고구마","오이","상추","배추","가지","당근","무","브로콜리","애호박","단호박","시금치","부추","깻잎","표고버섯","새송이버섯","콩나물","연근","우엉","마늘","생강","쪽파","열무","비트","도라지","청경채"];
+
+  function randomNick(){
+    var a = NICK_ADJ[Math.floor(Math.random() * NICK_ADJ.length)];
+    var v = NICK_VEG[Math.floor(Math.random() * NICK_VEG.length)];
+    var nm = a + v;
+    return nm.length > 12 ? v : nm;
+  }
+
+  /* 아파트·역·마트 검색 필터 */
+  var LOC_KIND = {
+    apt:     { em:"🏢", label:"우리 아파트", ph:"단지 이름으로 찾아요 (예: 여의도 자이)", list:function(){ return APT_LIST; } },
+    station: { em:"🚇", label:"자주 가는 역", ph:"역 이름으로 찾아요 (예: 여의도역)", list:function(){ return STATION_LIST; } },
+    mart:    { em:"🛒", label:"자주 가는 마트", ph:"마트 이름으로 찾아요 (예: 이마트 여의도점)", list:function(){ return MART_LIST; } }
+  };
+
+  function normLoc(s){
+    return String(s || "").replace(/\s+/g, "").toLowerCase();
+  }
+
+  function locFilter(list, q){
+    var s = normLoc(q);
+    if(!s) return list.slice(0, 7);
+    var first = [], rest = [];
+    list.forEach(function(it){
+      var n = normLoc(it.n);
+      if(n === s) first.unshift(it);
+      else if(n.indexOf(s) === 0) first.push(it);
+      else if(n.indexOf(s) > 0) rest.push(it);
+      else if(normLoc(it.m).indexOf(s) >= 0) rest.push(it);
+    });
+    return first.concat(rest).slice(0, 8);
+  }
+
+  function locFieldHTML(prefix, key, value){
+    var k = LOC_KIND[key];
+    var id = prefix + key.charAt(0).toUpperCase() + key.slice(1);
+    return '' +
+      '<div class="loc-field' + (value ? ' ok' : '') + '" data-loc="' + key + '">' +
+        '<label class="field-label" for="' + id + '">' + k.em + ' ' + k.label + '</label>' +
+        '<div class="loc-box">' +
+          '<input class="input" id="' + id + '" type="text" maxlength="30" autocomplete="off" ' +
+            'data-loc-input="' + key + '" placeholder="' + esc(k.ph) + '" value="' + esc(value || '') + '">' +
+          '<span class="loc-mark" aria-hidden="true">✓</span>' +
+        '</div>' +
+        '<div class="loc-sug" data-loc-sug="' + key + '" role="listbox"></div>' +
+      '</div>';
+  }
+
+  /* 검색 드롭다운 연결 (페이지가 다시 그려질 때마다 호출) */
+  function bindLocPickers(root){
+    var fields = root.querySelectorAll(".loc-field");
+    Array.prototype.forEach.call(fields, function(field){
+      var key = field.getAttribute("data-loc");
+      var input = field.querySelector("[data-loc-input]");
+      var sug = field.querySelector("[data-loc-sug]");
+      if(!input || !sug) return;
+
+      function paint(){
+        var q = input.value.trim();
+        var hits = locFilter(LOC_KIND[key].list(), q);
+        var sel = input.value.trim();
+        var html = hits.map(function(it){
+          return '<button type="button" class="loc-opt' + (it.n === sel ? ' on' : '') + '" data-val="' + esc(it.n) + '">' +
+            '<span class="nm">' + esc(it.n) + '</span>' +
+            '<span class="mt">' + esc(it.m || '') + '</span>' +
+          '</button>';
+        }).join("");
+        if(q){
+          html += '<button type="button" class="loc-opt direct" data-val="' + esc(q) + '">' +
+            '<span class="nm">직접 입력으로 쓰기</span><span class="mt">“' + esc(q) + '”</span>' +
+          '</button>';
+        }
+        if(!html) html = '<p class="loc-none">목록에 없어요. 직접 입력으로 써 주세요.</p>';
+        sug.innerHTML = html;
+        sug.classList.add("open");
+      }
+
+      function choose(val){
+        input.value = val;
+        field.classList.toggle("ok", !!val);
+        sug.classList.remove("open");
+        input.blur();
+      }
+
+      input.addEventListener("focus", paint);
+      input.addEventListener("input", function(){
+        field.classList.toggle("ok", false);
+        paint();
+      });
+      input.addEventListener("keydown", function(e){
+        if(e.key === "Enter"){
+          if(sug.classList.contains("open")){
+            var first = sug.querySelector("button[data-val]");
+            if(first){
+              e.preventDefault();
+              e.stopPropagation();
+              choose(first.getAttribute("data-val"));
+              return;
+            }
+          }
+        }
+        if(e.key === "Escape") sug.classList.remove("open");
+      });
+      sug.addEventListener("mousedown", function(e){ e.preventDefault(); });
+      sug.addEventListener("click", function(e){
+        var b = e.target.closest("button[data-val]");
+        if(!b) return;
+        choose(b.getAttribute("data-val"));
+      });
+      input.addEventListener("blur", function(){
+        setTimeout(function(){ sug.classList.remove("open"); }, 130);
+      });
+    });
+  }
+
+  function bindNickDice(root, inputId, diceId){
+    var input = $(inputId), btn = $(diceId);
+    if(!input || !btn) return;
+    if(!input.value) input.value = randomNick();
+    btn.addEventListener("click", function(){
+      input.value = randomNick();
+      btn.classList.remove("spin");
+      void btn.offsetWidth;
+      btn.classList.add("spin");
+    });
+  }
 
   /* ---------------- 2. 런타임 상태 ---------------- */
   var state = {
@@ -2421,16 +2761,8 @@
   var toastEl = $("toast"), toastTimer = null;
   function toast(msg){
     toastEl.textContent = msg;
-    var layer = openLayer;
-    if(layer){
-      var sheet = layer.querySelector(".sheet");
-      var top = sheet ? Math.round(sheet.getBoundingClientRect().top) - 48 : 92;
-      toastEl.style.top = Math.max(66, top) + "px";
-      toastEl.style.bottom = "auto";
-    }else{
-      toastEl.style.top = "";
-      toastEl.style.bottom = "";
-    }
+    toastEl.style.top = "";
+    toastEl.style.bottom = "";
     toastEl.classList.add("show");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2400);
@@ -2471,6 +2803,8 @@
     if(/already registered|already exists/i.test(raw)) return "이미 가입된 이메일이에요. 로그인해 주세요";
     if(/at least 6 characters/i.test(raw)) return "비밀번호는 6자 이상으로 정해 주세요";
     if(/valid email|invalid format/i.test(raw)) return "이메일 형식을 확인해 주세요";
+    if(/email_address_invalid|Email address .* is invalid/i.test(raw)) return "이 주소로는 메일을 보낼 수 없어요. 실제로 쓰는 이메일을 적어 주세요";
+    if(/different from the old|same password/i.test(raw)) return "지금 쓰는 비밀번호와 다른 걸로 정해 주세요";
     if(/rate limit|too many/i.test(raw)) return "잠시 뒤에 다시 시도해 주세요";
     if(/Email not confirmed/i.test(raw)) return "메일함의 확인 링크를 먼저 눌러 주세요";
     if(/로그인이 필요/.test(raw)) return "로그인이 필요해요";
@@ -2773,22 +3107,35 @@
     },
 
     saveProfile: async function(p){
+      /* 넘어온 값을 그대로 저장하고, 빈 값은 지금 쓰고 있는 동네 값으로 채운다 */
+      var apt = p.apt_name != null ? String(p.apt_name).trim() : state.apt;
+      var stn = p.station_name != null ? String(p.station_name).trim() : state.station;
+      var mrt = p.mart_name != null ? String(p.mart_name).trim() : state.mart;
       var local = { id: me.id, email: me.email, nickname:p.nickname, temp: p.temp || 36.5,
-        apt_name:p.apt_name, dong_name:p.dong_name || "여의도동", station_name:p.station_name || "여의도역",
-        mart_name:p.mart_name || "이마트 여의도점" };
+        apt_name: apt || null, dong_name: p.dong_name || dongNameFrom(apt),
+        station_name: stn || null, mart_name: mrt || null };
       try{ localStorage.setItem(PROFILE_KEY, JSON.stringify(local)); }catch(e){}
       if(dbMode === "live"){
-        var row = {
-          user_id: me.id, nickname:p.nickname,
-          apt_name: p.apt_name, dong_name: local.dong_name,
+        var fields = {
+          nickname: p.nickname,
+          apt_name: local.apt_name, dong_name: local.dong_name,
           station_name: local.station_name, mart_name: local.mart_name
         };
-        var res = await sb.from("hanjum_profiles").upsert(row, { onConflict:"user_id" }).select().single();
-        if(res.error) throw res.error;
+        /* upsert(merge-duplicates)는 테이블 단위 UPDATE 권한을 요구해서 실패한다.
+           스키마는 컬럼 단위 UPDATE만 열어 두었으니 고치기 → 없으면 새로 넣기 순서로 한다. */
+        var upd = await sb.from("hanjum_profiles").update(fields).eq("user_id", me.id).select();
+        if(upd.error) throw upd.error;
+        var data = (upd.data && upd.data[0]) || null;
+        if(!data){
+          var ins = await sb.from("hanjum_profiles")
+            .insert(Object.assign({ user_id: me.id }, fields)).select().single();
+          if(ins.error) throw ins.error;
+          data = ins.data;
+        }
         return {
-          id: me.id, email: me.email, nickname: res.data.nickname, temp: Number(res.data.temp),
-          apt_name: res.data.apt_name, dong_name: res.data.dong_name,
-          station_name: res.data.station_name, mart_name: res.data.mart_name
+          id: me.id, email: me.email, nickname: data.nickname, temp: Number(data.temp),
+          apt_name: data.apt_name, dong_name: data.dong_name,
+          station_name: data.station_name, mart_name: data.mart_name
         };
       }
       return local;
@@ -2986,6 +3333,7 @@
     $("aptStatusName").textContent = state.apt;
     $("stationStatusName").textContent = state.station;
     $("martStatusName").textContent = state.mart;
+    syncScopePicks();
 
     $("writeSub").textContent =
       state.scope === "apt"     ? "우리 아파트 주민에게만 보여요." :
@@ -2996,6 +3344,41 @@
       state.scope === "apt"     ? "우리 단지에 올리기" :
       state.scope === "station" ? "같은 역에 올리기" :
       state.scope === "mart"    ? "마트 앞에 올리기" : "나눔 올리기";
+  }
+
+  /* 내 프로필의 아파트·역·마트가 목록에 없어도 맨 위에 선택지로 보여 준다 */
+  function syncScopePicks(){
+    var cfg = [
+      ["aptList", "data-apt", state.apt, "🏢", "내 아파트"],
+      ["stationList", "data-station", state.station, "🚇", "내가 고른 역"],
+      ["martList", "data-mart", state.mart, "🛒", "내가 고른 마트"]
+    ];
+    cfg.forEach(function(c){
+      var listEl = $(c[0]);
+      if(!listEl) return;
+      var attr = c[1], val = String(c[2] || "").trim();
+      var found = null;
+      Array.prototype.forEach.call(listEl.querySelectorAll("button.pick"), function(b){
+        if(b.getAttribute(attr) === val) found = b;
+      });
+      if(!found && val){
+        found = document.createElement("button");
+        found.className = "pick";
+        found.type = "button";
+        found.setAttribute(attr, val);
+        found.innerHTML = '<span class="em">' + c[3] + '</span>' +
+          '<span class="txt"><span class="nm"></span><span class="mt">' + esc(c[4]) + '</span></span>' +
+          '<span class="ok">선택</span>';
+        found.querySelector(".nm").textContent = val;
+        listEl.insertBefore(found, listEl.firstChild);
+      }
+      Array.prototype.forEach.call(listEl.querySelectorAll("button.pick"), function(b){
+        var on = (b === found);
+        b.setAttribute("aria-pressed", String(on));
+        var ok = b.querySelector(".ok");
+        if(ok) ok.textContent = on ? "인증" : "선택";
+      });
+    });
   }
 
   function syncChips(){
@@ -3050,104 +3433,189 @@
     }
   });
 
-  /* ---------------- 9. 시트 열기/닫기 (배경 잠금) ---------------- */
+  /* ---------------- 9. 전체 화면 페이지 열기/닫기 ---------------- */
   var openLayer = null;
+  var pageStack = [];   /* 이전에 보던 화면 (뒤로가기용) */
 
   function lockBody(on){
     document.body.classList.toggle("is-locked", !!on);
   }
 
   function openSheet(id){
-    if(openLayer && openLayer.id !== id) closeSheet(openLayer, true);
-    var layer = $(id);
-    if(!layer) return;
+    var layer = typeof id === "string" ? $(id) : id;
+    if(!layer || layer === openLayer) return;
+    if(openLayer){
+      openLayer.classList.remove("open");
+      openLayer.setAttribute("aria-hidden", "true");
+      pageStack.push(openLayer);
+    }
     if(toastEl.classList.contains("show")) toastEl.classList.remove("show");
     layer.classList.add("open");
+    layer.setAttribute("aria-hidden", "false");
     openLayer = layer;
     lockBody(true);
-    var sheet = layer.querySelector(".sheet");
-    if(sheet) sheet.scrollTop = 0;
+    layer.scrollTop = 0;
   }
 
   function closeSheet(layer, silent){
     layer = layer || openLayer;
     if(!layer) return;
     layer.classList.remove("open");
+    layer.setAttribute("aria-hidden", "true");
+    var idx = pageStack.indexOf(layer);
+    if(idx >= 0) pageStack.splice(idx, 1);
     if(openLayer === layer) openLayer = null;
-    if(!openLayer) lockBody(false);
     if(!silent){
       var active = document.activeElement;
       if(active && layer.contains(active) && active.blur) active.blur();
     }
+    /* 이전에 보던 화면이 있으면 그 화면으로 돌아간다 */
+    if(pageStack.length){
+      var prev = pageStack.pop();
+      prev.classList.add("open");
+      prev.setAttribute("aria-hidden", "false");
+      openLayer = prev;
+      prev.scrollTop = 0;
+      return;
+    }
+    lockBody(false);
   }
 
-  Array.prototype.forEach.call(document.querySelectorAll(".sheet-layer"), function(layer){
-    layer.addEventListener("click", function(e){
-      if(e.target.hasAttribute("data-close")) closeSheet(layer);
-    });
+  function closeAllPages(){
+    while(openLayer) closeSheet(openLayer, true);
+    pageStack.length = 0;
+    lockBody(false);
+  }
+
+  /* 모든 화면의 뒤로가기 */
+  document.addEventListener("click", function(e){
+    var back = e.target.closest ? e.target.closest("[data-back]") : null;
+    if(back && openLayer && openLayer.contains(back)) closeSheet(openLayer);
   });
 
   document.addEventListener("keydown", function(e){
     if(e.key === "Escape" && openLayer) closeSheet(openLayer);
   });
 
-  /* ---------------- 10. 로그인 / 회원가입 ---------------- */
-  var authMode = "signin";
+  /* ---------------- 10. 로그인 / 회원가입 / 비밀번호 찾기 (풀페이지) ---------------- */
+  var authMode = "signin";   /* signin · signup · forgot · sent · pending · reset */
+  var EMAIL_KEY = "hanjum.email.v1";
+  var RECOVER_URL = "https://dpwl519-wq.github.io/hanjumee/";
+  var authDraft = { sentEmail:"", fromAccount:false };
 
-  function renderAuth(){
-    var signup = authMode === "signup";
-    $("authTabs").style.display = "";
+  function savedEmail(){
+    try{ return localStorage.getItem(EMAIL_KEY) || ""; }catch(e){ return ""; }
+  }
+  function rememberEmail(email){
+    try{ if(email) localStorage.setItem(EMAIL_KEY, email); }catch(e){}
+  }
+  function validEmail(v){
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || ""));
+  }
+  function authHead(title, sub, tabs){
+    $("authTitle").textContent = title;
+    $("authSub").textContent = sub;
+    $("authTabs").style.display = tabs ? "" : "none";
     Array.prototype.forEach.call($("authTabs").querySelectorAll("button"), function(b){
       b.setAttribute("aria-pressed", String(b.getAttribute("data-auth") === authMode));
     });
-    $("authTitle").textContent = signup ? "동네한줌 시작하기" : "다시 오셨네요";
-    $("authSub").textContent = signup
-      ? "이메일과 닉네임만 있으면 30초면 끝나요."
-      : "로그인하면 글을 올리고 제안을 주고받을 수 있어요.";
+  }
+  function mailBoxHTML(email, tip){
+    return '' +
+      '<div class="mail-box">' +
+        '<span class="em">📮</span>' +
+        '<p class="adr">' + esc(email) + '</p>' +
+        '<p class="tip">' + esc(tip) + '</p>' +
+      '</div>';
+  }
 
+  function renderAuth(){
+    var mode = authMode;
     var html = '';
-    if(signup){
+
+    if(mode === "signup"){
+      authHead("동네한줌 시작하기", "이메일과 닉네임만 있으면 30초면 끝나요.", true);
       html +=
-        '<div class="write-field"><label class="field-label" for="auNick">닉네임</label>' +
-        '<input class="input" id="auNick" type="text" maxlength="12" autocomplete="nickname" placeholder="예: 예디 · 쪽파러버"></div>' +
-        '<span class="field-label">우리 동네 / 아파트</span>' +
-        '<div class="date-direct" style="margin-bottom:6px">' +
-          '<input class="input" id="auApt" type="text" maxlength="24" autocomplete="off" placeholder="예: 여의도 브라이튼" value="' + esc(state.apt) + '">' +
+        '<div class="write-field">' +
+          '<label class="field-label" for="auNick">닉네임 <span class="soft">· 다시 뽑을 수 있어요</span></label>' +
+          '<div class="nick-row">' +
+            '<input class="input" id="auNick" type="text" maxlength="12" autocomplete="nickname" placeholder="예: 싱싱한대파">' +
+            '<button class="dice" id="auDice" type="button" aria-label="닉네임 다시 뽑기">🎲</button>' +
+          '</div>' +
         '</div>' +
-        '<div class="apt-suggest" id="auAptSuggest">' +
-          APT_SUGGEST.map(function(a){
-            return '<button type="button" data-apt="' + esc(a) + '">' + esc(a) + '</button>';
-          }).join("") +
-        '</div>';
+        locFieldHTML("au", "apt", state.apt) +
+        locFieldHTML("au", "station", state.station) +
+        locFieldHTML("au", "mart", state.mart) +
+        '<p class="field-hint">단지·역·마트 이름을 검색해서 고를 수 있어요. 목록에 없으면 직접 입력으로 써 주세요.</p>' +
+        '<div class="write-field"><label class="field-label" for="auEmail">이메일</label>' +
+          '<input class="input" id="auEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="' + esc(savedEmail()) + '"></div>' +
+        '<div class="write-field"><label class="field-label" for="auPass">비밀번호 <span class="soft">· 6자 이상</span></label>' +
+          '<input class="input" id="auPass" type="password" autocomplete="new-password" placeholder="••••••"></div>' +
+        '<p class="auth-err" id="authErr"></p>' +
+        '<button class="btn primary" id="authGo" type="button">가입하고 시작하기</button>' +
+        '<p class="note" style="text-align:center;margin-top:9px">가입하면 한줌 온도 36.5°C로 시작해요.</p>';
+
+    }else if(mode === "signin"){
+      authHead("다시 오셨네요", "로그인하면 글을 올리고 제안을 주고받을 수 있어요.", true);
+      html +=
+        '<div class="write-field"><label class="field-label" for="auEmail">이메일</label>' +
+          '<input class="input" id="auEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="' + esc(savedEmail()) + '"></div>' +
+        '<div class="write-field"><label class="field-label" for="auPass">비밀번호</label>' +
+          '<input class="input" id="auPass" type="password" autocomplete="current-password" placeholder="••••••"></div>' +
+        '<p class="auth-err" id="authErr"></p>' +
+        '<button class="btn primary" id="authGo" type="button">로그인</button>' +
+        '<button class="btn-link" id="forgotLink" type="button">비밀번호를 잊으셨나요?</button>';
+
+    }else if(mode === "forgot"){
+      authHead("비밀번호 찾기", "가입한 이메일로 새 비밀번호를 정할 수 있는 링크를 보내 드려요.", false);
+      html +=
+        '<div class="write-field"><label class="field-label" for="auEmail">이메일</label>' +
+          '<input class="input" id="auEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="' + esc(authDraft.sentEmail || savedEmail()) + '"></div>' +
+        '<p class="auth-err" id="authErr"></p>' +
+        '<button class="btn primary" id="authGo" type="button">재설정 메일 보내기</button>' +
+        '<button class="btn-link" id="backSignin" type="button">로그인으로 돌아가기</button>';
+
+    }else if(mode === "sent"){
+      authHead("메일을 보냈어요", "메일함에서 링크를 눌러 주세요. 새 비밀번호를 정하면 바로 로그인돼요.", false);
+      html +=
+        mailBoxHTML(authDraft.sentEmail || savedEmail(), "메일이 안 보이면 스팸함도 확인해 주세요.") +
+        '<p class="auth-err" id="authErr"></p>' +
+        '<button class="btn primary" id="authResend" type="button">메일 다시 보내기</button>' +
+        '<button class="btn-link" id="backSignin" type="button">로그인으로 돌아가기</button>';
+
+    }else if(mode === "pending"){
+      authHead("가입 확인 메일을 보냈어요", "입력하신 이메일로 인증 메일을 보냈어요! 메일함의 확인 링크를 누르면 가입이 완료됩니다", false);
+      html +=
+        mailBoxHTML(authDraft.sentEmail || savedEmail(), "메일이 안 보이면 스팸함도 확인해 주세요.") +
+        '<p class="auth-err" id="authErr"></p>' +
+        '<button class="btn primary" id="authResendSignup" type="button">인증 메일 다시 보내기</button>' +
+        '<button class="btn-link" id="backSignin" type="button">로그인으로 돌아가기</button>';
+
+    }else if(mode === "reset"){
+      authHead("새 비밀번호 정하기", "새로 쓸 비밀번호를 두 번 적어 주세요.", false);
+      html +=
+        (me && me.email ? '<p class="field-hint" style="margin:-6px 2px 12px">' + esc(me.email) + '</p>' : '') +
+        '<div class="write-field"><label class="field-label" for="pw1">새 비밀번호 <span class="soft">· 6자 이상</span></label>' +
+          '<input class="input" id="pw1" type="password" autocomplete="new-password" placeholder="••••••"></div>' +
+        '<div class="write-field"><label class="field-label" for="pw2">한 번 더</label>' +
+          '<input class="input" id="pw2" type="password" autocomplete="new-password" placeholder="••••••"></div>' +
+        '<p class="auth-err" id="authErr"></p>' +
+        '<button class="btn primary" id="pwSave" type="button">비밀번호 바꾸고 시작하기</button>';
     }
-    html +=
-      '<div class="write-field"><label class="field-label" for="auEmail">이메일</label>' +
-      '<input class="input" id="auEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com"></div>' +
-      '<div class="write-field"><label class="field-label" for="auPass">비밀번호' + (signup ? ' <span class="soft">· 6자 이상</span>' : '') + '</label>' +
-      '<input class="input" id="auPass" type="password" autocomplete="' + (signup ? "new-password" : "current-password") + '" placeholder="••••••"></div>' +
-      '<p class="auth-err" id="authErr"></p>' +
-      '<button class="btn primary" id="authGo" type="button">' + (signup ? "가입하고 시작하기" : "로그인") + '</button>' +
-      '<p class="note" style="text-align:center;margin-top:9px">' +
-        (signup ? "가입하면 한줌 온도 36.5°C로 시작해요." : "비밀번호를 잊었다면 새 이메일로 다시 가입해 주세요.") +
-      '</p>';
 
     $("authBody").innerHTML = html;
-    var err = $("authErr");
-    if(err) err.textContent = "";
 
-    var sug = $("auAptSuggest");
-    if(sug){
-      sug.addEventListener("click", function(e){
-        var b = e.target.closest("button[data-apt]");
-        if(!b) return;
-        $("auApt").value = b.getAttribute("data-apt");
-      });
+    if(mode === "signup"){
+      bindNickDice($("authBody"), "auNick", "auDice");
+      bindLocPickers($("authBody"));
     }
   }
 
   function openAuth(mode, then){
     authMode = mode || "signin";
     pendingAction = then || null;
+    authDraft.sentEmail = "";
+    authDraft.fromAccount = false;
     renderAuth();
     openSheet("authSheet");
   }
@@ -3160,68 +3628,231 @@
   });
 
   $("authBody").addEventListener("click", function(e){
-    if(e.target.closest("#authGo")) submitAuth();
+    if(e.target.closest("#authGo")){
+      if(authMode === "forgot") return sendResetMail();
+      return submitAuth();
+    }
+    if(e.target.closest("#forgotLink")){
+      authMode = "forgot";
+      authDraft.sentEmail = "";
+      return renderAuth();
+    }
+    if(e.target.closest("#backSignin")){
+      authMode = "signin";
+      return renderAuth();
+    }
+    if(e.target.closest("#authResend")) return resendResetMail();
+    if(e.target.closest("#authResendSignup")) return resendSignupMail();
+    if(e.target.closest("#pwSave")) return submitNewPassword();
   });
 
   $("authBody").addEventListener("keydown", function(e){
-    if(e.key === "Enter" && e.target.id !== "auApt"){
-      e.preventDefault();
-      submitAuth();
-    }
+    if(e.key !== "Enter") return;
+    if(e.target.closest(".loc-sug")) return;
+    e.preventDefault();
+    if(authMode === "forgot") return sendResetMail();
+    if(authMode === "reset") return submitNewPassword();
+    if(authMode === "signup" || authMode === "signin") return submitAuth();
   });
 
-  async function submitAuth(){
+  function authFail(msg){
     var err = $("authErr");
-    var email = ($("auEmail") && $("auEmail").value || "").trim();
-    var pass  = ($("auPass") && $("auPass").value) || "";
-    var nick  = ($("auNick") && $("auNick").value || "").trim();
-    var apt   = ($("auApt") && $("auApt").value || "").trim();
-
-    function fail(msg){ if(err) err.textContent = msg; toast(msg); }
-
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("이메일 형식을 확인해 주세요");
-    if(pass.length < 6) return fail("비밀번호는 6자 이상으로 정해 주세요");
-    if(authMode === "signup" && !nick) return fail("닉네임을 적어 주세요");
-
-    if(!sb) return fail("연결을 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요");
-
+    if(err) err.textContent = msg;
+    toast(msg);
+  }
+  function authBtn(busy, label, idleLabel){
     var btn = $("authGo");
-    btn.disabled = true;
-    btn.textContent = authMode === "signup" ? "가입 중…" : "로그인 중…";
+    if(!btn) return;
+    btn.disabled = !!busy;
+    btn.textContent = busy ? label : idleLabel;
+  }
+
+  async function submitAuth(){
+    var email = (($("auEmail") || {}).value || "").trim();
+    var pass  = (($("auPass") || {}).value) || "";
+    var signup = authMode === "signup";
+    var nick = (($("auNick") || {}).value || "").trim();
+    var apt  = (($("auApt") || {}).value || "").trim();
+    var stn  = (($("auStation") || {}).value || "").trim();
+    var mrt  = (($("auMart") || {}).value || "").trim();
+
+    if(!validEmail(email)) return authFail("이메일 형식을 확인해 주세요");
+    if(pass.length < 6) return authFail("비밀번호는 6자 이상으로 정해 주세요");
+    if(signup && !nick) return authFail("닉네임을 적어 주세요");
+    if(signup && !apt) return authFail("우리 아파트를 골라 주세요");
+    if(!sb) return authFail("연결을 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요");
+
+    authBtn(true, signup ? "가입 중…" : "로그인 중…", signup ? "가입하고 시작하기" : "로그인");
 
     try{
-      if(authMode === "signup"){
-        var su = await sb.auth.signUp({ email: email, password: pass });
+      var res = null;
+      if(signup){
+        var su = await sb.auth.signUp({
+          email: email,
+          password: pass,
+          options: {
+            emailRedirectTo: RECOVER_URL,
+            data: { nickname:nick, apt_name:apt, station_name:stn, mart_name:mrt, dong_name:dongNameFrom(apt) }
+          }
+        });
         if(su.error) throw su.error;
         if(!su.data || !su.data.session){
-          fail("가입 확인 메일을 보냈어요. 메일함에서 링크를 눌러 주세요");
-          btn.disabled = false;
-          btn.textContent = "가입하고 시작하기";
+          /* 이메일 인증이 켜져 있으면 세션 없이 user만 온다 */
+          authDraft.sentEmail = email;
+          authMode = "pending";
+          renderAuth();
           return;
         }
-        await afterAuth(su.data.user, { nickname:nick, apt_name:apt || "여의도동" });
+        rememberEmail(email);
+        await afterAuth(su.data.user, { nickname:nick, apt_name:apt, station_name:stn, mart_name:mrt, dong_name:dongNameFrom(apt) });
       }else{
         var si = await sb.auth.signInWithPassword({ email: email, password: pass });
         if(si.error) throw si.error;
-        var res = await afterAuth(si.data.user, null);
-        closeSheet($("authSheet"));
-        toast(me.nickname + "님, 반가워요 · " + Number(me.temp).toFixed(1) + "°C");
-        var act2 = pendingAction;
-        pendingAction = null;
-        if(res && res.needsProfile){
-          setTimeout(function(){ openProfileEdit(true); }, 240);
-        }else if(act2) setTimeout(act2, 120);
+        rememberEmail(email);
+        res = await afterAuth(si.data.user, null);
+      }
+
+      closeAllPages();
+      if(res && res.needsProfile){
+        setTimeout(function(){ openProfileEdit(true); }, 150);
         return;
       }
-      closeSheet($("authSheet"));
       toast(me.nickname + "님, 반가워요 · " + Number(me.temp).toFixed(1) + "°C");
       var act = pendingAction;
       pendingAction = null;
-      if(act) setTimeout(act, 120);
+      if(act) setTimeout(act, 140);
     }catch(e){
-      fail(errText(e));
-      btn.disabled = false;
-      btn.textContent = authMode === "signup" ? "가입하고 시작하기" : "로그인";
+      authBtn(false, "", signup ? "가입하고 시작하기" : "로그인");
+      authFail(errText(e));
+    }
+  }
+
+  async function sendResetMail(){
+    var email = (($("auEmail") || {}).value || "").trim();
+    if(!validEmail(email)) return authFail("이메일 형식을 확인해 주세요");
+    if(!sb) return authFail("연결을 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요");
+    authBtn(true, "보내는 중…", "재설정 메일 보내기");
+    try{
+      var r = await sb.auth.resetPasswordForEmail(email, { redirectTo: RECOVER_URL });
+      if(r.error) throw r.error;
+      rememberEmail(email);
+      authDraft.sentEmail = email;
+      authMode = "sent";
+      renderAuth();
+    }catch(e){
+      authBtn(false, "", "재설정 메일 보내기");
+      authFail(errText(e));
+    }
+  }
+
+  async function resendResetMail(){
+    var email = authDraft.sentEmail || savedEmail();
+    if(!email) { authMode = "forgot"; return renderAuth(); }
+    var btn = $("authResend");
+    if(btn){ btn.disabled = true; btn.textContent = "보내는 중…"; }
+    try{
+      var r = await sb.auth.resetPasswordForEmail(email, { redirectTo: RECOVER_URL });
+      if(r.error) throw r.error;
+      toast("메일을 다시 보냈어요");
+    }catch(e){
+      toast(errText(e));
+    }
+    if(btn){ btn.disabled = false; btn.textContent = "메일 다시 보내기"; }
+  }
+
+  async function resendSignupMail(){
+    var email = authDraft.sentEmail || savedEmail();
+    if(!email) { authMode = "signup"; return renderAuth(); }
+    var btn = $("authResendSignup");
+    if(btn){ btn.disabled = true; btn.textContent = "보내는 중…"; }
+    try{
+      var r = await sb.auth.resend({ type:"signup", email: email, options:{ emailRedirectTo: RECOVER_URL } });
+      if(r.error) throw r.error;
+      toast("인증 메일을 다시 보냈어요");
+    }catch(e){
+      toast(errText(e));
+    }
+    if(btn){ btn.disabled = false; btn.textContent = "인증 메일 다시 보내기"; }
+  }
+
+  async function submitNewPassword(){
+    var p1 = (($("pw1") || {}).value) || "";
+    var p2 = (($("pw2") || {}).value) || "";
+    if(p1.length < 6) return authFail("비밀번호는 6자 이상으로 정해 주세요");
+    if(p1 !== p2) return authFail("두 비밀번호가 달라요");
+    var btn = $("pwSave");
+    if(btn){ btn.disabled = true; btn.textContent = "바꾸는 중…"; }
+    try{
+      var r = await sb.auth.updateUser({ password: p1 });
+      if(r.error) throw r.error;
+      if(!me && r.data && r.data.user) await afterAuth(r.data.user, null);
+      closeAllPages();
+      renderAcct();
+      await reloadAll();
+      toast("비밀번호를 바꿨어요 · 로그인됐어요");
+    }catch(e){
+      if(btn){ btn.disabled = false; btn.textContent = "비밀번호 바꾸고 시작하기"; }
+      authFail(errText(e));
+    }
+  }
+
+  function openResetPassword(){
+    authMode = "reset";
+    renderAuth();
+    openSheet("authSheet");
+  }
+
+  /* 메일 링크로 돌아왔을 때(#access_token=…&type=recovery|signup) */
+  function authHashParams(){
+    var h = String(location.hash || "").replace(/^#/, "");
+    if(!h) return null;
+    var out = {};
+    h.split("&").forEach(function(kv){
+      var i = kv.indexOf("=");
+      if(i < 0) return;
+      var k = decodeURIComponent(kv.slice(0, i));
+      var v = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, " "));
+      out[k] = v;
+    });
+    return out;
+  }
+  function clearAuthHash(){
+    try{ history.replaceState(null, "", location.pathname + location.search); }
+    catch(e){ location.hash = ""; }
+  }
+
+  async function consumeAuthHash(){
+    var p = authHashParams();
+    if(!p) return false;
+    if(!p.access_token && !p.error && !p.error_code) return false;
+    clearAuthHash();
+
+    if(p.error || p.error_code){
+      toast("링크가 만료됐어요. 다시 요청해 주세요");
+      authDraft.sentEmail = savedEmail();
+      authMode = "forgot";
+      renderAuth();
+      openSheet("authSheet");
+      return true;
+    }
+    if(!sb) return false;
+    try{
+      var r = await sb.auth.setSession({ access_token: p.access_token, refresh_token: p.refresh_token || "" });
+      if(r.error) throw r.error;
+      var u = (r.data && r.data.user) || null;
+      if(u) await afterAuth(u, null);
+      if(p.type === "recovery"){
+        openResetPassword();
+      }else{
+        toast("이메일 확인이 끝났어요. 반가워요!");
+      }
+      return true;
+    }catch(e){
+      toast("링크를 확인하지 못했어요. 다시 요청해 주세요");
+      authMode = "forgot";
+      renderAuth();
+      openSheet("authSheet");
+      return true;
     }
   }
 
@@ -3239,21 +3870,30 @@
         var saved = await Store.saveProfile({
           nickname: profileSeed.nickname,
           apt_name: profileSeed.apt_name,
-          dong_name: dongNameFrom(profileSeed.apt_name)
+          station_name: profileSeed.station_name,
+          mart_name: profileSeed.mart_name,
+          dong_name: profileSeed.dong_name || dongNameFrom(profileSeed.apt_name)
         });
         applyProfile(saved);
       }catch(e){
         me.nickname = profileSeed.nickname;
         me.apt_name = profileSeed.apt_name;
-        me.dong_name = dongNameFrom(profileSeed.apt_name);
+        me.station_name = profileSeed.station_name || null;
+        me.mart_name = profileSeed.mart_name || null;
+        me.dong_name = profileSeed.dong_name || dongNameFrom(profileSeed.apt_name);
         // 테이블이 아직 없어도 로컬 프로필로 계속 쓸 수 있게
-        try{ localStorage.setItem(PROFILE_KEY, JSON.stringify({ id:me.id, email:me.email, nickname:me.nickname, temp:36.5, apt_name:me.apt_name, dong_name:me.dong_name, station_name:"여의도역", mart_name:"이마트 여의도점" })); }catch(_){}
+        try{ localStorage.setItem(PROFILE_KEY, JSON.stringify({
+          id:me.id, email:me.email, nickname:me.nickname, temp:36.5,
+          apt_name:me.apt_name, dong_name:me.dong_name,
+          station_name:me.station_name, mart_name:me.mart_name
+        })); }catch(_){}
       }
     }else{
       me.nickname = (user.email || "이웃").split("@")[0];
       needsProfile = true;
     }
     renderAcct();
+    syncScopeUI();
     await reloadAll();
     return { needsProfile: needsProfile };
   }
@@ -3316,30 +3956,32 @@
         tempHTML(me.temp) +
       '</div>' +
       '<div class="info-panel" style="margin-bottom:12px">' +
-        '<div class="info-row"><span class="ic">' + icon("pin") + '</span><div><span class="k">우리 동네 / 아파트</span><p class="v">' + esc(state.apt) + '</p></div></div>' +
-        '<div class="info-row"><span class="ic">' + icon("tag") + '</span><div><span class="k">나눔 범위</span><p class="v">' + esc(scopeBadge().emoji + " " + scopeBadge().name) + '</p></div></div>' +
+        '<div class="info-row"><span class="ic">' + icon("pin") + '</span><div><span class="k">우리 아파트</span><p class="v">' + esc(state.apt || "아직 없어요") + '</p></div></div>' +
+        '<div class="info-row"><span class="ic">' + icon("people") + '</span><div><span class="k">자주 가는 역</span><p class="v">' + esc(state.station || "아직 없어요") + '</p></div></div>' +
+        '<div class="info-row"><span class="ic">' + icon("tag") + '</span><div><span class="k">자주 가는 마트</span><p class="v">' + esc(state.mart || "아직 없어요") + '</p></div></div>' +
+        '<div class="info-row"><span class="ic">' + icon("pin") + '</span><div><span class="k">지금 보는 범위</span><p class="v">' + esc(scopeBadge().emoji + " " + scopeBadge().name) + '</p></div></div>' +
       '</div>' +
       '<p class="note" style="margin:0 2px 10px">' + chip + ' ' +
         (dbMode === "live"
           ? "이웃과 같은 DB를 보고 있어요."
           : "지금은 이 기기에만 저장돼요. DB 연결 후에는 이웃과 함께 볼 수 있어요.") +
       '</p>' +
-      '<button class="btn ghost" id="acctEdit" type="button">닉네임 · 우리 동네 바꾸기</button>' +
+      '<button class="btn ghost" id="acctEdit" type="button">닉네임 · 동네 바꾸기</button>' +
       '<button class="btn ghost" id="acctOut" type="button" style="margin-top:9px">로그아웃</button>';
 
     $("accountBody").innerHTML = html;
     openSheet("accountSheet");
 
     $("acctEdit").addEventListener("click", function(){
-      closeSheet($("accountSheet"), true);
-      setTimeout(function(){ openProfileEdit(); }, 60);
+      authDraft.fromAccount = true;
+      openProfileEdit();
     });
     $("acctOut").addEventListener("click", async function(){
       try{ await sb.auth.signOut(); }catch(e){}
 
       me = null; sentList = []; apptList = []; propCache = {};
       renderAcct();
-      closeSheet($("accountSheet"));
+      closeAllPages();
       await reloadAll();
       toast("로그아웃했어요");
     });
@@ -3347,40 +3989,43 @@
 
   function openProfileEdit(fresh){
     fresh = !!fresh;
-    $("authTitle").textContent = fresh ? "프로필 설정" : "프로필 바꾸기";
-    $("authSub").textContent = fresh
-      ? "이웃에게 보일 닉네임과 우리 동네를 정해 주세요."
-      : "닉네임과 우리 동네를 바꿀 수 있어요.";
-    $("authTabs").style.display = "none";
+    authHead(
+      fresh ? "프로필 설정" : "프로필 바꾸기",
+      fresh ? "이웃에게 보일 닉네임과 우리 동네를 정해 주세요." : "닉네임과 동네를 바꿀 수 있어요.",
+      false
+    );
     $("authBody").innerHTML = '' +
       '<div class="write-field"><label class="field-label" for="pfNick">닉네임</label>' +
-      '<input class="input" id="pfNick" type="text" maxlength="12" placeholder="예: 예디" value="' + esc(fresh ? "" : me.nickname) + '"></div>' +
-      '<span class="field-label">우리 동네 / 아파트</span>' +
-      '<div class="date-direct" style="margin-bottom:6px">' +
-        '<input class="input" id="pfApt" type="text" maxlength="24" value="' + esc(state.apt) + '">' +
-      '</div>' +
-      '<div class="apt-suggest" id="pfAptSuggest">' +
-        APT_SUGGEST.map(function(a){ return '<button type="button" data-apt="' + esc(a) + '">' + esc(a) + '</button>'; }).join("") +
-      '</div>' +
+        '<input class="input" id="pfNick" type="text" maxlength="12" placeholder="예: 예디" value="' + esc(fresh ? "" : me.nickname) + '"></div>' +
+      locFieldHTML("pf", "apt", state.apt) +
+      locFieldHTML("pf", "station", state.station) +
+      locFieldHTML("pf", "mart", state.mart) +
       '<p class="auth-err" id="authErr"></p>' +
       '<button class="btn primary" id="pfSave" type="button">저장</button>';
 
-    $("pfAptSuggest").addEventListener("click", function(e){
-      var b = e.target.closest("button[data-apt]");
-      if(b) $("pfApt").value = b.getAttribute("data-apt");
-    });
+    bindLocPickers($("authBody"));
+
     $("pfSave").addEventListener("click", async function(){
       var nick = $("pfNick").value.trim();
-      var apt  = $("pfApt").value.trim();
+      var apt  = ($("pfApt").value || "").trim();
+      var stn  = ($("pfStation").value || "").trim();
+      var mrt  = ($("pfMart").value || "").trim();
       if(!nick) return toast("닉네임을 적어 주세요");
       var btn = $("pfSave");
       btn.disabled = true; btn.textContent = "저장 중…";
       try{
-        var saved = await Store.saveProfile({ nickname: nick, apt_name: apt, dong_name: dongNameFrom(apt) });
-        applyProfile(saved || { nickname:nick, apt_name:apt, dong_name:dongNameFrom(apt), temp:me.temp });
+        var saved = await Store.saveProfile({
+          nickname: nick, apt_name: apt, station_name: stn, mart_name: mrt,
+          dong_name: apt ? dongNameFrom(apt) : state.dong
+        });
+        applyProfile(saved || { nickname:nick, apt_name:apt, station_name:stn, mart_name:mrt, dong_name:dongNameFrom(apt), temp:me.temp });
         renderAcct();
-        closeSheet($("authSheet"));
+        syncScopeUI();
+        var backAccount = authDraft.fromAccount;
+        authDraft.fromAccount = false;
+        closeAllPages();
         await reloadAll();
+        if(backAccount && me) openAccount();
         toast("프로필을 저장했어요");
       }catch(e){
         btn.disabled = false; btn.textContent = "저장";
@@ -3970,8 +4615,7 @@
       '<button class="btn primary" id="apptMoveConfirm" type="button">합의로 일정 변경</button>' +
       '<p class="note" style="text-align:center">변경한 일정은 상대에게도 그대로 전해져요. 페널티는 없어요.</p>';
 
-    var sc = $("apptSheet").querySelector(".sheet");
-    if(sc) sc.scrollTop = 0;
+    $("apptSheet").scrollTop = 0;
   }
 
   $("apptBody").addEventListener("click", async function(e){
@@ -4165,8 +4809,7 @@
       '<div style="margin-top:13px">' + actions + '</div>' +
       '<p class="note" style="text-align:center;margin:8px 2px 0">' + note + '</p>';
 
-    var sc = $("apptSheet").querySelector(".sheet");
-    if(sc) sc.scrollTop = 0;
+    $("apptSheet").scrollTop = 0;
     if(!$("apptSheet").classList.contains("open")) openSheet("apptSheet");
   }
 
@@ -4646,7 +5289,7 @@
   });
 
   document.querySelector('[data-nav="home"]').addEventListener("click", function(){
-    if(openLayer) closeSheet(openLayer);
+    closeAllPages();
     scrollTopSmooth();
   });
 
@@ -4654,7 +5297,7 @@
   var landing = $("landing");
 
   function showLanding(){
-    if(openLayer) closeSheet(openLayer, true);
+    closeAllPages();
     landing.hidden = false;
     landing.classList.remove("is-out");
     if(toastEl.classList.contains("show")) toastEl.classList.remove("show");
@@ -4830,8 +5473,10 @@
 
     initSupabase();
     dbMode = await detectMode();
-    await restoreSession();
+    var cameFromMail = await consumeAuthHash();
+    if(!cameFromMail) await restoreSession();
     renderAcct();
+    syncScopeUI();
     await reloadAll();
 
     if(sb){
@@ -4839,6 +5484,9 @@
         if(event === "SIGNED_OUT"){
           me = null; sentList = []; apptList = []; propCache = {};
           renderAcct(); refreshFeed();
+        }
+        if(event === "PASSWORD_RECOVERY"){
+          openResetPassword();
         }
       });
     }
@@ -4858,6 +5506,11 @@
       showFeed:showFeed,
       openSheet:openSheet,
       closeSheet:function(){ if(openLayer) closeSheet(openLayer); },
+      closeAll:closeAllPages,
+      openProfileEdit:openProfileEdit,
+      openResetPassword:openResetPassword,
+      authView:function(m){ authMode = m; renderAuth(); return authMode; },
+      get stack(){ return pageStack.length; },
       openDetail:openDetail,
       openAuth:openAuth,
       openProps:openProps,
