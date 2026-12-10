@@ -3915,6 +3915,14 @@
   function dongNameFrom(apt){
     var s = String(apt || "").trim();
     if(!s) return "여의도동";
+    /* 내장 목록에 있으면 '영등포구 여의도동' 같은 정보에서 동 이름만 뽑아 쓴다 */
+    var hit = null;
+    APT_LIST.forEach(function(it){ if(it.n === s) hit = it; });
+    if(hit && hit.m){
+      var parts = String(hit.m).split(/\s+/);
+      var dn = parts[parts.length - 1];
+      if(/동$/.test(dn)) return dn;
+    }
     if(s.indexOf("여의도") >= 0) return "여의도동";
     if(/동$/.test(s)) return s;
     return s + "동";
