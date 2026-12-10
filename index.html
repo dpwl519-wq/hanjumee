@@ -1704,21 +1704,21 @@
   .auth-err:empty{ display:none; }
   /* ---------- 로그인·가입 풀페이지 (바텀시트 아님) ---------- */
   .page-view{
-    position:fixed;
-    inset:0;
-    left:0; right:0;
+    display:none;
+    width:100%;
     max-width:430px;
     margin:0 auto;
-    z-index:60;
-    display:none;
-    flex-direction:column;
+    min-height:100vh;
+    min-height:100dvh;
     background:var(--bg);
-    overflow-y:auto;
-    -webkit-overflow-scrolling:touch;
-    overscroll-behavior:contain;
     padding:0 18px calc(18px + env(safe-area-inset-bottom));
   }
-  .page-view.open{ display:flex; animation:pvIn .26s cubic-bezier(.22,1,.36,1); }
+  .page-view.open{ display:block; animation:pvIn .22s cubic-bezier(.22,1,.36,1); }
+  /* 풀페이지가 열리면 앱 본문은 잠시 숨긴다 → 문서(document)가 그대로 스크롤 */
+  body.page-open .app > .landing,
+  body.page-open .app > .appbar,
+  body.page-open .app > .feed,
+  body.page-open .app > .tabbar{ display:none !important; }
   @keyframes pvIn{ from{ opacity:0; transform:translateY(16px); } to{ opacity:1; transform:none; } }
   .pv-top{
     position:sticky;
@@ -1838,7 +1838,7 @@
   .pv-foot{ margin-top:6px; padding-bottom:6px; }
 
   /* 채팅은 머리·입력칸 고정, 대화만 스크롤 */
-  .page-view.chat-page{ overflow:hidden; }
+  .page-view.chat-page.open{ display:flex; flex-direction:column; }
   .chat-page .chat-head{ margin-top:4px; }
   .chat-page .bubbles{ flex:1 1 auto; min-height:0; max-height:none; margin-bottom:10px; }
   .chat-page .chat-form{ padding-bottom:calc(2px + env(safe-area-inset-bottom)); }
@@ -3441,6 +3441,15 @@
     document.body.classList.toggle("is-locked", !!on);
   }
 
+  var lastScrollY = 0;
+
+  /* 풀페이지가 하나라도 열려 있으면 앱 본문을 숨기고, 다 닫히면 되돌린다 */
+  function syncPageMode(){
+    var anyPage = !!document.querySelector(".page-view.open");
+    document.body.classList.toggle("page-open", anyPage);
+    document.body.classList.remove("is-locked");
+  }
+
   function openSheet(id){
     var layer = typeof id === "string" ? $(id) : id;
     if(!layer || layer === openLayer) return;
@@ -3448,13 +3457,15 @@
       openLayer.classList.remove("open");
       openLayer.setAttribute("aria-hidden", "true");
       pageStack.push(openLayer);
+    }else{
+      lastScrollY = window.scrollY || 0;
     }
     if(toastEl.classList.contains("show")) toastEl.classList.remove("show");
     layer.classList.add("open");
     layer.setAttribute("aria-hidden", "false");
     openLayer = layer;
-    lockBody(true);
-    layer.scrollTop = 0;
+    syncPageMode();
+    window.scrollTo(0, 0);
   }
 
   function closeSheet(layer, silent){
@@ -3475,16 +3486,19 @@
       prev.classList.add("open");
       prev.setAttribute("aria-hidden", "false");
       openLayer = prev;
-      prev.scrollTop = 0;
+      syncPageMode();
+      window.scrollTo(0, 0);
       return;
     }
-    lockBody(false);
+    syncPageMode();
+    window.scrollTo(0, lastScrollY);
   }
 
   function closeAllPages(){
     while(openLayer) closeSheet(openLayer, true);
     pageStack.length = 0;
-    lockBody(false);
+    syncPageMode();
+    window.scrollTo(0, lastScrollY);
   }
 
   /* 모든 화면의 뒤로가기 */
@@ -3550,7 +3564,7 @@
         '<div class="write-field"><label class="field-label" for="auEmail">이메일</label>' +
           '<input class="input" id="auEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="' + esc(savedEmail()) + '"></div>' +
         '<div class="write-field"><label class="field-label" for="auPass">비밀번호 <span class="soft">· 6자 이상</span></label>' +
-          '<input class="input" id="auPass" type="password" autocomplete="new-password" placeholder="••••••"></div>' +
+          '<input class="input" id="auPass" type="password" autocomplete="new-password" placeholder=""></div>' +
         '<p class="auth-err" id="authErr"></p>' +
         '<button class="btn primary" id="authGo" type="button">가입하고 시작하기</button>' +
         '<p class="note" style="text-align:center;margin-top:9px">가입하면 한줌 온도 36.5°C로 시작해요.</p>';
@@ -3561,7 +3575,7 @@
         '<div class="write-field"><label class="field-label" for="auEmail">이메일</label>' +
           '<input class="input" id="auEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="' + esc(savedEmail()) + '"></div>' +
         '<div class="write-field"><label class="field-label" for="auPass">비밀번호</label>' +
-          '<input class="input" id="auPass" type="password" autocomplete="current-password" placeholder="••••••"></div>' +
+          '<input class="input" id="auPass" type="password" autocomplete="current-password" placeholder=""></div>' +
         '<p class="auth-err" id="authErr"></p>' +
         '<button class="btn primary" id="authGo" type="button">로그인</button>' +
         '<button class="btn-link" id="forgotLink" type="button">비밀번호를 잊으셨나요?</button>';
@@ -3596,9 +3610,9 @@
       html +=
         (me && me.email ? '<p class="field-hint" style="margin:-6px 2px 12px">' + esc(me.email) + '</p>' : '') +
         '<div class="write-field"><label class="field-label" for="pw1">새 비밀번호 <span class="soft">· 6자 이상</span></label>' +
-          '<input class="input" id="pw1" type="password" autocomplete="new-password" placeholder="••••••"></div>' +
+          '<input class="input" id="pw1" type="password" autocomplete="new-password" placeholder=""></div>' +
         '<div class="write-field"><label class="field-label" for="pw2">한 번 더</label>' +
-          '<input class="input" id="pw2" type="password" autocomplete="new-password" placeholder="••••••"></div>' +
+          '<input class="input" id="pw2" type="password" autocomplete="new-password" placeholder=""></div>' +
         '<p class="auth-err" id="authErr"></p>' +
         '<button class="btn primary" id="pwSave" type="button">비밀번호 바꾸고 시작하기</button>';
     }
