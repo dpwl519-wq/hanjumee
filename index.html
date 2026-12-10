@@ -33,7 +33,10 @@
   }
 
   *,*::before,*::after{ box-sizing:border-box; }
-  html,body{ height:100%; }
+  /* 스크롤은 문서(document)가 맡는다.
+     iOS Safari/PWA에서 html·body·.app·.feed 를 높이 고정 + overflow:hidden 으로
+     가두면 안쪽 컨테이너 스크롤이 통째로 죽는다. 그래서 고정 높이를 모두 풀었다. */
+  html,body{ min-height:100%; }
 
   body{
     margin:0;
@@ -42,43 +45,47 @@
     font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard Variable",Pretendard,"Noto Sans CJK KR",system-ui,sans-serif;
     -webkit-font-smoothing:antialiased;
     text-rendering:optimizeLegibility;
-    overflow:hidden;
+    overflow-x:hidden;
+    overflow-y:visible;
     -webkit-tap-highlight-color:transparent;
     -webkit-text-size-adjust:100%;
   }
+
+  /* 바텀시트가 열렸을 때만 배경 잠금 */
+  body.is-locked{ overflow:hidden; }
 
   button,input,textarea{ font-family:inherit; }
   button{ -webkit-tap-highlight-color:transparent; }
 
   .app{
     position:relative;
-    height:100vh;            /* dvh 미지원 iOS(15.4 미만) 폴백 */
-    height:-webkit-fill-available;
-    height:100dvh;
+    min-height:100vh;        /* dvh 미지원 iOS(15.4 미만) 폴백 */
+    min-height:100dvh;
     max-width:430px;
     margin:0 auto;
     display:flex;
     flex-direction:column;
     background:var(--bg);
-    overflow:hidden;
     user-select:none;
   }
 
   /* ---------- App bar ---------- */
   .appbar{
+    position:sticky;
+    top:0;
     flex:0 0 auto;
     background:linear-gradient(180deg,#E6F5EC 0%,#F3FAF5 62%,#FAF8F0 100%);
     border-bottom:1.5px dashed #D9E9D9;
     padding-top:calc(10px + env(safe-area-inset-top));
-    z-index:10;
+    z-index:20;
   }
 
   .appbar-row{
     display:flex;
     align-items:center;
     justify-content:space-between;
-    gap:10px;
-    padding:3px 18px 11px;
+    gap:8px;
+    padding:3px 14px 11px;
   }
 
   .brand{ margin:0; flex:0 0 auto; }
@@ -91,7 +98,7 @@
     border:0;
     background:none;
     color:var(--ink);
-    font-size:22px;
+    font-size:20px;
     font-weight:800;
     line-height:1.1;
     letter-spacing:-.05em;
@@ -100,7 +107,7 @@
   }
   .brand-btn:active{ transform:scale(.97); }
   .brand .mascot{
-    width:43px; height:43px;
+    width:38px; height:38px;
     flex:0 0 auto;
     margin:-5px 0 -5px -1px;
     border-radius:50%;
@@ -128,7 +135,7 @@
     white-space:nowrap;
     transition:background .15s, transform .15s;
     min-width:0;
-    max-width:206px;
+    max-width:132px;
     box-shadow:0 2px 0 rgba(45,138,86,.10);
   }
   .loc-badge:active{ transform:scale(.96); background:#F6FBF7; }
@@ -137,8 +144,10 @@
     overflow:hidden;
     text-overflow:ellipsis;
     white-space:nowrap;
-    max-width:86px;
+    max-width:74px;
   }
+  /* 헤더가 좁아서 범위 이름만 남긴다 (자세한 표시는 동네 인증 시트에서) */
+  .loc-badge .sep, .loc-badge .dist{ display:none; }
   .loc-badge .sep{ color:#B9CBB8; font-weight:600; }
   .loc-badge .dist{ color:var(--green); flex:0 0 auto; }
   .loc-badge .chev{ width:10px; height:10px; color:#9DB79F; flex:0 0 auto; }
@@ -146,7 +155,7 @@
   /* scope toggle */
   .scope{
     display:grid;
-    grid-template-columns:repeat(4,1fr);
+    grid-template-columns:repeat(3,1fr);
     gap:2px;
     margin:0 14px 10px;
     padding:3px;
@@ -217,7 +226,7 @@
 
   /* ---------- Landing (메인 화면) ---------- */
   .landing{
-    position:absolute;
+    position:fixed;
     inset:0;
     z-index:40;
     display:flex;
@@ -235,7 +244,9 @@
   .landing[hidden]{ display:none; }
   /* 탭한 그 프레임에 display:none을 넣으면 렌더러가 죽는 사례가 있어
      레이어를 없애지 않고 화면 밖으로 밀어 숨긴다 */
-  .landing.is-out{ transform:translateX(-101%); visibility:hidden; pointer-events:none; }
+  /* 랜딩을 닫을 때는 레이어를 통째로 걷어낸다.
+     (고정 레이어를 transform 으로 밀어 숨기면 iOS/WebKit 렌더러가 죽는 사례가 있었다) */
+  .landing.is-out{ display:none; }
   .landing::after{
     content:"";
     position:absolute;
@@ -307,6 +318,7 @@
   }
   .ld-q .sp{ color:var(--green-deep); }
   .ld-grid{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+  .ld-card.wide{ grid-column:1 / -1; }
   .ld-card{
     display:flex;
     align-items:center;
@@ -378,12 +390,7 @@
 
   /* ---------- Feed ---------- */
   .feed{
-    flex:1 1 auto;
-    min-height:0;
-    overflow-x:hidden;
-    overflow-y:auto;
-    -webkit-overflow-scrolling:touch;
-    touch-action:pan-y;
+    flex:1 0 auto;
     padding:13px 16px calc(96px + env(safe-area-inset-bottom));
     display:flex;
     flex-direction:column;
@@ -574,8 +581,10 @@
 
   /* ---------- Tab bar ---------- */
   .tabbar{
-    position:absolute;
+    position:fixed;
     left:0; right:0; bottom:0;
+    max-width:430px;
+    margin:0 auto;
     z-index:30;
     height:calc(68px + env(safe-area-inset-bottom));
     padding:0 8px env(safe-area-inset-bottom);
@@ -633,12 +642,14 @@
 
   /* ---------- Sheets ---------- */
   .sheet-layer{
-    position:absolute;
+    position:fixed;
     inset:0;
     z-index:60;
     display:none;
+    align-items:flex-end;
+    justify-content:center;
   }
-  .sheet-layer.open{ display:block; }
+  .sheet-layer.open{ display:flex; }
 
   .scrim{
     position:absolute;
@@ -650,12 +661,15 @@
   .sheet-layer.open .scrim{ opacity:1; }
 
   .sheet{
-    position:absolute;
-    left:0; right:0; bottom:0;
-    max-height:92%;
+    position:relative;
+    width:100%;
+    max-width:430px;
+    max-height:92dvh;
+    height:auto;
     overflow-x:hidden;
     overflow-y:auto;
     -webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;
     touch-action:pan-y;
     min-height:0;
     background:var(--sheet);
@@ -1108,6 +1122,10 @@
     gap:6px;
     margin:0 0 12px;
   }
+  .opts.three{ grid-template-columns:repeat(3,1fr); }
+  .opts.three .opt:last-child:nth-child(odd){ grid-column:auto; }
+  .opt.full{ display:flex; width:100%; margin:0 0 12px; }
+  .date-direct[hidden]{ display:none; }
   .opt{
     height:42px;
     padding:0 10px;
@@ -1633,7 +1651,7 @@
 
   /* toast */
   .toast{
-    position:absolute;
+    position:fixed;
     left:50%;
     bottom:calc(84px + env(safe-area-inset-bottom));
     transform:translate(-50%,10px);
@@ -1655,6 +1673,138 @@
     box-shadow:0 12px 24px -12px rgba(40,30,10,.6);
   }
   .toast.show{ opacity:1; transform:translate(-50%,0); }
+
+  /* ---------- 헤더 계정 (닉네임·온도·로그아웃 진입) ---------- */
+  .appbar-tools{ display:flex; align-items:center; gap:6px; min-width:0; }
+  .acct{
+    flex:0 0 auto;
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    height:38px;
+    padding:0 10px 0 5px;
+    border:1.5px solid #CFE4D6;
+    border-radius:999px;
+    background:#FFFFFF;
+    color:var(--green-deep);
+    box-shadow:0 2px 0 rgba(45,138,86,.10);
+    cursor:pointer;
+    min-width:0;
+    transition:transform .15s, background .15s;
+  }
+  .acct:active{ transform:scale(.96); background:#F6FBF7; }
+  .acct-av{
+    width:26px; height:26px;
+    flex:0 0 auto;
+    border-radius:50%;
+    display:grid;
+    place-items:center;
+    background:linear-gradient(165deg,#3BA96C,#1F6B42);
+    color:#fff;
+    font-size:12px;
+    font-weight:800;
+    letter-spacing:0;
+    box-shadow:0 1.5px 0 #1A5C39;
+  }
+  .acct-tx{ display:flex; flex-direction:column; align-items:flex-start; line-height:1.06; min-width:0; }
+  .acct-tx b{
+    font-size:11.5px; font-weight:800; letter-spacing:-.03em;
+    max-width:50px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  .acct-tx small{ font-size:9.5px; font-weight:800; color:#3E9C6B; letter-spacing:-.02em; }
+  .acct.guest{ padding:0 12px; font-size:12px; font-weight:800; letter-spacing:-.03em; }
+  .acct.guest .acct-av{ width:22px; height:22px; font-size:10.5px; }
+
+  /* ---------- 로그인 / 가입 시트 ---------- */
+  .auth-tabs{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:4px;
+    padding:4px;
+    background:#F1F6EF;
+    border-radius:14px;
+    margin-bottom:14px;
+  }
+  .auth-tabs button{
+    height:38px;
+    border:0;
+    border-radius:11px;
+    background:transparent;
+    color:#63765C;
+    font-size:13.5px;
+    font-weight:800;
+    letter-spacing:-.03em;
+    cursor:pointer;
+  }
+  .auth-tabs button[aria-pressed="true"]{
+    background:#FFFFFF;
+    color:var(--green-deep);
+    box-shadow:0 2px 0 #E3EEDF;
+  }
+  .auth-err{
+    margin:-2px 0 10px;
+    font-size:12px;
+    font-weight:700;
+    letter-spacing:-.02em;
+    color:#B4471F;
+  }
+  .auth-err:empty{ display:none; }
+  .apt-suggest{ display:flex; flex-wrap:wrap; gap:5px; margin:-2px 0 12px; }
+  .apt-suggest button{
+    height:30px;
+    padding:0 10px;
+    border:1.5px solid #E6DFCC;
+    border-radius:999px;
+    background:#FFFDF8;
+    color:#6C7460;
+    font-size:11.5px;
+    font-weight:700;
+    letter-spacing:-.03em;
+    cursor:pointer;
+  }
+  .apt-suggest button:active{ background:#EAF6EE; border-color:#BFDCC9; color:#1F6B42; }
+
+  /* ---------- 만날 장소 · 날짜 고르기 ---------- */
+  .seg.place{ grid-template-columns:repeat(4,1fr); gap:5px; margin-bottom:8px; }
+  .seg.place button{ padding:0 2px; font-size:11px; }
+  .seg.place button .em{ font-size:12.5px; }
+  .seg.place button span:last-child{ font-size:11px; }
+  .date-direct{ display:flex; gap:6px; align-items:center; margin:-2px 0 12px; }
+  .date-input{
+    flex:1 1 auto;
+    min-width:0;
+    height:42px;
+    padding:0 12px;
+    border:1.5px solid #E4DDCA;
+    border-radius:12px;
+    background:#FFFFFF;
+    color:var(--ink);
+    font-size:13.5px;
+    font-weight:600;
+    -webkit-appearance:none;
+    appearance:none;
+  }
+  .date-input:focus{ outline:none; border-color:#8FC9A6; box-shadow:0 0 0 3px rgba(59,169,108,.13); }
+  .date-direct .opt{ flex:0 0 auto; }
+
+  /* ---------- DB 연결 상태 ---------- */
+  .dbchip{
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    padding:3px 8px;
+    border-radius:999px;
+    border:1px solid #EFE0B6;
+    background:#FBF3DC;
+    color:#8A7A4E;
+    font-size:10.5px;
+    font-weight:800;
+    letter-spacing:-.02em;
+    white-space:nowrap;
+  }
+  .dbchip.live{ border-color:#CFE4D6; background:#EAF6EE; color:#2D8A56; }
+
+  .acct-tx small:empty{ display:none; }
 
   @media (max-width:370px){
     .ld-card{ height:76px; padding:0 10px; gap:7px; }
@@ -1699,18 +1849,14 @@
             <span class="em" style="--tint:#E9EEF6">🚇</span>
             <span class="tx"><span class="lb">같은 역</span><span class="sm">역 300m 이웃</span></span>
           </button>
-          <button class="ld-card" type="button" data-go="mart">
+          <button class="ld-card wide" type="button" data-go="mart">
             <span class="em" style="--tint:#FDEDE1">🛒</span>
-            <span class="tx"><span class="lb">동네 마트</span><span class="sm">마트 앞 100m</span></span>
-          </button>
-          <button class="ld-card" type="button" data-go="dong">
-            <span class="em" style="--tint:#EAF6EE">📍</span>
-            <span class="tx"><span class="lb">내 주변 500m</span><span class="sm">걸어서 5분</span></span>
+            <span class="tx"><span class="lb">동네 마트</span><span class="sm">마트 앞 100m · 장 보는 김에 반반</span></span>
           </button>
         </div>
       </div>
 
-      <button class="ld-cta" id="goFeed" type="button" data-go="dong">
+      <button class="ld-cta" id="goFeed" type="button" data-go="apt">
         <span class="em">🥬</span>우리 동네 둘러보기
       </button>
     </div>
@@ -1724,20 +1870,25 @@
           <span><em>동네</em>한줌</span>
         </button>
       </h1>
-      <button class="loc-badge" id="locBtn" type="button" aria-haspopup="dialog">
-        <span class="em" id="locEmoji">📍</span>
-        <span class="nm" id="locName">여의도동</span>
-        <span class="sep">·</span>
-        <span class="dist" id="locDist">500m</span>
-        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-      </button>
+      <div class="appbar-tools">
+        <button class="loc-badge" id="locBtn" type="button" aria-haspopup="dialog">
+          <span class="em" id="locEmoji">📍</span>
+          <span class="nm" id="locName">여의도동</span>
+          <span class="sep">·</span>
+          <span class="dist" id="locDist">500m</span>
+          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <button class="acct guest" id="acctBtn" type="button" aria-haspopup="dialog" aria-label="로그인 · 내 계정">
+          <span class="acct-av" id="acctAv">👤</span>
+          <span class="acct-tx"><b id="acctName">로그인</b><small id="acctTemp"></small></span>
+        </button>
+      </div>
     </div>
 
     <div class="scope" id="scopeSeg" role="group" aria-label="나눔 범위">
-      <button type="button" data-scope="apt" aria-pressed="false"><span class="em">🏢</span>아파트</button>
+      <button type="button" data-scope="apt" aria-pressed="true"><span class="em">🏢</span>아파트</button>
       <button type="button" data-scope="station" aria-pressed="false"><span class="em">🚇</span>같은 역</button>
       <button type="button" data-scope="mart" aria-pressed="false"><span class="em">🛒</span>마트</button>
-      <button type="button" data-scope="dong" aria-pressed="true"><span class="em">📍</span>500m</button>
     </div>
 
     <nav class="chips" id="chips" aria-label="나눔 카테고리">
@@ -1780,10 +1931,9 @@
       </div>
 
       <div class="scope" id="scopeSeg2" role="group" aria-label="나눔 범위" style="margin:0 0 14px">
-        <button type="button" data-scope="apt" aria-pressed="false"><span class="em">🏢</span>아파트</button>
+        <button type="button" data-scope="apt" aria-pressed="true"><span class="em">🏢</span>아파트</button>
         <button type="button" data-scope="station" aria-pressed="false"><span class="em">🚇</span>같은 역</button>
         <button type="button" data-scope="mart" aria-pressed="false"><span class="em">🛒</span>마트</button>
-        <button type="button" data-scope="dong" aria-pressed="true"><span class="em">📍</span>500m</button>
       </div>
 
       <!-- 우리 아파트 -->
@@ -1878,37 +2028,6 @@
             <span class="txt"><span class="nm">역삼역</span><span class="mt">2호선 · 자주 가는 역</span></span>
             <span class="ok">선택</span>
           </button>
-        </div>
-      </div>
-
-      <!-- 동네 500m -->
-      <div class="panel" data-panel="dong">
-        <div class="radius-fig" aria-hidden="true">
-          <svg viewBox="0 0 340 126">
-            <circle cx="170" cy="63" r="46" fill="rgba(59,169,108,.06)" stroke="#C9E2D2" stroke-dasharray="4 6"/>
-            <circle cx="170" cy="63" r="26" fill="rgba(59,169,108,.11)"/>
-            <circle cx="170" cy="63" r="6" fill="#2D8A56"/>
-            <circle cx="170" cy="63" r="11" fill="none" stroke="rgba(45,138,86,.28)"/>
-            <circle cx="211" cy="51" r="4" fill="#E97438"/>
-            <circle cx="136" cy="86" r="4" fill="#3BA96C" opacity=".7"/>
-            <circle cx="205" cy="93" r="3.6" fill="#3BA96C" opacity=".5"/>
-            <text x="170" y="116" text-anchor="middle" font-size="10.5" fill="#7F8F76" font-family="Pretendard, sans-serif">반경 500m</text>
-          </svg>
-        </div>
-        <div class="loc-status">
-          <span class="dot"></span>
-          <p><b id="dongStatusName">여의도동</b> 반경 500m 글을 보고 있어요.</p>
-        </div>
-        <p class="note" style="margin-top:0">현재 위치를 인증하면 <b>걸어서 5분 거리</b>의 나눔만 모아 보여 드려요.</p>
-        <button class="btn primary" type="button" data-gps="dong" style="margin-bottom:16px">현재 위치로 인증하기</button>
-        <span class="field-label">동네 직접 고르기 <span class="soft">· 테스트용</span></span>
-        <div class="dong-grid" id="dongGrid">
-          <button class="dong" type="button" data-dong="여의도동" aria-pressed="true">여의도동 <span class="cnt">5</span></button>
-          <button class="dong" type="button" data-dong="당산동" aria-pressed="false">당산동 <span class="cnt">8</span></button>
-          <button class="dong" type="button" data-dong="신촌동" aria-pressed="false">신촌동 <span class="cnt">15</span></button>
-          <button class="dong" type="button" data-dong="성수동" aria-pressed="false">성수동 <span class="cnt">21</span></button>
-          <button class="dong" type="button" data-dong="역삼동" aria-pressed="false">역삼동 <span class="cnt">9</span></button>
-          <button class="dong" type="button" data-dong="정자동" aria-pressed="false">정자동 <span class="cnt">6</span></button>
         </div>
       </div>
 
@@ -2016,9 +2135,41 @@
         <label class="field-label" id="priceLabel" for="wPrice">가격</label>
         <input class="input" id="wPrice" type="text" maxlength="30" placeholder="예: 1,500원" autocomplete="off">
       </div>
-      <div class="write-field">
-        <label class="field-label" for="wWhen">만날 장소 · 시간</label>
-        <input class="input" id="wWhen" type="text" maxlength="40" placeholder="예: 오늘 19:00 · 아파트 정문" autocomplete="off">
+
+      <span class="field-label">만날 장소</span>
+      <div class="seg place" id="placeSeg" role="group" aria-label="만날 장소">
+        <button type="button" data-place="apt" aria-pressed="true"><span class="em">🏢</span>아파트</button>
+        <button type="button" data-place="mart" aria-pressed="false"><span class="em">🛒</span>마트</button>
+        <button type="button" data-place="station" aria-pressed="false"><span class="em">🚇</span>역</button>
+        <button type="button" data-place="etc" aria-pressed="false"><span class="em">✏️</span>그 외</button>
+      </div>
+      <div class="date-direct" id="wPlaceDirect" hidden>
+        <input class="input" id="wPlaceInput" type="text" maxlength="30" placeholder="예: 공원 입구 · 105동 앞" autocomplete="off" aria-label="만날 장소 직접 입력">
+      </div>
+      <p class="note" id="wPlaceHint" style="margin:-4px 2px 12px">📍 여의도 자이 정문</p>
+
+      <span class="field-label">만날 날짜 <span class="soft">· 직접 골라도 돼요</span></span>
+      <div class="opts three" id="dateOpts" role="group" aria-label="만날 날짜">
+        <button class="opt" type="button" data-date="오늘" aria-pressed="true">오늘</button>
+        <button class="opt" type="button" data-date="내일" aria-pressed="false">내일</button>
+        <button class="opt" type="button" data-date="이번 주" aria-pressed="false">이번 주</button>
+      </div>
+      <button class="opt full" type="button" data-direct="date" aria-pressed="false">＋ 직접 입력</button>
+      <div class="date-direct" id="wDateWrap" hidden>
+        <input class="date-input" id="wDate" type="date" aria-label="만날 날짜 직접 입력">
+      </div>
+
+      <span class="field-label">만날 시간 <span class="soft">· 직접 적어도 돼요</span></span>
+      <div class="opts three" id="timeOpts" role="group" aria-label="만날 시간">
+        <button class="opt" type="button" data-time="오전 10:00" aria-pressed="false">오전 10:00</button>
+        <button class="opt" type="button" data-time="오후 2:00" aria-pressed="false">오후 2:00</button>
+        <button class="opt" type="button" data-time="오후 6:00" aria-pressed="false">오후 6:00</button>
+        <button class="opt" type="button" data-time="저녁 7:00" aria-pressed="true">저녁 7:00</button>
+        <button class="opt" type="button" data-time="저녁 8:00" aria-pressed="false">저녁 8:00</button>
+      </div>
+      <button class="opt full" type="button" data-direct="time" aria-pressed="false">＋ 직접 입력</button>
+      <div class="date-direct" id="wTimeWrap" hidden>
+        <input class="input" id="wTime" type="text" maxlength="20" placeholder="예: 저녁 7시쯤" autocomplete="off" aria-label="만날 시간 직접 입력">
       </div>
 
       <button class="btn primary" id="submitBtn" type="button" style="margin-top:5px">동네에 올리기</button>
@@ -2106,193 +2257,173 @@
     </section>
   </div>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-</div>
+  <!-- 로그인 / 회원가입 -->
+  <div class="sheet-layer" id="authSheet">
+    <div class="scrim" data-close></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <div class="grab"></div>
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="authTitle">동네한줌 시작하기</h2>
+        <p class="sheet-sub" id="authSub">로그인하면 글을 올리고 제안을 주고받을 수 있어요.</p>
+      </div>
+      <div class="auth-tabs" id="authTabs" role="group" aria-label="로그인·가입">
+        <button type="button" data-auth="signin" aria-pressed="true">로그인</button>
+        <button type="button" data-auth="signup" aria-pressed="false">회원가입</button>
+      </div>
+      <div id="authBody"></div>
+    </section>
+  </div>
 
+  <!-- 내 계정 -->
+  <div class="sheet-layer" id="accountSheet">
+    <div class="scrim" data-close></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+      <div class="grab"></div>
+      <div id="accountBody"></div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div></div>
+
+<!-- Supabase JS v2.120.0 (로컬 사본: CDN 차단·오프라인에서도 로그인 준비) -->
+<script src="supabase.js"></script>
 <script>
 (function(){
   "use strict";
 
-  /* ---------------- data ---------------- */
+  /* ============================================================
+     동네한줌 v2
+       · iOS 스크롤: 문서 스크롤 + sticky 헤더 + fixed 시트
+       · Supabase Auth(이메일·비밀번호) + hanjum_* 테이블 연동
+       · DB가 아직 없으면(테이블 미생성) 샘플 데이터로 데모 모드
+     ============================================================ */
+
+  /* ---------------- 0. 연결 정보 ---------------- */
+  var SB_URL = "https://pyelrhjhsvltayheqgbj.supabase.co";
+  var SB_KEY = "sb_publishable_vCXWj93Xtgs5POQB1hMSoA_GIy1smbp";
+
+  /* ---------------- 1. 상수 ---------------- */
   var CATS = {
     all: { label:"전체", em:"", bg:"#E4F4EA", fg:"#1F7A4A" },
     veg: { label:"야채 소분", em:"🥬", bg:"#E4F4EA", fg:"#1F7A4A", tint:"#E7F6EC", def:"🥬" },
     bb : { label:"1+1 반반",  em:"🛍️", bg:"#FDEDE1", fg:"#C85B22", tint:"#FDF0E4", def:"🛍️" }
   };
 
+  var SCOPE_META = {
+    apt:     { emoji:"🏢", meta:"주민 인증" },
+    station: { emoji:"🚇", meta:"역 300m" },
+    mart:    { emoji:"🛒", meta:"마트 앞" }
+  };
+
+  var DATE_OPTS  = ["오늘", "내일", "이번 주"];
+  var TIME_OPTS  = ["오전 10:00", "오후 2:00", "오후 6:00", "저녁 7:00", "저녁 8:00"];
+  var PLACE_KINDS = {
+    apt:     { em:"🏢", label:"아파트" },
+    mart:    { em:"🛒", label:"마트" },
+    station: { em:"🚇", label:"역" },
+    etc:     { em:"✏️", label:"그 외" }
+  };
+  var PLACE_CHIPS = ["아파트 정문", "105동 앞", "마트 입구", "여의도역 3번 출구"];
+
+  var NO_SHOW_TEMP = 5;     /* 무단 노쇼·일방 취소 차감(°C) */
+  var NO_SHOW_DAYS = 7;
+  var DONE_TEMP    = 0.5;   /* 만남 완료 상승(°C) */
+  var REVIEW_TEMP  = 0.2;   /* 후기 상승(°C) */
+  var SEAT_MIN = 2, SEAT_MAX = 20;
+
+  var APT_SUGGEST = ["여의도 자이", "여의도 시범", "여의도 브라이튼", "여의도 e편한세상", "삼부아파트", "광장현대"];
+
+  /* ---------------- 2. 런타임 상태 ---------------- */
   var state = {
     filter:"all",
     cat:"veg",
     method:"cash",
     seats:1,
-    scope:"dong",
+    placeKind:"apt",
+    scope:"apt",
     apt:"여의도 자이",
     station:"여의도역",
     mart:"이마트 여의도점",
-    dong:"여의도동"
+    dong:"여의도동",
+    wDate:"오늘",
+    wTime:"저녁 7:00"
   };
 
-  var items = [
-    {
-      id:"m1", cat:"veg", title:"쪽파 한 단 소분해요",
-      method:"both", price:1500, want:"마늘 한 줌",
-      when:"오늘 19:30", place:"아파트 정문",
-      status:{ text:"제안 3건", type:"open" }, dist:"내 글",
-      emoji:"🌿", tint:"#E7F6EC", owner:"나", temp:36.5, seats:3, slots:"3명 나눔",
-      scopes:["apt","station","dong"],
-      memo:"마트에서 한 단 사면 양이 많아서 반만 나눠요. 씻지 않은 그대로 드려요. 봉투 챙겨 오세요!"
-    },
-    {
-      id:"s1", cat:"veg", title:"대파 1단 반만 나눌 분",
-      method:"cash", price:1500, want:"",
-      when:"오늘 19:00", place:"아파트 정문",
-      status:{ text:"오늘 마감", type:"hot" }, dist:"120m",
-      emoji:"🥬", tint:"#E7F6EC", owner:"감자도리", temp:38.2, seats:2, slots:"2명 중 1명",
-      scopes:["apt","station","dong"],
-      memo:"마트에서 1단 사면 양이 많아서요. 씻지 않은 그대로 반만 나눠 드려요. 봉투 가져오시면 됩니다!"
-    },
-    {
-      id:"s2", cat:"bb", title:"올리브영 클렌징폼 1+1 반반",
-      method:"cash", price:6900, want:"",
-      when:"오늘 21:00", place:"여의도역 3번 출구",
-      status:{ text:"1자리 남음", type:"open" }, dist:"250m",
-      emoji:"🧴", tint:"#FDF0E4", owner:"밤산책", temp:36.8, seats:2, slots:"2명 중 1명",
-      scopes:["station","dong"],
-      memo:"1+1 행사로 샀는데 한 개만 필요해서 반쪽만 넘겨요. 영수증 같이 드립니다."
-    },
-    {
-      id:"s3", cat:"veg", title:"양파 3개 ↔ 마늘 한 줌",
-      method:"swap", price:0, want:"마늘 한 줌",
-      when:"내일 08:00", place:"105동 앞",
-      status:{ text:"교환 원해요", type:"neutral" }, dist:"90m",
-      emoji:"🧅", tint:"#F2ECDF", owner:"요리하는곰", temp:37.4, seats:1, slots:"1:1 교환",
-      scopes:["apt","station","dong"],
-      memo:"양파가 남아서요. 마늘이나 대파 쪽이면 더 좋아요. 양은 서로 맞춰요."
-    },
-    {
-      id:"s4", cat:"veg", title:"방울토마토 1kg 반반 나눠요",
-      method:"cash", price:4000, want:"",
-      when:"오늘 20:30", place:"여의도공원 입구",
-      status:{ text:"2자리 남음", type:"open" }, dist:"340m",
-      emoji:"🍅", tint:"#FDEDE1", owner:"토마토밭", temp:39.0, seats:3, slots:"3명 중 2명",
-      scopes:["dong"],
-      memo:"1kg 한 판을 셋이 나눠요. 퇴근길에 공원 입구에서 만나요."
-    },
-    {
-      id:"s5", cat:"bb", title:"생수 2L 6병 반반 나눠요",
-      method:"cash", price:3000, want:"",
-      when:"오늘 18:30", place:"102동 로비",
-      status:{ text:"주민 한정", type:"neutral" }, dist:"40m",
-      emoji:"💧", tint:"#E8F2F3", owner:"102동주민", temp:36.5, seats:2, slots:"2명 중 1명",
-      scopes:["apt","station","dong"],
-      memo:"한 박스 사면 남아서요. 102동 로비에서 바로 드려요."
-    },
-    {
-      id:"k1", cat:"bb", title:"이마트 1+1 즉석밥 반반",
-      method:"both", price:2000, want:"계란 한 판",
-      when:"오늘 18:00", place:"이마트 입구 카트 앞",
-      status:{ text:"마트 앞", type:"open" }, dist:"210m",
-      emoji:"🍚", tint:"#F2ECDF", owner:"장보는토끼", temp:37.1, seats:2, slots:"2명 중 1명",
-      scopes:["mart"], martName:"이마트 여의도점",
-      memo:"1+1로 사면 12개라 절반만 가져가실 분. 계산 직후 카트 앞에서 바로 나눠요."
-    },
-    {
-      id:"k2", cat:"veg", title:"대용량 감자 5kg 셋이 소분",
-      method:"cash", price:5000, want:"",
-      when:"내일 10:00", place:"이마트 주차장 1번 기둥",
-      status:{ text:"3명 중 1명", type:"open" }, dist:"240m",
-      emoji:"🥔", tint:"#EFE8DA", owner:"감자러버", temp:36.9, seats:3, slots:"3명 중 1명",
-      scopes:["mart"], martName:"이마트 여의도점",
-      memo:"5kg 한 봉지를 셋이 나눠요. 1.6kg씩 담아 드립니다. 봉투 필요해요."
-    },
-    {
-      id:"k3", cat:"bb", title:"롯데마트 1+1 우유 반반",
-      method:"swap", price:0, want:"1+1 두부",
-      when:"오늘 21:00", place:"롯데마트 입구",
-      status:{ text:"오늘만", type:"hot" }, dist:"380m",
-      emoji:"🥛", tint:"#EAF1F4", owner:"밤장보기", temp:38.4, seats:1, slots:"1:1 교환",
-      scopes:["mart"], martName:"롯데마트 제타플러스",
-      memo:"우유 1+1을 샀는데 한 팩만 필요해요. 두부 1+1 하신 분이면 딱이에요."
-    },
-    {
-      id:"k4", cat:"veg", title:"식자재마트 쪽파·당근 소분",
-      method:"cash", price:2000, want:"",
-      when:"내일 09:00", place:"식자재마트 계산대 앞",
-      status:{ text:"2자리 남음", type:"open" }, dist:"420m",
-      emoji:"🥕", tint:"#FDEFE2", owner:"알뜰장보기", temp:37.7, seats:3, slots:"3명 중 2명",
-      scopes:["mart"], martName:"우리동네 식자재마트",
-      memo:"큰 봉지로만 팔아서요. 쪽파 반 단, 당근 3개씩 나눠요."
-    },
-    {
-      id:"k5", cat:"bb", title:"홈플러스 1+1 세제 반반",
-      method:"cash", price:4500, want:"",
-      when:"오늘 19:30", place:"홈플러스 1층 입구",
-      status:{ text:"1자리 남음", type:"open" }, dist:"520m",
-      emoji:"🧼", tint:"#EAF1F4", owner:"깨끗한하루", temp:36.6, seats:2, slots:"2명 중 1명",
-      scopes:["mart"], martName:"홈플러스 여의도점",
-      memo:"1+1이라 한 통만 넘겨요. 무거우니 1층 입구에서 만나요."
-    }
-  ];
+  var me = null;              /* 로그인 프로필 */
+  var dbMode = "boot";        /* live | demo | offline */
+  var items = [];             /* 현재 범위 피드 */
+  var sentList = [];          /* 내가 보낸 제안 */
+  var apptList = [];          /* 잡은 약속 */
+  var propCache = {};         /* postId -> 제안 배열 (내 글) */
+  var pendingAction = null;   /* 로그인 후 이어서 할 일 */
 
-  /* 내가 올린 글에 들어온 제안 (샘플) */
-  var proposals = {
-    m1: [
-      {
-        id:"p1", by:"감자도리", av:"🥔", temp:38.2, time:"오늘 19:30",
-        method:"cash", amount:1500, want:"",
-        content:"쪽파 반 단이면 1,000원에 살게요",
-        note:"퇴근 7시 반쯤 정문에서 만나요",
-        ago:"5분 전", picked:false
-      },
-      {
-        id:"p2", by:"요리하는곰", av:"🐻", temp:37.4, time:"내일 08:00",
-        method:"swap", amount:0, want:"마늘 한 줌 + 청양고추",
-        content:"마늘 한 줌이랑 청양고추 조금 있어요",
-        note:"양은 서로 맞춰요. 내일 아침도 괜찮아요",
-        ago:"12분 전", picked:false
-      },
-      {
-        id:"p3", by:"밤산책", av:"🌙", temp:36.8, time:"오늘 20:30",
-        method:"cash", amount:2000, want:"",
-        content:"2,000원에 살게요. 오늘 8시 반 어때요?",
-        note:"역 3번 출구 쪽으로 나가면 가까워요",
-        ago:"23분 전", picked:false
-      }
-    ]
-  };
+  var sb = null;
+  var DEMO_KEY = "hanjum.demo.v2";
+  var PROFILE_KEY = "hanjum.profile.v2";
 
-  var sent = [];       /* 내가 보낸 제안 */
-  var appts = [];      /* 잡은 약속 */
-
-  /* ---------------- helpers ---------------- */
+  /* ---------------- 3. 유틸 ---------------- */
   var $ = function(id){ return document.getElementById(id); };
 
   function esc(s){
-    return String(s).replace(/[&<>"']/g, function(c){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
       return ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c];
     });
   }
-
   function won(n){
     if(!n) return "";
     return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "원";
   }
   function digits(s){ return parseInt(String(s).replace(/[^0-9]/g, ""), 10) || 0; }
-
-  function tempBand(t){
-    if(t >= 38) return "hot";
-    if(t >= 37) return "warm";
-    return "";
+  function uniq(list){
+    var out = [];
+    list.forEach(function(v){ if(v && out.indexOf(v) === -1) out.push(v); });
+    return out;
   }
-  function tempHTML(t){
-    return '<span class="temp ' + tempBand(t) + '">' + t.toFixed(1) + '°C</span>';
+  function tempBand(t){ return t >= 38 ? "hot" : (t >= 37 ? "warm" : ""); }
+  function tempHTML(t){ return '<span class="temp ' + tempBand(t) + '">' + Number(t).toFixed(1) + '°C</span>'; }
+
+  function whenText(date, time){
+    var s = [date, time].filter(function(v){ return v && String(v).trim(); }).join(" ");
+    return s || "시간 협의";
+  }
+
+  function agoText(iso){
+    if(!iso) return "방금";
+    var t = new Date(iso).getTime();
+    if(!t) return "방금";
+    var m = Math.max(0, Math.round((Date.now() - t) / 60000));
+    if(m < 1) return "방금";
+    if(m < 60) return m + "분 전";
+    var h = Math.round(m / 60);
+    if(h < 24) return h + "시간 전";
+    return Math.round(h / 24) + "일 전";
+  }
+
+  function dateLabel(iso){
+    if(!iso) return "";
+    var d = new Date(iso + "T00:00:00");
+    if(isNaN(d.getTime())) return "";
+    var days = ["일","월","화","수","목","금","토"];
+    return (d.getMonth() + 1) + "월 " + d.getDate() + "일 (" + days[d.getDay()] + ")";
+  }
+  function isoFromLabel(label){
+    var m = /^(\d{1,2})월 (\d{1,2})일/.exec(label || "");
+    if(!m) return "";
+    var now = new Date();
+    var y = now.getFullYear();
+    var d = new Date(y, Number(m[1]) - 1, Number(m[2]));
+    if(d.getTime() < new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - 86400000 * 180) {
+      d = new Date(y + 1, Number(m[1]) - 1, Number(m[2]));
+    }
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
 
   var toastEl = $("toast"), toastTimer = null;
   function toast(msg){
     toastEl.textContent = msg;
-    if(openLayer){
-      var sheet = openLayer.querySelector(".sheet");
+    var layer = openLayer;
+    if(layer){
+      var sheet = layer.querySelector(".sheet");
       var top = sheet ? Math.round(sheet.getBoundingClientRect().top) - 48 : 92;
       toastEl.style.top = Math.max(66, top) + "px";
       toastEl.style.bottom = "auto";
@@ -2302,92 +2433,541 @@
     }
     toastEl.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2200);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2400);
   }
 
-  function metaIcon(){
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M12 7.8V12l2.9 1.7"/></svg>';
-  }
-  function pinIcon(){
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>';
-  }
-  function tagIcon(){
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.6V5.2c0-.7.5-1.2 1.2-1.2h7.4c.4 0 .7.1.9.4l6 6c.5.5.5 1.2 0 1.7l-6.2 6.2c-.5.5-1.2.5-1.7 0l-6-6a1.3 1.3 0 0 1-.6-1.1Z"/><circle cx="9" cy="9" r="1.5"/></svg>';
-  }
-  function peopleIcon(){
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M4 19.5c0-2.8 2.2-4.6 5-4.6s5 1.8 5 4.6"/><path d="M16.5 11.2A3 3 0 0 0 17 5.3"/><path d="M17.4 15.2c1.6.5 2.6 1.9 2.6 4.3"/></svg>';
-  }
-  function chatIcon(){
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M20 12.4c0 3.6-3.6 6.4-8 6.4-1 0-2-.1-2.9-.4L4.6 20l1.2-3.3A6.2 6.2 0 0 1 4 12.4C4 8.8 7.6 6 12 6s8 2.8 8 6.4Z"/></svg>';
-  }
-  function calIcon(){
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:17px;height:17px"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M8 3.5v4M16 3.5v4M4 10.5h16"/></svg>';
-  }
-  function checkIcon(){
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
-  }
-  function handIcon(){
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12V5.6a1.6 1.6 0 0 1 3.2 0V11"/><path d="M11.2 10.8V4.9a1.6 1.6 0 0 1 3.2 0v5.9"/><path d="M14.4 11V6.6a1.6 1.6 0 0 1 3.2 0v6.4"/><path d="M17.6 12.4V9.8a1.6 1.6 0 0 1 3.2 0v3.9c0 4-2.6 7.3-6.6 7.3-3.6 0-5-1.9-6.6-4.4L5.3 13a1.7 1.7 0 0 1 2.7-2l1.5 1.6"/></svg>';
+  function icon(name){
+    var map = {
+      clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M12 7.8V12l2.9 1.7"/></svg>',
+      pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>',
+      tag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.6V5.2c0-.7.5-1.2 1.2-1.2h7.4c.4 0 .7.1.9.4l6 6c.5.5.5 1.2 0 1.7l-6.2 6.2c-.5.5-1.2.5-1.7 0l-6-6a1.3 1.3 0 0 1-.6-1.1Z"/><circle cx="9" cy="9" r="1.5"/></svg>',
+      people: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M4 19.5c0-2.8 2.2-4.6 5-4.6s5 1.8 5 4.6"/><path d="M16.5 11.2A3 3 0 0 0 17 5.3"/><path d="M17.4 15.2c1.6.5 2.6 1.9 2.6 4.3"/></svg>',
+      chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M20 12.4c0 3.6-3.6 6.4-8 6.4-1 0-2-.1-2.9-.4L4.6 20l1.2-3.3A6.2 6.2 0 0 1 4 12.4C4 8.8 7.6 6 12 6s8 2.8 8 6.4Z"/></svg>',
+      check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>'
+    };
+    return map[name] || "";
   }
 
-  function findItem(id){
+  /* ---------------- 4. Supabase 준비 ---------------- */
+  function initSupabase(){
+    try{
+      if(window.supabase && window.supabase.createClient){
+        sb = window.supabase.createClient(SB_URL, SB_KEY, {
+          auth: { persistSession:true, autoRefreshToken:true, detectSessionInUrl:false, storageKey:"hanjum.auth" }
+        });
+      }
+    }catch(e){ sb = null; }
+    return sb;
+  }
+
+  function rerun(msg){
+    var e = new Error(msg);
+    e.userMessage = msg;
+    return e;
+  }
+  function errText(e){
+    var raw = (e && (e.userMessage || e.message)) || "";
+    if(/Invalid login credentials/i.test(raw)) return "이메일이나 비밀번호가 맞지 않아요";
+    if(/already registered|already exists/i.test(raw)) return "이미 가입된 이메일이에요. 로그인해 주세요";
+    if(/at least 6 characters/i.test(raw)) return "비밀번호는 6자 이상으로 정해 주세요";
+    if(/valid email|invalid format/i.test(raw)) return "이메일 형식을 확인해 주세요";
+    if(/rate limit|too many/i.test(raw)) return "잠시 뒤에 다시 시도해 주세요";
+    if(/Email not confirmed/i.test(raw)) return "메일함의 확인 링크를 먼저 눌러 주세요";
+    if(/로그인이 필요/.test(raw)) return "로그인이 필요해요";
+    if(/schema cache|does not exist|PGRST205/i.test(raw)) return "DB 준비 중이에요 (관리자에게 스키마 실행 요청)";
+    return raw || "잠시 뒤에 다시 시도해 주세요";
+  }
+
+  function tableMissing(err){
+    var m = (err && (err.message || err.details || err.hint)) || "";
+    return /PGRST205|does not exist|schema cache|Could not find the table/i.test(m);
+  }
+
+  /* ---------------- 5. 데모(로컬) 저장소 ---------------- */
+  var SAMPLE = [
+    { id:"s1", cat:"veg", title:"대파 1단 반만 나눌 분", method:"cash", price:1500, want:"",
+      meetDate:"오늘", meetTime:"저녁 7:00", meetPlace:"아파트 정문", placeKind:"apt",
+      scope:"apt", aptName:"여의도 자이", dongName:"여의도동", owner:"감자도리", emoji:"🥬", temp:38.2,
+      slots:2, acceptedCount:1, proposalCount:1, memo:"마트에서 1단 사면 양이 많아서요. 씻지 않은 그대로 반만 나눠 드려요." },
+    { id:"s2", cat:"bb", title:"올리브영 클렌징폼 1+1 반반", method:"cash", price:6900, want:"",
+      meetDate:"오늘", meetTime:"저녁 8:00", meetPlace:"여의도역 3번 출구", placeKind:"station",
+      scope:"station", stationName:"여의도역", dongName:"여의도동", owner:"밤산책", emoji:"🧴", temp:36.8,
+      slots:2, acceptedCount:1, proposalCount:1, memo:"1+1 행사로 샀는데 한 개만 필요해서 반쪽만 넘겨요." },
+    { id:"s3", cat:"veg", title:"양파 3개 ↔ 마늘 한 줌", method:"swap", price:0, want:"마늘 한 줌",
+      meetDate:"내일", meetTime:"오전 10:00", meetPlace:"105동 앞", placeKind:"apt",
+      scope:"apt", aptName:"여의도 자이", dongName:"여의도동", owner:"요리하는곰", emoji:"🧅", temp:37.4,
+      slots:1, acceptedCount:0, proposalCount:0, memo:"양파가 남아서요. 마늘이나 대파 쪽이면 더 좋아요." },
+    { id:"s4", cat:"veg", title:"방울토마토 1kg 반반 나눠요", method:"cash", price:4000, want:"",
+      meetDate:"오늘", meetTime:"저녁 8:00", meetPlace:"여의도역 5번 출구", placeKind:"station",
+      scope:"station", stationName:"여의도역", dongName:"여의도동", owner:"토마토밭", emoji:"🍅", temp:39.0,
+      slots:3, acceptedCount:1, proposalCount:2, memo:"1kg 한 판을 셋이 나눠요. 퇴근길에 공원 입구에서 만나요." },
+    { id:"s5", cat:"bb", title:"생수 2L 6병 반반 나눠요", method:"cash", price:3000, want:"",
+      meetDate:"오늘", meetTime:"오후 6:00", meetPlace:"102동 로비", placeKind:"apt",
+      scope:"apt", aptName:"여의도 자이", dongName:"여의도동", owner:"102동주민", emoji:"💧", temp:36.5,
+      slots:2, acceptedCount:1, proposalCount:1, memo:"한 박스 사면 남아서요. 102동 로비에서 바로 드려요." },
+    { id:"k1", cat:"bb", title:"이마트 1+1 즉석밥 반반", method:"both", price:2000, want:"계란 한 판",
+      meetDate:"오늘", meetTime:"오후 6:00", meetPlace:"이마트 입구 카트 앞", placeKind:"mart",
+      scope:"mart", martName:"이마트 여의도점", dongName:"여의도동", owner:"장보는토끼", emoji:"🍚", temp:37.1,
+      slots:2, acceptedCount:1, proposalCount:1, memo:"1+1로 사면 12개라 절반만 가져가실 분." },
+    { id:"k2", cat:"veg", title:"대용량 감자 5kg 셋이 소분", method:"cash", price:5000, want:"",
+      meetDate:"내일", meetTime:"오전 10:00", meetPlace:"이마트 주차장 1번 기둥", placeKind:"mart",
+      scope:"mart", martName:"이마트 여의도점", dongName:"여의도동", owner:"감자러버", emoji:"🥔", temp:36.9,
+      slots:3, acceptedCount:1, proposalCount:1, memo:"5kg 한 봉지를 셋이 나눠요. 1.6kg씩 담아 드립니다." },
+    { id:"k3", cat:"bb", title:"롯데마트 1+1 우유 반반", method:"swap", price:0, want:"1+1 두부",
+      meetDate:"오늘", meetTime:"저녁 8:00", meetPlace:"롯데마트 입구", placeKind:"mart",
+      scope:"mart", martName:"롯데마트 제타플러스", dongName:"여의도동", owner:"밤장보기", emoji:"🥛", temp:38.4,
+      slots:1, acceptedCount:0, proposalCount:0, memo:"우유 1+1을 샀는데 한 팩만 필요해요." }
+  ];
+
+  function demoLoad(){
+    try{
+      var raw = localStorage.getItem(DEMO_KEY);
+      return raw ? JSON.parse(raw) : null;
+    }catch(e){ return null; }
+  }
+  function demoSave(d){
+    try{ localStorage.setItem(DEMO_KEY, JSON.stringify(d)); }catch(e){}
+  }
+  function demoState(){
+    var d = demoLoad();
+    if(!d || !d.posts) d = { posts:[], proposals:[], seq:1 };
+    return d;
+  }
+
+  /* ---------------- 6. 데이터 계층 (live / demo 공통 인터페이스) ---------------- */
+  var Store = {
+
+    /* --- 피드 --- */
+    feed: async function(){
+      if(dbMode === "live"){
+        var q = sb.from("hanjum_posts").select("*")
+          .eq("scope", state.scope)
+          .order("created_at", { ascending:false })
+          .limit(60);
+        if(state.scope === "apt")     q = q.eq("apt_name", state.apt);
+        if(state.scope === "station") q = q.eq("station_name", state.station);
+        if(state.scope === "mart")    q = q.eq("mart_name", state.mart);
+        var res = await q;
+        if(res.error) throw res.error;
+        var rows = res.data || [];
+        var profs = await Store.profiles(rows.map(function(r){ return r.user_id; }));
+        return rows.map(function(r){ return rowToItem(r, profs[r.user_id]); });
+      }
+      /* demo */
+      var d = demoState();
+      var demoItems = SAMPLE.concat(d.posts).filter(function(it){ return scopeMatch(it); });
+      return demoItems.sort(function(a, b){ return (b.createdAt || 0) > (a.createdAt || 0) ? 1 : -1; });
+    },
+
+    profiles: async function(ids){
+      ids = uniq(ids);
+      if(!ids.length) return {};
+      var res = await sb.from("hanjum_profiles").select("user_id,nickname,temp,apt_name,dong_name").in("user_id", ids);
+      var out = {};
+      if(!res.error){
+        (res.data || []).forEach(function(p){ out[p.user_id] = p; });
+      }
+      return out;
+    },
+
+    /* --- 내 글 / 보낸 제안 / 약속 --- */
+    myPosts: async function(){
+      if(!me) return [];
+      if(dbMode === "live"){
+        var res = await sb.from("hanjum_posts").select("*").eq("user_id", me.id).order("created_at", { ascending:false });
+        if(res.error) throw res.error;
+        return (res.data || []).map(function(r){ return rowToItem(r, me); });
+      }
+      var d = demoState();
+      return d.posts.filter(function(it){ return it.mine; });
+    },
+
+    myProposals: async function(){
+      if(!me) return [];
+      if(dbMode === "live"){
+        var res = await sb.from("hanjum_proposals").select("*, hanjum_posts(*)").order("created_at", { ascending:false });
+        if(res.error) throw res.error;
+        var rows = res.data || [];
+        var ids = rows.map(function(r){ return r.user_id; })
+                      .concat(rows.map(function(r){ return r.hanjum_posts && r.hanjum_posts.user_id; }));
+        var profs = await Store.profiles(ids);
+        return rows.map(function(r){
+          return rowToProposal(r, profs[r.user_id], profs[r.hanjum_posts && r.hanjum_posts.user_id]);
+        });
+      }
+      var d = demoState();
+      return (d.proposals || []).map(function(p){ return p; });
+    },
+
+    proposalsOf: async function(postId){
+      if(dbMode === "live"){
+        var res = await sb.from("hanjum_proposals").select("*").eq("post_id", Number(postId)).order("created_at", { ascending:true });
+        if(res.error) throw res.error;
+        var rows = res.data || [];
+        var profs = await Store.profiles(rows.map(function(r){ return r.user_id; }));
+        return rows.map(function(r){ return rowToProposal(r, profs[r.user_id]); });
+      }
+      var d = demoState();
+      return (d.proposals || []).filter(function(p){ return String(p.postId) === String(postId); });
+    },
+
+    /* --- 쓰기 --- */
+    createPost: async function(p){
+      if(dbMode === "live"){
+        var row = {
+          user_id: me.id,
+          scope: state.scope,
+          dong_name: state.dong,
+          apt_name: state.scope === "apt" ? state.apt : null,
+          station_name: state.scope === "station" ? state.station : null,
+          mart_name: state.scope === "mart" ? state.mart : null,
+          cat: p.cat, title: p.title, memo: p.memo || null,
+          method: p.method, price: p.price || 0, want: p.want || null,
+          slots: p.slots || 1,
+          meet_date: p.date, meet_time: p.time, meet_place: p.place,
+          place_kind: p.placeKind
+        };
+        var res = await sb.from("hanjum_posts").insert(row).select().single();
+        if(res.error) throw res.error;
+        return rowToItem(res.data, me);
+      }
+      var d = demoState();
+      var item = {
+        id:"l" + (d.seq++), mine:true, owner: (me && me.nickname) || "나", ownerId: (me && me.id) || "me",
+        temp: (me && me.temp) || 36.5, cat:p.cat, title:p.title, memo:p.memo || "",
+        method:p.method, price:p.price || 0, want:p.want || "",
+        meetDate:p.date, meetTime:p.time, meetPlace:p.place, placeKind:p.placeKind,
+        scope:state.scope,
+        aptName: state.scope === "apt" ? state.apt : null,
+        stationName: state.scope === "station" ? state.station : null,
+        martName: state.scope === "mart" ? state.mart : null,
+        dongName: state.dong,
+        emoji:(CATS[p.cat] || {}).def, slots:p.slots || 1, acceptedCount:0, proposalCount:0,
+        createdAt: Date.now()
+      };
+      d.posts.unshift(item);
+      demoSave(d);
+      return item;
+    },
+
+    propose: async function(post, p){
+      if(dbMode === "live"){
+        var res = await sb.from("hanjum_proposals").insert({
+          post_id: Number(post.id),
+          user_id: me.id,
+          method: p.method,
+          amount: p.method === "cash" ? (p.amount || 0) : 0,
+          want: p.method === "swap" ? p.content : null,
+          content: p.content,
+          note: p.note || null,
+          available_time: p.time
+        }).select().single();
+        if(res.error) throw res.error;
+        return rowToProposal(res.data, me);
+      }
+      var d = demoState();
+      var pr = {
+        id:"dp" + (d.seq++), postId: post.id, mine:true,
+        by:(me && me.nickname) || "나", av:"🌿", temp:(me && me.temp) || 36.5,
+        method:p.method, amount:p.amount || 0, want:p.method === "swap" ? p.content : "",
+        content:p.content, note:p.note || "", time:p.time,
+        status:"pending", createdAt: Date.now()
+      };
+      d.proposals.unshift(pr);
+      var target = d.posts.filter(function(x){ return x.id === post.id; })[0];
+      if(target) target.proposalCount = (target.proposalCount || 0) + 1;
+      demoSave(d);
+      return pr;
+    },
+
+    accept: async function(postId, proposal, time, place, date){
+      if(dbMode === "live"){
+        var res = await sb.rpc("hanjum_accept_proposal", {
+          p_id: Number(proposal.id || proposal.pid),
+          p_date: date,
+          p_time: time,
+          p_place: place
+        });
+        if(res.error) throw res.error;
+        return res.data;
+      }
+      var d = demoState();
+      var pr = (d.proposals || []).filter(function(x){ return String(x.id) === String(proposal.id || proposal.pid); })[0];
+      if(pr){
+        pr.status = "accepted";
+        pr.meetDate = date; pr.meetTime = time; pr.meetPlace = place;
+      }
+      var post = d.posts.filter(function(x){ return String(x.id) === String(postId); })[0];
+      if(!post) post = SAMPLE.filter(function(x){ return String(x.id) === String(postId); })[0];
+      if(post) post.acceptedCount = (post.acceptedCount || 0) + 1;
+      demoSave(d);
+      return pr;
+    },
+
+    reschedule: async function(appt, date, time, place){
+      if(dbMode === "live"){
+        var res = await sb.rpc("hanjum_reschedule", {
+          p_id: Number(appt.pid), p_date: date, p_time: time, p_place: place
+        });
+        if(res.error) throw res.error;
+        return res.data;
+      }
+      appt.prevWhen = appt.when;
+      appt.when = whenText(date, time);
+      appt.meetDate = date; appt.meetTime = time;
+      appt.place = place;
+      appt.moved = true;
+      appt.status = "changed";
+      return appt;
+    },
+
+    complete: async function(appt){
+      if(dbMode === "live"){
+        var res = await sb.rpc("hanjum_complete_meet", { p_id: Number(appt.pid) });
+        if(res.error) throw res.error;
+      }
+      appt.check = "done";
+      appt.status = "completed";
+      appt.temp = Math.round((appt.temp + DONE_TEMP) * 10) / 10;
+      return appt;
+    },
+
+    noshow: async function(appt){
+      if(dbMode === "live"){
+        var res = await sb.rpc("hanjum_report_noshow", { p_id: Number(appt.pid) });
+        if(res.error) throw res.error;
+      }
+      appt.check = "noshow";
+      appt.status = "noshow";
+      return appt;
+    },
+
+    review: async function(appt, tags){
+      if(dbMode === "live"){
+        var res = await sb.rpc("hanjum_leave_review", { p_id: Number(appt.pid), p_tags: tags });
+        if(res.error) throw res.error;
+      }
+      appt.temp = Math.round((appt.temp + REVIEW_TEMP) * 10) / 10;
+      appt.reviewed = true;
+      appt.status = "reviewed";
+      return appt;
+    },
+
+    /* --- 프로필 --- */
+    loadProfile: async function(){
+      if(!me) return null;
+      if(dbMode === "live"){
+        var res = await sb.from("hanjum_profiles").select("*").eq("user_id", me.id).maybeSingle();
+        if(res.error && !tableMissing(res.error)) throw res.error;
+        if(res.error) return localProfile();
+        if(!res.data) return null;
+        return {
+          id: me.id, email: me.email,
+          nickname: res.data.nickname,
+          temp: Number(res.data.temp),
+          apt_name: res.data.apt_name, dong_name: res.data.dong_name,
+          station_name: res.data.station_name, mart_name: res.data.mart_name
+        };
+      }
+      return localProfile();
+    },
+
+    saveProfile: async function(p){
+      var local = { id: me.id, email: me.email, nickname:p.nickname, temp: p.temp || 36.5,
+        apt_name:p.apt_name, dong_name:p.dong_name || "여의도동", station_name:p.station_name || "여의도역",
+        mart_name:p.mart_name || "이마트 여의도점" };
+      try{ localStorage.setItem(PROFILE_KEY, JSON.stringify(local)); }catch(e){}
+      if(dbMode === "live"){
+        var row = {
+          user_id: me.id, nickname:p.nickname,
+          apt_name: p.apt_name, dong_name: local.dong_name,
+          station_name: local.station_name, mart_name: local.mart_name
+        };
+        var res = await sb.from("hanjum_profiles").upsert(row, { onConflict:"user_id" }).select().single();
+        if(res.error) throw res.error;
+        return {
+          id: me.id, email: me.email, nickname: res.data.nickname, temp: Number(res.data.temp),
+          apt_name: res.data.apt_name, dong_name: res.data.dong_name,
+          station_name: res.data.station_name, mart_name: res.data.mart_name
+        };
+      }
+      return local;
+    }
+  };
+
+  function localProfile(){
+    try{
+      var raw = localStorage.getItem(PROFILE_KEY);
+      if(!raw) return null;
+      var p = JSON.parse(raw);
+      if(!p || !me || p.id !== me.id) return null;
+      return p;
+    }catch(e){ return null; }
+  }
+
+  function scopeMatch(it){
+    if(it.scope !== state.scope) return false;
+    if(state.scope === "apt") return (it.aptName || state.apt) === state.apt;
+    if(state.scope === "station") return (it.stationName || state.station) === state.station;
+    if(state.scope === "mart") return (it.martName || state.mart) === state.mart;
+    return (it.dongName || state.dong) === state.dong;
+  }
+
+  function rowToItem(r, prof){
+    return {
+      id: String(r.id),
+      mine: !!(me && r.user_id === me.id),
+      ownerId: r.user_id,
+      owner: prof ? prof.nickname : "이웃",
+      temp: prof ? Number(prof.temp) : 36.5,
+      cat: r.cat, title: r.title, memo: r.memo || "",
+      method: r.method, price: r.price || 0, want: r.want || "",
+      slots: r.slots || 1,
+      meetDate: r.meet_date || "", meetTime: r.meet_time || "", meetPlace: r.meet_place || "",
+      placeKind: r.place_kind || "etc",
+      scope: r.scope,
+      aptName: r.apt_name, stationName: r.station_name, martName: r.mart_name, dongName: r.dong_name,
+      proposalCount: r.proposal_count || 0,
+      acceptedCount: r.accepted_count || 0,
+      emoji: (CATS[r.cat] || {}).def, tint: (CATS[r.cat] || {}).tint,
+      createdAt: r.created_at
+    };
+  }
+
+  function rowToProposal(p, prof, ownerProf){
+    return {
+      id: String(p.id),
+      postId: String(p.post_id),
+      mine: !!(me && p.user_id === me.id),
+      userId: p.user_id,
+      by: prof ? prof.nickname : "이웃",
+      av: "🌿",
+      temp: prof ? Number(prof.temp) : 36.5,
+      method: p.method, amount: p.amount || 0, want: p.want || "",
+      content: p.content, note: p.note || "",
+      time: p.available_time || "",
+      meetDate: p.meet_date || "", meetTime: p.meet_time || "", meetPlace: p.meet_place || "",
+      prevMeetTime: p.prev_meet_time || "", prevMeetPlace: p.prev_meet_place || "",
+      status: p.status, reviewed: !!p.reviewed,
+      ago: agoText(p.created_at),
+      createdAt: p.created_at,
+      post: p.hanjum_posts || null,
+      ownerName: ownerProf ? ownerProf.nickname : (me && me.nickname) || "나",
+      ownerTemp: ownerProf ? Number(ownerProf.temp) : 36.5
+    };
+  }
+
+  /* ---------------- 7. 화면 ---------------- */
+  var feedEl = $("feed");
+  var chips = $("chips");
+
+  function findPost(id){
     return items.filter(function(x){ return x.id === id; })[0] || null;
   }
-  function findAppt(id){
-    return appts.filter(function(a){ return a.itemId === id; })[0] || null;
+
+  function scopeLabel(it){
+    if(it.scope === "apt") return it.aptName || "우리 아파트";
+    if(it.scope === "station") return it.stationName || "같은 역";
+    if(it.scope === "mart") return it.martName || "마트";
+    return it.dongName || "내 동네";
   }
-  function propCount(id){ return (proposals[id] || []).length; }
 
   function statusOf(it){
-    var total = it.seats || 1;
-    var done = findAppts(it.id).length;
-    if(it.owner === "나"){
+    var total = it.slots || 1;
+    var done = it.acceptedCount || 0;
+    if(it.mine){
       if(done > 0) return { text: total > 1 ? done + "/" + total + "명 확정" : "약속 확정", type:"neutral" };
-      if(propCount(it.id)) return { text:"제안 " + propCount(it.id) + "건", type:"open" };
+      if(it.proposalCount) return { text: "제안 " + it.proposalCount + "건", type:"open" };
       if(total > 1) return { text: total + "명 모집", type:"open" };
+      return { text:"모집 중", type:"open" };
     }
-    return it.status || { text:"모집 중", type:"open" };
+    if(done >= total) return { text:"마감", type:"hot" };
+    if(total > 1) return { text:(total - done) + "자리 남음", type:"open" };
+    return { text:"모집 중", type:"open" };
   }
 
   function catPill(cat){
     return '<span class="pill cat" style="--cat-bg:' + cat.bg + ';--cat-fg:' + cat.fg + '"><span class="em">' + cat.em + '</span>' + cat.label + '</span>';
   }
 
-  /* 카드용: 🥬 야채 소분 + 💵 1,500원 / 🔄 물물교환 */
   function methodPill(it){
-    if(it.method === "swap"){
-      return '<span class="pill m-swap"><span class="em">🔄</span>물물교환</span>';
-    }
-    if(it.method === "both"){
-      return '<span class="pill m-both"><span class="em">💵</span>' + (it.price ? won(it.price) : "협의") + '<span class="or">·</span>교환</span>';
-    }
+    if(it.method === "swap") return '<span class="pill m-swap"><span class="em">🔄</span>물물교환</span>';
+    if(it.method === "both") return '<span class="pill m-both"><span class="em">💵</span>' + (it.price ? won(it.price) : "협의") + '<span class="or">·</span>교환</span>';
     return '<span class="pill m-cash"><span class="em">💵</span>' + (it.price ? won(it.price) : "가격 협의") + '</span>';
   }
 
   function methodRow(it){
-    if(it.method === "swap"){
-      return '<p class="v">🔄 물물교환</p><span class="sub">' + esc(it.want || "서로 맞춰요") + ' 원해요</span>';
-    }
-    if(it.method === "both"){
-      return '<p class="v green">💵 ' + (it.price ? won(it.price) : "가격 협의") + '</p>' +
-             '<span class="sub">또는 🔄 ' + esc(it.want || "물물교환") + '</span>';
-    }
+    if(it.method === "swap") return '<p class="v">🔄 물물교환</p><span class="sub">' + esc(it.want || "서로 맞춰요") + ' 원해요</span>';
+    if(it.method === "both") return '<p class="v green">💵 ' + (it.price ? won(it.price) : "가격 협의") + '</p><span class="sub">또는 🔄 ' + esc(it.want || "물물교환") + '</span>';
     return '<p class="v green">💵 ' + (it.price ? won(it.price) : "가격 협의") + '</p>';
   }
 
   function proposalTerms(p){
     var t = p.method === "swap"
-      ? '🔄 ' + esc(p.want || "물물교환")
-      : '💵 ' + (p.amount ? won(p.amount) : "가격 협의");
-    return t + (p.time ? ' · ⏰ ' + esc(p.time) : '');
+      ? "🔄 " + (p.want || "물물교환")
+      : "💵 " + (p.amount ? won(p.amount) : "가격 협의");
+    return t + (p.time ? " · ⏰ " + p.time : "");
   }
 
-  /* ---------------- scope ---------------- */
+  function cardHTML(it){
+    var cat = CATS[it.cat] || CATS.veg;
+    var st = statusOf(it);
+    return '' +
+      '<article class="card" role="button" tabindex="0" data-id="' + esc(it.id) + '" aria-label="' + esc(it.title) + ' 상세 보기">' +
+        '<div class="thumb" style="--tint:' + (it.tint || cat.tint) + '">' + esc(it.emoji || cat.def) + '</div>' +
+        '<div class="card-body">' +
+          '<div class="badges">' +
+            catPill(cat) + methodPill(it) +
+            '<span class="dist">' + esc(it.mine ? "내 글" : scopeLabel(it)) + '</span>' +
+          '</div>' +
+          '<h2 class="card-title">' + esc(it.title) + '</h2>' +
+          '<p class="meta">' + icon("clock") + esc(whenText(it.meetDate, it.meetTime)) + ' · ' + esc(it.meetPlace || "장소 협의") + '</p>' +
+          '<div class="card-foot">' +
+            '<span class="pill ' + st.type + '">' + esc(st.text) + '</span>' +
+            tempHTML(it.temp) +
+          '</div>' +
+        '</div>' +
+      '</article>';
+  }
+
+  function renderFeed(){
+    var list = items.filter(function(it){
+      if(state.filter === "all") return true;
+      if(state.filter === "swaponly") return it.method === "swap" || it.method === "both";
+      return it.cat === state.filter;
+    });
+    if(!list.length){
+      var where = state.scope === "apt" ? "우리 아파트엔"
+                : state.scope === "station" ? "같은 역엔"
+                : state.scope === "mart" ? "이 마트 앞엔" : "이 동네엔";
+      var tip = state.scope === "mart" ? "마트에서 1+1이나 대용량을 사면 마트 앞에서 바로 나눠요."
+              : state.filter !== "all" ? "다른 카테고리도 둘러보세요."
+              : "첫 나눔을 올리면 이웃에게 바로 보여요.";
+      feedEl.innerHTML = '<div class="empty"><span class="mascot-lg"></span><strong>' + where + ' 아직 이 나눔이 없어요</strong>' + tip + '</div>';
+      return;
+    }
+    feedEl.innerHTML = list.map(cardHTML).join("");
+  }
+
+  async function refreshFeed(){
+    try{
+      items = await Store.feed();
+    }catch(e){
+      items = [];
+      toast(errText(e));
+    }
+    renderFeed();
+  }
+
+  function scrollTopSmooth(){
+    window.scrollTo({ top:0, behavior:"smooth" });
+  }
+
+  /* ---------------- 8. 범위 · 카테고리 ---------------- */
   function scopeBadge(){
-    if(state.scope === "apt")     return { emoji:"🏢", name:state.apt,     meta:"주민 인증" };
+    if(state.scope === "apt")     return { emoji:"🏢", name:state.apt, meta:"주민 인증" };
     if(state.scope === "station") return { emoji:"🚇", name:state.station, meta:"역 300m" };
-    if(state.scope === "mart")    return { emoji:"🛒", name:state.mart,    meta:"마트 앞" };
-    return { emoji:"📍", name:state.dong, meta:"500m" };
+    return { emoji:"🛒", name:state.mart, meta:"마트 앞" };
   }
 
   function syncScopeUI(){
@@ -2406,29 +2986,38 @@
     $("aptStatusName").textContent = state.apt;
     $("stationStatusName").textContent = state.station;
     $("martStatusName").textContent = state.mart;
-    $("dongStatusName").textContent = state.dong;
 
     $("writeSub").textContent =
       state.scope === "apt"     ? "우리 아파트 주민에게만 보여요." :
       state.scope === "station" ? "같은 역 이웃에게 보여요." :
-      state.scope === "mart"    ? "마트 앞 이웃에게 보여요." :
-                                  "동네 500m 이웃에게 보여요.";
+      "마트 앞 이웃에게 보여요.";
+    updatePlaceHint();
     $("submitBtn").textContent =
       state.scope === "apt"     ? "우리 단지에 올리기" :
       state.scope === "station" ? "같은 역에 올리기" :
-      state.scope === "mart"    ? "마트 앞에 올리기" : "동네에 올리기";
+      state.scope === "mart"    ? "마트 앞에 올리기" : "나눔 올리기";
   }
 
-  function setScope(scope, announce){
+  function syncChips(){
+    Array.prototype.forEach.call(chips.querySelectorAll(".chip"), function(c){
+      c.setAttribute("aria-pressed", String(c.getAttribute("data-cat") === state.filter));
+    });
+  }
+
+  async function setScope(scope, announce){
     state.scope = scope;
+    /* 범위가 바뀌면 카테고리는 항상 '전체'로 초기화 */
+    state.filter = "all";
+    syncChips();
     syncScopeUI();
+    items = [];
     renderFeed();
-    feed.scrollTop = 0;
+    window.scrollTo(0, 0);
+    await refreshFeed();
     if(announce && !openLayer){
       toast(scope === "apt" ? "우리 아파트 주민 글만 보여요"
           : scope === "station" ? state.station + " 기준으로 보여요"
-          : scope === "mart" ? state.mart + " 앞 글만 모아 볼게요"
-          : state.dong + " 반경 500m로 보여요");
+          : state.mart + " 앞 글만 모아 볼게요");
     }
   }
 
@@ -2440,60 +3029,20 @@
     });
   });
 
-  /* ---------------- feed ---------------- */
-  var feed = $("feed");
+  chips.addEventListener("click", function(e){
+    var btn = e.target.closest(".chip");
+    if(!btn) return;
+    state.filter = btn.getAttribute("data-cat");
+    syncChips();
+    renderFeed();
+    scrollTopSmooth();
+  });
 
-  function visibleItems(){
-    return items.filter(function(it){
-      if(it.scopes.indexOf(state.scope) < 0) return false;
-      if(state.scope === "mart" && it.martName && it.martName !== state.mart) return false;
-      if(state.filter === "all") return true;
-      if(state.filter === "swaponly") return it.method === "swap" || it.method === "both";
-      return it.cat === state.filter;
-    });
-  }
-
-  function cardHTML(it){
-    var cat = CATS[it.cat];
-    var st  = statusOf(it);
-    return '' +
-      '<article class="card" role="button" tabindex="0" data-id="' + esc(it.id) + '" aria-label="' + esc(it.title) + ' 상세 보기">' +
-        '<div class="thumb" style="--tint:' + (it.tint || cat.tint) + '">' + esc(it.emoji || cat.def) + '</div>' +
-        '<div class="card-body">' +
-          '<div class="badges">' +
-            catPill(cat) +
-            methodPill(it) +
-            '<span class="dist">' + esc(it.dist) + '</span>' +
-          '</div>' +
-          '<h2 class="card-title">' + esc(it.title) + '</h2>' +
-          '<p class="meta">' + metaIcon() + esc(it.when) + ' · ' + esc(it.place) + '</p>' +
-          '<div class="card-foot">' +
-            '<span class="pill ' + st.type + '">' + esc(st.text) + '</span>' +
-            tempHTML(it.temp) +
-          '</div>' +
-        '</div>' +
-      '</article>';
-  }
-
-  function renderFeed(){
-    var list = visibleItems();
-    if(!list.length){
-      var where = state.scope === "apt" ? "우리 아파트엔"
-                : state.scope === "station" ? "같은 역엔"
-                : state.scope === "mart" ? "이 마트 앞엔"
-                : "이 동네엔";
-      var tip = state.scope === "mart" ? "마트에서 1+1이나 대용량을 사면 마트 앞에서 바로 나눠요." : "첫 나눔을 올리면 이웃에게 바로 보여요.";
-      feed.innerHTML = '<div class="empty"><span class="mascot-lg"></span><strong>' + where + ' 아직 이 나눔이 없어요</strong>' + tip + '</div>';
-      return;
-    }
-    feed.innerHTML = list.map(cardHTML).join("");
-  }
-
-  feed.addEventListener("click", function(e){
+  feedEl.addEventListener("click", function(e){
     var card = e.target.closest(".card");
     if(card) openDetail(card.getAttribute("data-id"));
   });
-  feed.addEventListener("keydown", function(e){
+  feedEl.addEventListener("keydown", function(e){
     var card = e.target.closest(".card");
     if(card && (e.key === "Enter" || e.key === " ")){
       e.preventDefault();
@@ -2501,21 +3050,12 @@
     }
   });
 
-  /* ---------------- category chips ---------------- */
-  var chips = $("chips");
-  chips.addEventListener("click", function(e){
-    var btn = e.target.closest(".chip");
-    if(!btn) return;
-    state.filter = btn.getAttribute("data-cat");
-    Array.prototype.forEach.call(chips.querySelectorAll(".chip"), function(c){
-      c.setAttribute("aria-pressed", String(c === btn));
-    });
-    renderFeed();
-    feed.scrollTop = 0;
-  });
-
-  /* ---------------- sheets ---------------- */
+  /* ---------------- 9. 시트 열기/닫기 (배경 잠금) ---------------- */
   var openLayer = null;
+
+  function lockBody(on){
+    document.body.classList.toggle("is-locked", !!on);
+  }
 
   function openSheet(id){
     if(openLayer && openLayer.id !== id) closeSheet(openLayer, true);
@@ -2524,6 +3064,7 @@
     if(toastEl.classList.contains("show")) toastEl.classList.remove("show");
     layer.classList.add("open");
     openLayer = layer;
+    lockBody(true);
     var sheet = layer.querySelector(".sheet");
     if(sheet) sheet.scrollTop = 0;
   }
@@ -2533,6 +3074,7 @@
     if(!layer) return;
     layer.classList.remove("open");
     if(openLayer === layer) openLayer = null;
+    if(!openLayer) lockBody(false);
     if(!silent){
       var active = document.activeElement;
       if(active && layer.contains(active) && active.blur) active.blur();
@@ -2549,137 +3091,360 @@
     if(e.key === "Escape" && openLayer) closeSheet(openLayer);
   });
 
-  /* ---------------- location / scope sheet ---------------- */
-  $("locBtn").addEventListener("click", function(){ openSheet("scopeSheet"); });
-  document.querySelector('[data-nav="scope"]').addEventListener("click", function(){ openSheet("scopeSheet"); });
+  /* ---------------- 10. 로그인 / 회원가입 ---------------- */
+  var authMode = "signin";
 
-  $("aptList").addEventListener("click", function(e){
-    var btn = e.target.closest(".pick");
-    if(!btn) return;
-    state.apt = btn.getAttribute("data-apt");
-    Array.prototype.forEach.call(this.querySelectorAll(".pick"), function(b){
-      b.setAttribute("aria-pressed", String(b === btn));
-      b.querySelector(".ok").textContent = b === btn ? "인증" : "선택";
+  function renderAuth(){
+    var signup = authMode === "signup";
+    $("authTabs").style.display = "";
+    Array.prototype.forEach.call($("authTabs").querySelectorAll("button"), function(b){
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-auth") === authMode));
     });
-    setScope("apt", false);
-    closeSheet($("scopeSheet"), true);
-    toast(state.apt + " 주민으로 인증했어요");
+    $("authTitle").textContent = signup ? "동네한줌 시작하기" : "다시 오셨네요";
+    $("authSub").textContent = signup
+      ? "이메일과 닉네임만 있으면 30초면 끝나요."
+      : "로그인하면 글을 올리고 제안을 주고받을 수 있어요.";
+
+    var html = '';
+    if(signup){
+      html +=
+        '<div class="write-field"><label class="field-label" for="auNick">닉네임</label>' +
+        '<input class="input" id="auNick" type="text" maxlength="12" autocomplete="nickname" placeholder="예: 예디 · 쪽파러버"></div>' +
+        '<span class="field-label">우리 동네 / 아파트</span>' +
+        '<div class="date-direct" style="margin-bottom:6px">' +
+          '<input class="input" id="auApt" type="text" maxlength="24" autocomplete="off" placeholder="예: 여의도 브라이튼" value="' + esc(state.apt) + '">' +
+        '</div>' +
+        '<div class="apt-suggest" id="auAptSuggest">' +
+          APT_SUGGEST.map(function(a){
+            return '<button type="button" data-apt="' + esc(a) + '">' + esc(a) + '</button>';
+          }).join("") +
+        '</div>';
+    }
+    html +=
+      '<div class="write-field"><label class="field-label" for="auEmail">이메일</label>' +
+      '<input class="input" id="auEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com"></div>' +
+      '<div class="write-field"><label class="field-label" for="auPass">비밀번호' + (signup ? ' <span class="soft">· 6자 이상</span>' : '') + '</label>' +
+      '<input class="input" id="auPass" type="password" autocomplete="' + (signup ? "new-password" : "current-password") + '" placeholder="••••••"></div>' +
+      '<p class="auth-err" id="authErr"></p>' +
+      '<button class="btn primary" id="authGo" type="button">' + (signup ? "가입하고 시작하기" : "로그인") + '</button>' +
+      '<p class="note" style="text-align:center;margin-top:9px">' +
+        (signup ? "가입하면 한줌 온도 36.5°C로 시작해요." : "비밀번호를 잊었다면 새 이메일로 다시 가입해 주세요.") +
+      '</p>';
+
+    $("authBody").innerHTML = html;
+    var err = $("authErr");
+    if(err) err.textContent = "";
+
+    var sug = $("auAptSuggest");
+    if(sug){
+      sug.addEventListener("click", function(e){
+        var b = e.target.closest("button[data-apt]");
+        if(!b) return;
+        $("auApt").value = b.getAttribute("data-apt");
+      });
+    }
+  }
+
+  function openAuth(mode, then){
+    authMode = mode || "signin";
+    pendingAction = then || null;
+    renderAuth();
+    openSheet("authSheet");
+  }
+
+  $("authTabs").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-auth]");
+    if(!b) return;
+    authMode = b.getAttribute("data-auth");
+    renderAuth();
   });
 
-  $("stationList").addEventListener("click", function(e){
-    var btn = e.target.closest(".pick");
-    if(!btn) return;
-    state.station = btn.getAttribute("data-station");
-    Array.prototype.forEach.call(this.querySelectorAll(".pick"), function(b){
-      b.setAttribute("aria-pressed", String(b === btn));
-      b.querySelector(".ok").textContent = b === btn ? "인증" : "선택";
-    });
-    setScope("station", false);
-    closeSheet($("scopeSheet"), true);
-    toast(state.station + " 기준으로 모아 볼게요");
+  $("authBody").addEventListener("click", function(e){
+    if(e.target.closest("#authGo")) submitAuth();
   });
 
-  $("martList").addEventListener("click", function(e){
-    var btn = e.target.closest(".pick");
-    if(!btn) return;
-    state.mart = btn.getAttribute("data-mart");
-    Array.prototype.forEach.call(this.querySelectorAll(".pick"), function(b){
-      b.setAttribute("aria-pressed", String(b === btn));
-      b.querySelector(".ok").textContent = b === btn ? "인증" : "선택";
-    });
-    setScope("mart", false);
-    closeSheet($("scopeSheet"), true);
-    toast(state.mart + " 앞 글만 모아 볼게요");
+  $("authBody").addEventListener("keydown", function(e){
+    if(e.key === "Enter" && e.target.id !== "auApt"){
+      e.preventDefault();
+      submitAuth();
+    }
   });
 
-  $("dongGrid").addEventListener("click", function(e){
-    var btn = e.target.closest(".dong");
-    if(!btn) return;
-    state.dong = btn.getAttribute("data-dong");
-    Array.prototype.forEach.call(this.querySelectorAll(".dong"), function(b){
-      b.setAttribute("aria-pressed", String(b === btn));
-    });
-    setScope("dong", false);
-    closeSheet($("scopeSheet"), true);
-    toast(state.dong + " 반경 500m로 인증했어요");
-  });
+  async function submitAuth(){
+    var err = $("authErr");
+    var email = ($("auEmail") && $("auEmail").value || "").trim();
+    var pass  = ($("auPass") && $("auPass").value) || "";
+    var nick  = ($("auNick") && $("auNick").value || "").trim();
+    var apt   = ($("auApt") && $("auApt").value || "").trim();
 
-  Array.prototype.forEach.call(document.querySelectorAll("[data-gps]"), function(btn){
-    btn.addEventListener("click", function(){
-      var mode = btn.getAttribute("data-gps");
-      var label = btn.textContent;
-      if(!navigator.geolocation){
-        toast("이 브라우저에선 위치를 쓸 수 없어요");
+    function fail(msg){ if(err) err.textContent = msg; toast(msg); }
+
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("이메일 형식을 확인해 주세요");
+    if(pass.length < 6) return fail("비밀번호는 6자 이상으로 정해 주세요");
+    if(authMode === "signup" && !nick) return fail("닉네임을 적어 주세요");
+
+    if(!sb) return fail("연결을 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요");
+
+    var btn = $("authGo");
+    btn.disabled = true;
+    btn.textContent = authMode === "signup" ? "가입 중…" : "로그인 중…";
+
+    try{
+      if(authMode === "signup"){
+        var su = await sb.auth.signUp({ email: email, password: pass });
+        if(su.error) throw su.error;
+        if(!su.data || !su.data.session){
+          fail("가입 확인 메일을 보냈어요. 메일함에서 링크를 눌러 주세요");
+          btn.disabled = false;
+          btn.textContent = "가입하고 시작하기";
+          return;
+        }
+        await afterAuth(su.data.user, { nickname:nick, apt_name:apt || "여의도동" });
+      }else{
+        var si = await sb.auth.signInWithPassword({ email: email, password: pass });
+        if(si.error) throw si.error;
+        var res = await afterAuth(si.data.user, null);
+        closeSheet($("authSheet"));
+        toast(me.nickname + "님, 반가워요 · " + Number(me.temp).toFixed(1) + "°C");
+        var act2 = pendingAction;
+        pendingAction = null;
+        if(res && res.needsProfile){
+          setTimeout(function(){ openProfileEdit(true); }, 240);
+        }else if(act2) setTimeout(act2, 120);
         return;
       }
-      btn.disabled = true;
-      btn.textContent = "위치 확인 중…";
-      navigator.geolocation.getCurrentPosition(
-        function(){
-          btn.disabled = false;
-          btn.textContent = label;
-          if(mode === "apt"){
-            setScope("apt", false);
-            closeSheet($("scopeSheet"), true);
-            toast("우리 단지 위치 확인 · " + state.apt + " 주민 인증");
-          }else if(mode === "station"){
-            setScope("station", false);
-            closeSheet($("scopeSheet"), true);
-            toast("가까운 역 확인 · " + state.station);
-          }else if(mode === "mart"){
-            setScope("mart", false);
-            closeSheet($("scopeSheet"), true);
-            toast("가까운 마트 확인 · " + state.mart + " 앞");
-          }else{
-            setScope("dong", false);
-            closeSheet($("scopeSheet"), true);
-            toast("현재 위치로 인증됐어요 · 반경 500m");
-          }
-        },
-        function(){
-          btn.disabled = false;
-          btn.textContent = label;
-          toast("위치를 가져오지 못했어요. 아래에서 직접 골라 주세요");
-        },
-        { enableHighAccuracy:true, timeout:8000, maximumAge:60000 }
-      );
-    });
+      closeSheet($("authSheet"));
+      toast(me.nickname + "님, 반가워요 · " + Number(me.temp).toFixed(1) + "°C");
+      var act = pendingAction;
+      pendingAction = null;
+      if(act) setTimeout(act, 120);
+    }catch(e){
+      fail(errText(e));
+      btn.disabled = false;
+      btn.textContent = authMode === "signup" ? "가입하고 시작하기" : "로그인";
+    }
+  }
+
+  async function afterAuth(user, profileSeed){
+    me = { id: user.id, email: user.email, nickname: "이웃", temp: 36.5 };
+    var needsProfile = false;
+    var prof = null;
+    try{
+      prof = await Store.loadProfile();
+    }catch(e){ prof = null; }
+    if(prof){
+      applyProfile(prof);
+    }else if(profileSeed){
+      try{
+        var saved = await Store.saveProfile({
+          nickname: profileSeed.nickname,
+          apt_name: profileSeed.apt_name,
+          dong_name: dongNameFrom(profileSeed.apt_name)
+        });
+        applyProfile(saved);
+      }catch(e){
+        me.nickname = profileSeed.nickname;
+        me.apt_name = profileSeed.apt_name;
+        me.dong_name = dongNameFrom(profileSeed.apt_name);
+        // 테이블이 아직 없어도 로컬 프로필로 계속 쓸 수 있게
+        try{ localStorage.setItem(PROFILE_KEY, JSON.stringify({ id:me.id, email:me.email, nickname:me.nickname, temp:36.5, apt_name:me.apt_name, dong_name:me.dong_name, station_name:"여의도역", mart_name:"이마트 여의도점" })); }catch(_){}
+      }
+    }else{
+      me.nickname = (user.email || "이웃").split("@")[0];
+      needsProfile = true;
+    }
+    renderAcct();
+    await reloadAll();
+    return { needsProfile: needsProfile };
+  }
+
+  function dongNameFrom(apt){
+    var s = String(apt || "").trim();
+    if(!s) return "여의도동";
+    if(s.indexOf("여의도") >= 0) return "여의도동";
+    if(/동$/.test(s)) return s;
+    return s + "동";
+  }
+
+  function applyProfile(p){
+    me = {
+      id: p.id || me.id, email: p.email || me.email,
+      nickname: p.nickname, temp: Number(p.temp || 36.5),
+      apt_name: p.apt_name || null, dong_name: p.dong_name || null,
+      station_name: p.station_name || null, mart_name: p.mart_name || null
+    };
+    if(p.apt_name) state.apt = p.apt_name;
+    if(p.dong_name) state.dong = p.dong_name;
+    if(p.station_name) state.station = p.station_name;
+    if(p.mart_name) state.mart = p.mart_name;
+  }
+
+  function renderAcct(){
+    var btn = $("acctBtn");
+    if(me){
+      btn.classList.remove("guest");
+      $("acctAv").textContent = (me.nickname || "나").slice(0, 1);
+      $("acctName").textContent = me.nickname;
+      $("acctTemp").textContent = Number(me.temp).toFixed(1) + "°C";
+      btn.setAttribute("aria-label", me.nickname + " · " + Number(me.temp).toFixed(1) + "°C · 내 계정");
+    }else{
+      btn.classList.add("guest");
+      $("acctAv").textContent = "👤";
+      $("acctName").textContent = "로그인";
+      $("acctTemp").textContent = "";
+      btn.setAttribute("aria-label", "로그인 · 내 계정");
+    }
+  }
+
+  $("acctBtn").addEventListener("click", function(){
+    if(me) openAccount();
+    else openAuth("signin");
   });
 
-  /* ---------------- detail ---------------- */
-  function openDetail(id){
-    var it = findItem(id);
+  function openAccount(){
+    var chip = dbMode === "live"
+      ? '<span class="dbchip live">실시간 공유</span>'
+      : '<span class="dbchip">데모 모드</span>';
+    var html = '' +
+      '<div class="sheet-head">' +
+        '<h2 class="sheet-title" id="accountTitle">내 계정</h2>' +
+        '<p class="sheet-sub">' + esc(me.email || "") + '</p>' +
+      '</div>' +
+      '<div class="profile">' +
+        '<div class="av">' + esc((me.nickname || "나").slice(0,1)) + '</div>' +
+        '<div class="txt"><p>' + esc(me.nickname) + '</p><small>' + esc(state.apt) + ' · ' + esc(state.dong) + '</small></div>' +
+        tempHTML(me.temp) +
+      '</div>' +
+      '<div class="info-panel" style="margin-bottom:12px">' +
+        '<div class="info-row"><span class="ic">' + icon("pin") + '</span><div><span class="k">우리 동네 / 아파트</span><p class="v">' + esc(state.apt) + '</p></div></div>' +
+        '<div class="info-row"><span class="ic">' + icon("tag") + '</span><div><span class="k">나눔 범위</span><p class="v">' + esc(scopeBadge().emoji + " " + scopeBadge().name) + '</p></div></div>' +
+      '</div>' +
+      '<p class="note" style="margin:0 2px 10px">' + chip + ' ' +
+        (dbMode === "live"
+          ? "이웃과 같은 DB를 보고 있어요."
+          : "지금은 이 기기에만 저장돼요. DB 연결 후에는 이웃과 함께 볼 수 있어요.") +
+      '</p>' +
+      '<button class="btn ghost" id="acctEdit" type="button">닉네임 · 우리 동네 바꾸기</button>' +
+      '<button class="btn ghost" id="acctOut" type="button" style="margin-top:9px">로그아웃</button>';
+
+    $("accountBody").innerHTML = html;
+    openSheet("accountSheet");
+
+    $("acctEdit").addEventListener("click", function(){
+      closeSheet($("accountSheet"), true);
+      setTimeout(function(){ openProfileEdit(); }, 60);
+    });
+    $("acctOut").addEventListener("click", async function(){
+      try{ await sb.auth.signOut(); }catch(e){}
+
+      me = null; sentList = []; apptList = []; propCache = {};
+      renderAcct();
+      closeSheet($("accountSheet"));
+      await reloadAll();
+      toast("로그아웃했어요");
+    });
+  }
+
+  function openProfileEdit(fresh){
+    fresh = !!fresh;
+    $("authTitle").textContent = fresh ? "프로필 설정" : "프로필 바꾸기";
+    $("authSub").textContent = fresh
+      ? "이웃에게 보일 닉네임과 우리 동네를 정해 주세요."
+      : "닉네임과 우리 동네를 바꿀 수 있어요.";
+    $("authTabs").style.display = "none";
+    $("authBody").innerHTML = '' +
+      '<div class="write-field"><label class="field-label" for="pfNick">닉네임</label>' +
+      '<input class="input" id="pfNick" type="text" maxlength="12" placeholder="예: 예디" value="' + esc(fresh ? "" : me.nickname) + '"></div>' +
+      '<span class="field-label">우리 동네 / 아파트</span>' +
+      '<div class="date-direct" style="margin-bottom:6px">' +
+        '<input class="input" id="pfApt" type="text" maxlength="24" value="' + esc(state.apt) + '">' +
+      '</div>' +
+      '<div class="apt-suggest" id="pfAptSuggest">' +
+        APT_SUGGEST.map(function(a){ return '<button type="button" data-apt="' + esc(a) + '">' + esc(a) + '</button>'; }).join("") +
+      '</div>' +
+      '<p class="auth-err" id="authErr"></p>' +
+      '<button class="btn primary" id="pfSave" type="button">저장</button>';
+
+    $("pfAptSuggest").addEventListener("click", function(e){
+      var b = e.target.closest("button[data-apt]");
+      if(b) $("pfApt").value = b.getAttribute("data-apt");
+    });
+    $("pfSave").addEventListener("click", async function(){
+      var nick = $("pfNick").value.trim();
+      var apt  = $("pfApt").value.trim();
+      if(!nick) return toast("닉네임을 적어 주세요");
+      var btn = $("pfSave");
+      btn.disabled = true; btn.textContent = "저장 중…";
+      try{
+        var saved = await Store.saveProfile({ nickname: nick, apt_name: apt, dong_name: dongNameFrom(apt) });
+        applyProfile(saved || { nickname:nick, apt_name:apt, dong_name:dongNameFrom(apt), temp:me.temp });
+        renderAcct();
+        closeSheet($("authSheet"));
+        await reloadAll();
+        toast("프로필을 저장했어요");
+      }catch(e){
+        btn.disabled = false; btn.textContent = "저장";
+        $("authErr").textContent = errText(e);
+      }
+    });
+    openSheet("authSheet");
+  }
+
+  function requireLogin(then){
+    if(me) return true;
+    toast("로그인하면 바로 할 수 있어요");
+    openAuth("signin", then);
+    return false;
+  }
+
+  /* ---------------- 11. 상세 ---------------- */
+  async function openDetail(id){
+    var it = findPost(id);
+    if(!it){
+      try{
+        var all = await Store.feed();
+        it = all.filter(function(x){ return x.id === id; })[0];
+      }catch(e){}
+    }
+    if(!it && me){
+      try{
+        var mine = await Store.myPosts();
+        it = mine.filter(function(x){ return x.id === id; })[0];
+      }catch(e){}
+    }
     if(!it) return;
-    var cat = CATS[it.cat];
-    var st  = statusOf(it);
-    var own = it.owner === "나";
-    var prps = proposals[it.id] || [];
-    var mineSent = sent.filter(function(p){ return p.itemId === it.id; })[0] || null;
-    var apptList = findAppts(it.id);
-    var seats = seatInfo(it);
+    if(it.mine) await loadProposals(it.id);
+
+    var cat = CATS[it.cat] || CATS.veg;
+    var st = statusOf(it);
+    var prps = propCache[it.id] || [];
+    var mineSent = sentList.filter(function(p){ return String(p.postId) === String(it.id); })[0] || null;
+    var apptRows = apptList.filter(function(a){ return String(a.itemId) === String(it.id); });
+    sheetDetailTitle = it.title;
     var body = $("detailBody");
 
     var strips = '';
-    if(mineSent && !own){
+    if(mineSent && !it.mine){
       strips +=
         '<div class="appt-strip sent">' +
-          '<div class="txt"><span class="k">내가 보낸 제안 · ' + esc(mineSent.status) + '</span>' +
+          '<div class="txt"><span class="k">내가 보낸 제안 · ' + esc(propStateText(mineSent.status)) + '</span>' +
             '<p>' + proposalTerms(mineSent) + '</p>' +
             (mineSent.content !== mineSent.want ? '<p class="q">“' + esc(mineSent.content) + '”</p>' : '') +
           '</div>' +
         '</div>';
     }
-    if(apptList.length){
+    if(apptRows.length){
+      var done = apptRows.filter(function(a){ return a.check !== "noshow"; }).length;
       strips +=
         '<div class="appt-strip pt-block">' +
           '<div class="pt-head"><span class="k">잡은 약속' +
-            (seats.total > 1 ? ' · ' + seats.done + '/' + seats.total + '명' : '') + '</span>' +
-            (seats.total > 1 && seats.left > 0 ? '<span class="pt-left">' + seats.left + '자리 남음</span>' : '') +
+            (it.slots > 1 ? ' · ' + done + '/' + it.slots + '명' : '') + '</span>' +
+            (it.slots > 1 && it.slots - done > 0 ? '<span class="pt-left">' + (it.slots - done) + '자리 남음</span>' : '') +
           '</div>' +
-          apptList.map(function(a){
+          apptRows.map(function(a){
             var s = apptStateText(a);
             return '<div class="pt-row">' +
-              '<span class="pt-av">' + esc(a.av || a.emoji || "🌿") + '</span>' +
+              '<span class="pt-av">' + esc(a.av || "🌿") + '</span>' +
               '<div class="pt-txt">' +
                 '<p>' + esc(a.owner) + '<span class="pt-state" style="color:' + s.color + ';background:' + s.bg + '">' + s.text + '</span></p>' +
                 '<small>' + esc(a.when + " · " + a.place) + '</small>' +
@@ -2691,10 +3456,11 @@
     }
 
     var actions;
-    if(own){
+    if(it.mine){
       actions = prps.length
-        ? '<button class="btn primary" id="propsBtn" type="button">받은 제안 보기 · ' + prps.length + '건' + (seats.total > 1 ? ' · ' + (seats.left > 0 ? seats.left + '자리 남음' : '모집 마감') : '') + '</button>' +
-          '<p class="note" style="text-align:center">' + (seats.total > 1 ? '정원 ' + seats.total + '명까지 여러 제안을 수락할 수 있어요.' : '마음에 드는 제안 하나를 고르면 약속 잡기로 이어져요.') + '</p>'
+        ? '<button class="btn primary" id="propsBtn" type="button">받은 제안 보기 · ' + prps.length + '건' +
+            (it.slots > 1 ? ' · ' + (it.slots - (it.acceptedCount||0) > 0 ? (it.slots - (it.acceptedCount||0)) + '자리 남음' : '모집 마감') : '') + '</button>' +
+          '<p class="note" style="text-align:center">' + (it.slots > 1 ? '정원 ' + it.slots + '명까지 여러 제안을 수락할 수 있어요.' : '마음에 드는 제안 하나를 고르면 약속 잡기로 이어져요.') + '</p>'
         : '<button class="btn primary" id="propsBtn" type="button" disabled>받은 제안 없음</button>' +
           '<p class="note" style="text-align:center">이웃이 제안을 보내면 여기서 바로 골라요.</p>';
     }else{
@@ -2711,14 +3477,15 @@
       '<div class="d-pills">' +
         catPill(cat) +
         '<span class="pill ' + st.type + '">' + esc(st.text) + '</span>' +
-        '<span class="dist">' + esc(it.dist) + '</span>' +
+        '<span class="dist">' + esc(it.mine ? "내 글" : scopeLabel(it)) + '</span>' +
       '</div>' +
       '<h2 class="d-title" id="dTitle">' + esc(it.title) + '</h2>' +
       '<div class="d-hero" style="--tint:' + (it.tint || cat.tint) + '">' + esc(it.emoji || cat.def) + '</div>' +
       '<div class="info-panel">' +
-        '<div class="info-row"><span class="ic">' + pinIcon() + '</span><div><span class="k">만날 장소 · 시간</span><p class="v">' + esc(it.when + " · " + it.place) + '</p></div></div>' +
-        '<div class="info-row"><span class="ic">' + tagIcon() + '</span><div><span class="k">나눔 방식</span>' + methodRow(it) + '</div></div>' +
-        '<div class="info-row"><span class="ic">' + peopleIcon() + '</span><div><span class="k">나눔자 · 매너 온도</span><p class="v">' + esc(own ? "나" : it.owner) + tempHTML(it.temp) + '<span class="sub">' + esc((own ? "내 글 · " : "여의도동 인증 · ") + seatLine(it)) + '</span></p></div></div>' +
+        '<div class="info-row"><span class="ic">' + icon("clock") + '</span><div><span class="k">만날 날짜 · 시간</span><p class="v">' + esc(whenText(it.meetDate, it.meetTime)) + '</p></div></div>' +
+        '<div class="info-row"><span class="ic">' + icon("pin") + '</span><div><span class="k">만날 장소 · ' + esc((PLACE_KINDS[it.placeKind] || PLACE_KINDS.etc).label) + '</span><p class="v">' + esc(it.meetPlace || "장소 협의") + '</p></div></div>' +
+        '<div class="info-row"><span class="ic">' + icon("tag") + '</span><div><span class="k">나눔 방식</span>' + methodRow(it) + '</div></div>' +
+        '<div class="info-row"><span class="ic">' + icon("people") + '</span><div><span class="k">나눔자 · 매너 온도</span><p class="v">' + esc(it.mine ? "나" : it.owner) + tempHTML(it.temp) + '<span class="sub">' + esc((it.mine ? "내 글 · " : scopeLabel(it) + " · ") + seatLine(it)) + '</span></p></div></div>' +
       '</div>' +
       (it.memo ? '<p class="d-memo">' + esc(it.memo) + '</p>' : '') +
       strips +
@@ -2728,18 +3495,19 @@
     if(propsBtn && prps.length){
       propsBtn.addEventListener("click", function(){ openProps(it.id); });
     }
-
     var proposeBtn = $("proposeBtn");
     if(proposeBtn && !mineSent){
-      proposeBtn.addEventListener("click", function(){ openPropose(it); });
+      proposeBtn.addEventListener("click", function(){
+        if(!requireLogin(function(){ openPropose(it); })) return;
+        openPropose(it);
+      });
     }
-
     var chatBtn = $("chatBtn");
     if(chatBtn){
       chatBtn.addEventListener("click", function(){
         $("chatName").textContent = it.owner;
         $("chatAvatar").textContent = it.emoji || cat.def;
-        $("chatMeta").textContent = "여의도동 인증 · 매너 " + it.temp.toFixed(1) + "°C";
+        $("chatMeta").textContent = scopeLabel(it) + " 인증 · 매너 " + Number(it.temp).toFixed(1) + "°C";
         $("bubbles").innerHTML = '<div class="bubble">안녕하세요! ' + esc(it.title) + ' 글 보고 연락드려요 :)</div>';
         openSheet("chatSheet");
         setTimeout(function(){
@@ -2749,43 +3517,106 @@
       });
     }
 
-    var reviewBtns = body.querySelectorAll("[data-review]");
-    Array.prototype.forEach.call(reviewBtns, function(btn){
+    Array.prototype.forEach.call(body.querySelectorAll("[data-review]"), function(btn){
       btn.addEventListener("click", function(){
         var a = findApptByKey(btn.getAttribute("data-review"));
         if(a) openReview(a);
       });
     });
-
-    var apptBtns = body.querySelectorAll("[data-appt]");
-    Array.prototype.forEach.call(apptBtns, function(btn){
+    Array.prototype.forEach.call(body.querySelectorAll("[data-appt]"), function(btn){
       btn.addEventListener("click", function(){ openApptConfirm(btn.getAttribute("data-appt")); });
     });
 
     openSheet("detailSheet");
   }
 
-  /* ---------------- 제안 보내기 ---------------- */
-  var proposeItem = null;
-  var proposeTime = "";
-  var proposeMethod = "cash";
-
-  function proposePlaceholder(m){
-    if(m === "swap") return "예: 마늘 한 줌 + 쪽파 조금";
-    return "예: 1,500원 · 반 단이면 1,000원";
+  var sheetDetailTitle = "";
+  function seatLine(it){
+    var total = it.slots || 1;
+    var done = it.acceptedCount || 0;
+    if(total <= 1) return "1:1 나눔";
+    if(it.mine) return done + "/" + total + "명 확정 · " + (total - done > 0 ? (total - done) + "자리 남음" : "모집 마감");
+    return total + "명 모집" + (done ? " · " + done + "명 확정" : "");
   }
+
+  function propStateText(s){
+    return s === "pending" ? "답변 대기"
+         : s === "accepted" ? "수락됨"
+         : s === "changed" ? "일정 변경"
+         : s === "completed" ? "만남 완료"
+         : s === "noshow" ? "노쇼 신고"
+         : s === "rejected" ? "거절됨" : "답변 대기";
+  }
+
+  /* ---------------- 12. 약속 상태 도우미 ---------------- */
+  function apptStateText(a){
+    if(a.reviewed || a.status === "reviewed") return { text:"후기 완료", color:"#1F6B42", bg:"#EAF6EE" };
+    if(a.check === "noshow") return { text:"노쇼 신고", color:"#B4471F", bg:"#FCEFE8" };
+    if(a.check === "done") return { text:"만남 완료", color:"#1F6B42", bg:"#EAF6EE" };
+    if(a.moved) return { text:"일정 변경", color:"#8A5F22", bg:"#FDF6E9" };
+    return { text:"약속 확정", color:"#1F6B42", bg:"#EAF6EE" };
+  }
+  function apptActionHTML(a){
+    if(a.reviewed || a.status === "reviewed" || a.check === "noshow") return "";
+    if(a.check === "done"){
+      return '<button class="mini-btn" type="button" data-review="' + esc(apptKey(a)) + '">후기 쓰기</button>';
+    }
+    return '<button class="mini-btn" type="button" data-appt="' + esc(apptKey(a)) + '">만남 확인</button>';
+  }
+  function apptBadgeHTML(a){
+    var st = apptStateText(a);
+    return '<span class="pt-state" style="color:' + st.color + ';background:' + st.bg + '">' + st.text + '</span>';
+  }
+  function apptKey(a){ return a.pid + "|" + a.itemId; }
+  function findApptByKey(key){
+    return apptList.filter(function(a){ return apptKey(a) === key; })[0] || null;
+  }
+  function findApptById(pid){
+    return apptList.filter(function(a){ return String(a.pid) === String(pid); })[0] || null;
+  }
+
+  function apptFromProposal(p, post, other){
+    var when = whenText(p.meetDate || post.meetDate, p.meetTime || post.meetTime);
+    var place = p.meetPlace || post.meetPlace || "장소 협의";
+    return {
+      pid: p.id,
+      itemId: String(post.id),
+      title: post.title,
+      owner: other.name,
+      av: other.av || "🌿",
+      temp: other.temp,
+      when: when,
+      place: place,
+      emoji: post.emoji,
+      tint: post.tint,
+      meetDate: p.meetDate || post.meetDate || "",
+      meetTime: p.meetTime || post.meetTime || "",
+      status: p.reviewed ? "reviewed" : p.status,
+      rawStatus: p.status,
+      reviewed: !!p.reviewed,
+      check: p.status === "completed" ? "done" : (p.status === "noshow" ? "noshow" : "pending"),
+      moved: p.status === "changed" || !!p.prevMeetTime,
+      prevWhen: p.prevMeetTime ? whenText("", p.prevMeetTime) : "",
+      prevPlace: p.prevMeetPlace || "",
+      terms: p.method === "swap" ? ("🔄 " + (p.want || "물물교환")) : ("💵 " + (p.amount ? won(p.amount) : "가격 협의")),
+      proposal: p
+    };
+  }
+
+  /* ---------------- 13. 제안 보내기 ---------------- */
+  var proposeItem = null, proposeTime = "", proposeMethod = "cash";
 
   function openPropose(it){
     proposeItem = it;
     proposeMethod = it.method === "swap" ? "swap" : "cash";
-    var cat = CATS[it.cat];
-    var pTimes = uniq((it.when && it.when !== "시간 협의" ? [it.when] : []).concat(TIME_OPTS));
-    proposeTime = (it.when && it.when !== "시간 협의") ? it.when : "";
+    var cat = CATS[it.cat] || CATS.veg;
+    var times = uniq([it.meetTime].concat(TIME_OPTS));
+    proposeTime = it.meetTime || "";
 
     $("proposeBody").innerHTML = '' +
       '<div class="sheet-head">' +
         '<h2 class="sheet-title" id="proposeTitle">제안 보내기</h2>' +
-        '<p class="sheet-sub">' + esc(it.title) + ' · ' + esc(it.owner) + ' · 매너 ' + it.temp.toFixed(1) + '°C</p>' +
+        '<p class="sheet-sub">' + esc(it.title) + ' · ' + esc(it.owner) + ' · 매너 ' + Number(it.temp).toFixed(1) + '°C</p>' +
       '</div>' +
       '<span class="field-label">제안 방식</span>' +
       '<div class="seg two" id="propMethodSeg" role="group" aria-label="제안 방식" style="margin-bottom:12px">' +
@@ -2793,18 +3624,18 @@
         '<button type="button" data-pm="swap" aria-pressed="' + (proposeMethod === "swap") + '"><span class="em">🔄</span>물물교환</button>' +
       '</div>' +
       '<div class="write-field">' +
-        '<label class="field-label" for="pContent" id="pContentLabel">제안 내용</label>' +
-        '<input class="input" id="pContent" type="text" maxlength="46" autocomplete="off" placeholder="' + esc(proposePlaceholder(proposeMethod)) + '">' +
+        '<label class="field-label" for="pContent">제안 내용</label>' +
+        '<input class="input" id="pContent" type="text" maxlength="46" autocomplete="off" placeholder="' + (proposeMethod === "swap" ? "예: 마늘 한 줌 + 쪽파 조금" : "예: 1,500원 · 반 단이면 1,000원") + '">' +
       '</div>' +
       '<span class="field-label">가능한 시간 <span class="soft">· 직접 적어도 돼요</span></span>' +
       '<div class="opts" id="propTimeOpts" role="group" aria-label="가능한 시간">' +
-        pTimes.map(function(t){
+        times.map(function(t){
           return '<button class="opt" type="button" data-v="' + esc(t) + '" aria-pressed="' + (t === proposeTime) + '">' + esc(t) + '</button>';
         }).join("") +
       '</div>' +
-      '<div class="time-direct">' +
-        '<button class="opt" type="button" data-direct="ptime" aria-pressed="false">✏️ 직접 입력</button>' +
-        '<input class="input time-input" id="propTimeInput" type="text" maxlength="30" autocomplete="off" placeholder="예: 내일 14:30" aria-label="가능한 시간 직접 입력">' +
+      '<div class="date-direct">' +
+        '<button class="opt" type="button" data-direct="ptime" aria-pressed="false">＋ 직접 입력</button>' +
+        '<input class="input" id="propTimeInput" type="text" maxlength="24" autocomplete="off" placeholder="예: 내일 저녁 7시" aria-label="가능한 시간 직접 입력">' +
       '</div>' +
       '<div class="write-field">' +
         '<label class="field-label" for="pNote">한마디 <span class="soft">· 선택</span></label>' +
@@ -2824,7 +3655,7 @@
         b.setAttribute("aria-pressed", String(b === seg));
       });
       var input = $("pContent");
-      if(input) input.placeholder = proposePlaceholder(proposeMethod);
+      if(input) input.placeholder = proposeMethod === "swap" ? "예: 마늘 한 줌 + 쪽파 조금" : "예: 1,500원 · 반 단이면 1,000원";
       return;
     }
 
@@ -2853,57 +3684,7 @@
       return;
     }
 
-    if(e.target.closest("#proposeSend")){
-      if(!proposeItem) return;
-      var content = $("pContent").value.trim();
-      var note = $("pNote").value.trim();
-      if(!content){
-        toast("제안 내용을 적어 주세요");
-        $("pContent").focus();
-        return;
-      }
-      if(!proposeTime){
-        toast("가능한 시간을 골라 주세요");
-        var pit = $("propTimeInput");
-        if(pit) pit.focus();
-        return;
-      }
-
-      var p = {
-        id:"sp" + (sent.length + 1),
-        itemId:proposeItem.id,
-        by:"나", av:"🌿", temp:36.5,
-        method:proposeMethod,
-        amount:proposeMethod === "cash" ? digits(content) : 0,
-        want:proposeMethod === "swap" ? content : "",
-        content:content,
-        note:note,
-        time:proposeTime,
-        ago:"방금",
-        status:"답변 대기",
-        picked:false
-      };
-      sent.unshift(p);
-
-      var it = proposeItem;
-      $("proposeBody").innerHTML = '' +
-        '<div class="sheet-head" style="margin-bottom:12px">' +
-          '<h2 class="sheet-title" id="proposeTitle">제안을 보냈어요</h2>' +
-          '<p class="sheet-sub">' + esc(it.owner) + '님에게 제안이 전해졌어요.</p>' +
-        '</div>' +
-        '<div class="appt-card">' +
-          '<div class="appt-check">' + checkIcon() + '</div>' +
-          '<p class="appt-kicker">내가 보낸 제안</p>' +
-          '<h3>' + esc(it.title) + '</h3>' +
-          '<p class="appt-when">' + proposalTerms(p) + '</p>' +
-          (p.content && p.content !== p.want ? '<p class="appt-with">“' + esc(p.content) + '”</p>' : '') +
-        '</div>' +
-        '<p class="note" style="text-align:center">' + esc(it.owner) + '님이 이 제안을 고르면 약속 잡기로 이어져요.<br>보낸 제안은 [내 나눔]에서 확인할 수 있어요.</p>' +
-        '<button class="btn primary" id="proposeDone" type="button" style="margin-top:2px">확인</button>';
-
-      renderFeed();
-      return;
-    }
+    if(e.target.closest("#proposeSend")) return sendProposal();
 
     if(e.target.closest("#proposeDone")){
       var cur = proposeItem;
@@ -2927,45 +3708,94 @@
     }
   });
 
-  /* ---------------- 받은 제안 목록 (1:다수 수락) ---------------- */
-  function openProps(id){
-    var it = findItem(id);
+  async function sendProposal(){
+    if(!proposeItem) return;
+    if(!me) return openAuth("signin", function(){ sendProposal(); });
+    var content = $("pContent").value.trim();
+    var note = $("pNote").value.trim();
+    if(!content) return toast("제안 내용을 적어 주세요");
+    if(!proposeTime) return toast("가능한 시간을 골라 주세요");
+
+    var btn = $("proposeSend");
+    btn.disabled = true; btn.textContent = "보내는 중…";
+    try{
+      var p = await Store.propose(proposeItem, {
+        method: proposeMethod, amount: digitAmount(content), content: content, note: note, time: proposeTime
+      });
+      await reloadSent();
+      var it = proposeItem;
+      $("proposeBody").innerHTML = '' +
+        '<div class="sheet-head" style="margin-bottom:12px">' +
+          '<h2 class="sheet-title" id="proposeTitle">제안을 보냈어요</h2>' +
+          '<p class="sheet-sub">' + esc(it.owner) + '님에게 제안이 전해졌어요.</p>' +
+        '</div>' +
+        '<div class="appt-card">' +
+          '<div class="appt-check">' + icon("check") + '</div>' +
+          '<p class="appt-kicker">내가 보낸 제안</p>' +
+          '<h3>' + esc(it.title) + '</h3>' +
+          '<p class="appt-when">' + proposalTerms(p) + '</p>' +
+          (p.content && p.content !== p.want ? '<p class="appt-with">“' + esc(p.content) + '”</p>' : '') +
+        '</div>' +
+        '<p class="note" style="text-align:center">' + esc(it.owner) + '님이 이 제안을 고르면 약속 잡기로 이어져요.<br>보낸 제안은 [내 나눔]에서 확인할 수 있어요.</p>' +
+        '<button class="btn primary" id="proposeDone" type="button" style="margin-top:2px">확인</button>';
+      await refreshFeed();
+    }catch(e){
+      btn.disabled = false; btn.textContent = "제안 보내기";
+      toast(errText(e));
+    }
+  }
+
+  function digitAmount(s){
+    var n = digits(s);
+    return n > 0 && n < 1000000 ? n : 0;
+  }
+
+  /* ---------------- 14. 받은 제안 (1:N) ---------------- */
+  async function loadProposals(postId){
+    try{
+      propCache[postId] = await Store.proposalsOf(postId);
+    }catch(e){ propCache[postId] = []; }
+    return propCache[postId];
+  }
+
+  async function openProps(id){
+    var it = items.filter(function(x){ return x.id === id; })[0];
     if(!it) return;
-    var list = proposals[id] || [];
-    var seats = seatInfo(it);
+    var list = await loadProposals(id);
+    var total = it.slots || 1;
+    var accepted = list.filter(function(p){ return p.status === "accepted" || p.status === "changed" || p.status === "completed"; }).length;
+    var left = Math.max(0, total - accepted);
     var html = '';
 
     html += '<div class="sheet-head">' +
       '<h2 class="sheet-title" id="propsTitle">받은 제안</h2>' +
-      '<p class="sheet-sub">' + esc(it.title) + ' · ' + esc(it.when + " · " + it.place) + '</p>' +
+      '<p class="sheet-sub">' + esc(it.title) + ' · ' + esc(whenText(it.meetDate, it.meetTime)) + ' · ' + esc(it.meetPlace || "장소 협의") + '</p>' +
     '</div>';
 
+    var _cat = CATS[it.cat] || CATS.veg;
     html += '<div class="appt-strip" style="margin-top:0;margin-bottom:10px">' +
-      '<div class="txt"><span class="k">내가 건 조건 · 정원 ' + seats.total + '명</span><p>' + esc("💵 " + (it.price ? won(it.price) : "가격 협의")) +
+      '<div class="txt"><span class="k">내가 건 조건 · 정원 ' + total + '명</span><p>' + esc("💵 " + (it.price ? won(it.price) : "가격 협의")) +
         (it.method !== "cash" ? " 또는 🔄 " + esc(it.want || "물물교환") : "") + '</p></div>' +
-      '<span class="pill open">' + seats.done + '/' + seats.total + '명</span>' +
+      '<span class="pill open">' + accepted + '/' + total + '명</span>' +
     '</div>' +
     '<p class="note" style="margin:1px 2px 10px">' +
-      (seats.total > 1
-        ? "정원 " + seats.total + "명까지 여러 제안을 수락할 수 있어요 · " + (seats.left > 0 ? seats.left + "자리 남음" : "모집 마감")
+      (total > 1
+        ? "정원 " + total + "명까지 여러 제안을 수락할 수 있어요 · " + (left > 0 ? left + "자리 남음" : "모집 마감")
         : "한 건을 수락하면 약속 잡기로 이어져요.") +
     '</p>';
 
     if(list.length){
       html += '<div class="prop-list">' + list.map(function(p){
-        var a = appts.filter(function(x){ return x.itemId === it.id && x.pid === p.id; })[0];
-        var full = seats.left <= 0 && !a;
+        var a = apptList.filter(function(x){ return String(x.pid) === String(p.id); })[0];
+        var full = left <= 0 && !a;
         var stateText = a
-          ? (a.status === "reviewed" ? "후기 완료"
-             : a.check === "noshow" ? "노쇼 신고"
-             : a.check === "done" ? "만남 완료"
-             : a.moved ? "일정 변경" : "수락됨 · 약속 확정")
-          : (full ? "모집 마감" : "답변 대기");
+          ? (a.reviewed ? "후기 완료" : a.check === "noshow" ? "노쇼 신고" : a.check === "done" ? "만남 완료" : a.moved ? "일정 변경" : "수락됨 · 약속 확정")
+          : (p.status === "rejected" ? "거절됨" : (full ? "모집 마감" : "답변 대기"));
         var foot;
         if(a){
           foot = '<button class="prop-pick" type="button" data-appt="' + esc(apptKey(a)) + '">일정·상태 관리</button>';
-        }else if(full){
-          foot = '<button class="prop-pick" type="button" disabled>모집 마감</button>';
+        }else if(full || p.status === "rejected"){
+          foot = '<button class="prop-pick" type="button" disabled>' + (p.status === "rejected" ? "거절됨" : "모집 마감") + '</button>';
         }else{
           foot = '<button class="prop-pick" type="button" data-pick="' + esc(p.id) + '">이 제안 수락</button>';
         }
@@ -2973,7 +3803,7 @@
           '<div class="prop-head">' +
             '<span class="av">' + esc(p.av) + '</span>' +
             '<div class="who"><strong>' + esc(p.by) + '</strong>' +
-              '<small>여의도동 인증 · 매너 ' + p.temp.toFixed(1) + '°C</small></div>' +
+              '<small>' + esc(scopeLabel(it)) + ' 인증 · 매너 ' + Number(p.temp).toFixed(1) + '°C</small></div>' +
             '<span class="ago">' + esc(p.ago) + '</span>' +
           '</div>' +
           (p.time ? '<div class="prop-time"><span class="em">⏰</span>' + esc(p.time) + ' 가능</div>' : '') +
@@ -2994,90 +3824,358 @@
       html += '<div class="empty" style="margin:18px 0 10px"><strong>아직 도착한 제안이 없어요</strong>이웃이 제안하면 여기에서 골라요.</div>';
     }
 
-    if(sent.length){
+    var sentForPost = sentList.filter(function(p){ return String(p.postId) === String(id); });
+    if(sentForPost.length){
       html += '<div style="height:12px"></div><span class="field-label">내가 보낸 제안</span>' +
-        '<div class="mine-list">' + sent.map(function(p){
-          var t = findItem(p.itemId);
+        '<div class="mine-list">' + sentForPost.map(function(p){
           return '<div class="mine-item">' +
-            '<div class="t" style="--tint:' + (t ? t.tint : "#E7F6EC") + '">' + esc(t ? t.emoji : "🌿") + '</div>' +
-            '<div class="txt"><p>' + esc(t ? t.title : "나눔") + '</p>' +
-              '<small>' + proposalTerms(p) + ' · ' + esc(t ? t.owner : "") + '</small></div>' +
-            '<span class="flag">' + esc(p.picked ? "수락됨" : p.status) + '</span>' +
+            '<div class="t" style="--tint:' + (it.tint || "#E7F6EC") + '">' + esc(it.emoji || "🌿") + '</div>' +
+            '<div class="txt"><p>' + esc(it.title) + '</p><small>' + proposalTerms(p) + '</small></div>' +
+            '<span class="flag">' + esc(propStateText(p.status)) + '</span>' +
           '</div>';
         }).join("") + '</div>';
     }
 
     html += '<div style="height:10px"></div>';
-
     $("propsBody").innerHTML = html;
     openSheet("propsSheet");
   }
 
   $("propsBody").addEventListener("click", function(e){
     var ap = e.target.closest("[data-appt]");
-    if(ap){
-      openApptConfirm(ap.getAttribute("data-appt"));
-      return;
-    }
+    if(ap){ openApptConfirm(ap.getAttribute("data-appt")); return; }
     var btn = e.target.closest("[data-pick]");
     if(!btn) return;
     var pid = btn.getAttribute("data-pick");
-    var itemId = null, target = null;
-    Object.keys(proposals).forEach(function(k){
-      (proposals[k] || []).forEach(function(p){
-        if(p.id === pid){ itemId = k; target = p; }
+    var postId = null, target = null;
+    Object.keys(propCache).forEach(function(k){
+      (propCache[k] || []).forEach(function(p){
+        if(String(p.id) === String(pid)){ postId = k; target = p; }
       });
     });
     if(!target) return;
-    var it = findItem(itemId);
+    var it = items.filter(function(x){ return x.id === postId; })[0];
     if(!it) return;
-    if(seatInfo(it).left <= 0){
-      toast("모집이 마감됐어요");
-      return;
-    }
-    openAppt(it, target);
+    var accepted = (propCache[postId] || []).filter(function(p){
+      return p.status === "accepted" || p.status === "changed" || p.status === "completed";
+    }).length;
+    if(accepted >= (it.slots || 1)) return toast("모집이 마감됐어요");
+    openApptSheet(it, target);
   });
 
-  /* ---------------- 약속 잡기 (무료 · 1:다수) ---------------- */
-  var apptCtx = { item:null, proposal:null };
-  var pick = { time:"", place:"" };
-  var reschedCtx = null;   /* 일정 변경 중인 약속 */
-  var apptNow = null;      /* 지금 화면에 떠 있는 약속 */
+  /* ---------------- 15. 약속 잡기 · 일정 변경 ---------------- */
+  var apptCtx = { item:null, proposal:null, mode:"new" };
+  var pick = { date:"", time:"", place:"" };
+  var apptNow = null;
+  var reschedCtx = null;
 
-  var TIME_OPTS  = ["오늘 19:00", "오늘 20:30", "내일 08:00", "내일 19:00"];
-  var PLACE_OPTS = ["정문 앞", "후문 앞", "105동 앞", "여의도역 5번 출구"];
+  function dateChipsHTML(){
+    var dCustom = !!pick.date  && DATE_OPTS.indexOf(pick.date) === -1;
+    var tCustom = !!pick.time  && TIME_OPTS.indexOf(pick.time) === -1;
+    var pCustom = !!pick.place && PLACE_CHIPS.indexOf(pick.place) === -1;
+    var times = uniq([pick.time].concat(TIME_OPTS)).sort(function(a, b){
+      return TIME_OPTS.indexOf(a) - TIME_OPTS.indexOf(b) || (a > b ? 1 : -1);
+    });
 
-  var NO_SHOW_TEMP = 5;    /* 무단 노쇼·일방 취소 시 차감(°C) */
-  var NO_SHOW_DAYS = 7;    /* 이용 제한(일) */
-  var DONE_TEMP    = 0.5;  /* 만남 완료 시 상승(°C) */
+    return '<span class="field-label">만날 날짜</span>' +
+      '<div class="opts three" data-kind="date">' +
+        DATE_OPTS.map(function(t){
+          return '<button class="opt" type="button" data-v="' + esc(t) + '" aria-pressed="' + (t === pick.date) + '">' + esc(t) + '</button>';
+        }).join("") +
+      '</div>' +
+      '<button class="opt full" type="button" data-direct="date" aria-pressed="' + (dCustom ? "true" : "false") + '">＋ 직접 입력</button>' +
+      '<div class="date-direct" data-wrap="date"' + (dCustom ? '' : ' hidden') + '>' +
+        '<input class="date-input" type="date" value="' + (dCustom ? isoFromLabel(pick.date) : "") + '" aria-label="만날 날짜 직접 입력">' +
+      '</div>' +
 
-  function uniq(list){
-    var out = [];
-    list.forEach(function(v){ if(v && out.indexOf(v) === -1) out.push(v); });
-    return out;
+      '<span class="field-label">만날 시간</span>' +
+      '<div class="opts three" data-kind="time">' +
+        times.map(function(t){
+          return '<button class="opt" type="button" data-v="' + esc(t) + '" aria-pressed="' + (t === pick.time) + '">' + esc(t) + '</button>';
+        }).join("") +
+      '</div>' +
+      '<button class="opt full" type="button" data-direct="time" aria-pressed="' + (tCustom ? "true" : "false") + '">＋ 직접 입력</button>' +
+      '<div class="date-direct" data-wrap="time"' + (tCustom ? '' : ' hidden') + '>' +
+        '<input class="input" type="text" data-input="time" maxlength="20" placeholder="예: 저녁 7시쯤" aria-label="만날 시간 직접 입력" value="' + (tCustom ? esc(pick.time) : "") + '">' +
+      '</div>' +
+
+      '<span class="field-label">만날 장소</span>' +
+      '<div class="opts" data-kind="place">' +
+        uniq([pick.place].concat(PLACE_CHIPS)).map(function(pl){
+          return '<button class="opt" type="button" data-v="' + esc(pl) + '" aria-pressed="' + (pl === pick.place) + '">' + esc(pl) + '</button>';
+        }).join("") +
+      '</div>' +
+      '<button class="opt full" type="button" data-direct="place" aria-pressed="' + (pCustom ? "true" : "false") + '">＋ 직접 입력</button>' +
+      '<div class="date-direct" data-wrap="place"' + (pCustom ? '' : ' hidden') + '>' +
+        '<input class="input" type="text" data-input="place" maxlength="24" placeholder="예: 공원 입구" aria-label="만날 장소 직접 입력" value="' + (pCustom ? esc(pick.place) : "") + '">' +
+      '</div>';
   }
 
-  /* ---- 정원 · 참여자 ---- */
-  function findAppts(itemId){
-    return appts.filter(function(a){ return a.itemId === itemId; });
-  }
-  function apptKey(a){ return a.itemId + "|" + a.pid; }
-  function findApptByKey(key){
-    return appts.filter(function(a){ return apptKey(a) === key; })[0] || null;
-  }
-  function seatInfo(it){
-    var total = it.seats || 1;
-    var done = findAppts(it.id).length;
-    return { total:total, done:done, left:Math.max(0, total - done) };
-  }
-  function seatLine(it){
-    var s = seatInfo(it);
-    if(s.total <= 1) return "1:1 나눔";
-    if(it.owner === "나") return s.done + "/" + s.total + "명 확정 · " + (s.left > 0 ? s.left + "자리 남음" : "모집 마감");
-    return s.total + "명 모집";
+  var selectedTime = "", selectedPlace = "";
+
+  function openApptSheet(it, proposal){
+    apptCtx = { item:it, proposal: proposal || null };
+    reschedCtx = null;
+    pick.date  = it.meetDate || DATE_OPTS[0];
+    pick.time  = (proposal && proposal.time) ? proposal.time : (it.meetTime || TIME_OPTS[3]);
+    pick.place = it.meetPlace || PLACE_CHIPS[0];
+    selectedTime = pick.time;
+    selectedPlace = pick.place;
+
+    var who = proposal ? proposal.by : it.owner;
+    var temp = proposal ? proposal.temp : it.temp;
+    var accepted = it.acceptedCount || 0;
+    var total = it.slots || 1;
+
+    var termsStrip = proposal
+      ? '<div class="appt-strip" style="margin-top:0;margin-bottom:10px">' +
+          '<div class="txt"><span class="k">수락할 제안 · ' + esc(proposal.by) + ' · ' + esc(proposal.ago) + '</span>' +
+            '<p>' + proposalTerms(proposal) + '</p></div>' +
+        '</div>'
+      : '';
+
+    $("apptBody").innerHTML = '' +
+      '<div class="sheet-head">' +
+        '<h2 class="sheet-title" id="apptTitle">약속 잡기</h2>' +
+        '<p class="sheet-sub">' + esc(it.title) + ' · ' + esc(who) + ' · 매너 ' + Number(temp).toFixed(1) + '°C' +
+          (total > 1 ? '<br>정원 ' + total + '명 · 지금 ' + accepted + '명 확정 · ' + Math.max(0, total - accepted) + '자리 남음' : '') +
+        '</p>' +
+      '</div>' +
+      termsStrip +
+      dateChipsHTML() +
+      ruleBoxHTML("before") +
+      '<button class="btn primary" id="apptConfirm" type="button" style="margin-top:11px">약속 확정</button>' +
+      '<p class="note" style="text-align:center;margin:8px 2px 0">예약금 없이 무료로 확정돼요.</p>';
+
+    openSheet("apptSheet");
   }
 
-  /* ---- 규칙 안내 박스 ---- */
+  function openApptReschedule(appt){
+    reschedCtx = appt;
+    pick.date  = appt.meetDate || DATE_OPTS[0];
+    pick.time  = appt.meetTime || TIME_OPTS[3];
+    pick.place = appt.place || PLACE_CHIPS[0];
+    selectedTime = pick.time;
+    selectedPlace = pick.place;
+
+    $("apptBody").innerHTML = '' +
+      '<div class="sheet-head" style="margin-bottom:12px">' +
+        '<h2 class="sheet-title" id="apptTitle">일정 변경</h2>' +
+        '<p class="sheet-sub">' + esc(appt.owner) + '님과 서로 합의한 변경이면 페널티가 없어요.</p>' +
+      '</div>' +
+      '<div class="appt-strip" style="margin-top:0;margin-bottom:12px">' +
+        '<div class="txt"><span class="k">지금 일정</span><p>' + esc(appt.when + " · " + appt.place) + '</p></div>' +
+      '</div>' +
+      dateChipsHTML() +
+      '<button class="btn primary" id="apptMoveConfirm" type="button">합의로 일정 변경</button>' +
+      '<p class="note" style="text-align:center">변경한 일정은 상대에게도 그대로 전해져요. 페널티는 없어요.</p>';
+
+    var sc = $("apptSheet").querySelector(".sheet");
+    if(sc) sc.scrollTop = 0;
+  }
+
+  $("apptBody").addEventListener("click", async function(e){
+    var dir = e.target.closest("[data-direct]");
+    if(dir){
+      var k = dir.getAttribute("data-direct");
+      Array.prototype.forEach.call(this.querySelectorAll('.opts[data-kind="' + k + '"] .opt'), function(o){
+        o.setAttribute("aria-pressed", "false");
+      });
+      dir.setAttribute("aria-pressed", "true");
+      var wrap = this.querySelector('[data-wrap="' + k + '"]');
+      if(wrap) wrap.hidden = false;
+      var inp = wrap ? wrap.querySelector("input") : null;
+      if(inp) inp.focus();
+      return;
+    }
+
+    var opt = e.target.closest(".opts .opt");
+    if(opt){
+      var group = opt.parentNode;
+      var kind = group.getAttribute("data-kind");
+      Array.prototype.forEach.call(group.querySelectorAll(".opt"), function(o){
+        o.setAttribute("aria-pressed", String(o === opt));
+      });
+      var v = opt.getAttribute("data-v");
+      pick[kind] = v;
+      if(kind === "time"){ selectedTime = v; var ti = this.querySelector('[data-input="time"]'); if(ti) ti.value = ""; }
+      if(kind === "place"){ selectedPlace = v; var pi = this.querySelector('[data-input="place"]'); if(pi) pi.value = ""; }
+      if(kind === "date"){ var di = this.querySelector('.date-input'); if(di) di.value = ""; }
+      var wrap = this.querySelector('[data-wrap="' + kind + '"]');
+      if(wrap){ wrap.hidden = true; var wi = wrap.querySelector("input"); if(wi) wi.value = ""; }
+      var dbtn = this.querySelector('[data-direct="' + kind + '"]');
+      if(dbtn) dbtn.setAttribute("aria-pressed", "false");
+      return;
+    }
+
+    if(e.target.closest("#apptConfirm")){
+      var ctx = apptCtx;
+      if(!ctx.item) return;
+      if(!String(pick.date || "").trim()) return toast("만날 날짜를 골라 주세요");
+      if(!String(pick.time || "").trim()) return toast("만날 시간을 골라 주세요");
+      var btn = e.target.closest("#apptConfirm");
+      btn.disabled = true; btn.textContent = "확정 중…";
+      try{
+        await Store.accept(ctx.item.id, ctx.proposal, pick.time, pick.place, pick.date);
+        await reloadAll();
+        var appt = apptList.filter(function(a){
+          return String(a.itemId) === String(ctx.item.id) &&
+                 (!ctx.proposal || String(a.pid) === String(ctx.proposal.id));
+        })[0];
+        if(appt) renderApptSheet(appt);
+        else closeSheet($("apptSheet"));
+        toast("약속 확정 · 무료로 잡았어요");
+      }catch(err){
+        btn.disabled = false; btn.textContent = "약속 확정";
+        toast(errText(err));
+      }
+      return;
+    }
+
+    if(e.target.closest("#apptMoveConfirm")){
+      if(!reschedCtx) return;
+      if(!String(pick.time || "").trim()) return toast("만날 시간을 골라 주세요");
+      var a = reschedCtx;
+      var changed = (a.when !== whenText(pick.date, pick.time) || a.place !== pick.place);
+      try{
+        await Store.reschedule(a, pick.date, pick.time, pick.place);
+        reschedCtx = null;
+        renderApptSheet(a);
+        toast(changed ? "합의로 일정 변경됨 · 페널티 없음" : "지금과 같은 일정이에요");
+      }catch(err){ toast(errText(err)); }
+      return;
+    }
+
+    if(e.target.closest("#apptResched")){ if(apptNow) openApptReschedule(apptNow); return; }
+
+    if(e.target.closest("#apptComplete")){
+      if(!apptNow || apptNow.check !== "pending") return;
+      try{
+        await Store.complete(apptNow);
+        renderApptSheet(apptNow);
+        toast("만남 완료 · 한줌 온도 +0.5°C");
+      }catch(err){ toast(errText(err)); }
+      return;
+    }
+
+    if(e.target.closest("#apptNoShow")){
+      if(!apptNow || apptNow.check !== "pending") return;
+      try{
+        await Store.noshow(apptNow);
+        renderApptSheet(apptNow);
+        toast("노쇼 신고 접수 · 상대 온도 -5°C · 7일 이용 제한");
+      }catch(err){ toast(errText(err)); }
+      return;
+    }
+
+    if(e.target.closest("#apptReview")){ if(apptNow) openReview(apptNow); return; }
+
+    if(e.target.closest("#apptClose")){ closeSheet($("apptSheet")); return; }
+
+    if(e.target.closest("#apptDone")){
+      var done = apptNow;
+      closeSheet($("apptSheet"));
+      if(done) setTimeout(function(){ openDetail(done.itemId); }, 40);
+    }
+  });
+
+  $("apptBody").addEventListener("input", function(e){
+    if(!e.target) return;
+    var k = e.target.getAttribute("data-input");
+    if(k === "time" || k === "place"){
+      var v = e.target.value.trim();
+      pick[k] = v;
+      var chipGroup = this.querySelector('.opts[data-kind="' + k + '"]');
+      if(chipGroup) Array.prototype.forEach.call(chipGroup.querySelectorAll(".opt"), function(o){ o.setAttribute("aria-pressed", "false"); });
+      var d = this.querySelector('[data-direct="' + k + '"]');
+      if(d) d.setAttribute("aria-pressed", "true");
+      return;
+    }
+    if(e.target.classList && e.target.classList.contains("date-input")){
+      var label = dateLabel(e.target.value);
+      if(label){
+        pick.date = label;
+        var g = this.querySelector('.opts[data-kind="date"]');
+        if(g) Array.prototype.forEach.call(g.querySelectorAll(".opt"), function(o){ o.setAttribute("aria-pressed", "false"); });
+        var db = this.querySelector('[data-direct="date"]');
+        if(db) db.setAttribute("aria-pressed", "true");
+      }
+    }
+  });
+
+  function renderApptSheet(appt){
+    apptNow = appt;
+    var st = appt.check || "pending";
+    var title, sub, chip, actions, note, extra = "";
+
+    if(appt.reviewed || appt.status === "reviewed"){
+      title = "후기까지 남겼어요";
+      sub = "이 나눔은 마무리됐어요. 고마워요!";
+      chip = '<span class="rule-chip ok">후기 완료</span>';
+      actions = '<button class="btn primary" id="apptDone" type="button">확인</button>';
+      note = "새 나눔을 올리면 이웃에게 바로 보여요.";
+    }else if(st === "done"){
+      var before = Math.round((appt.temp - DONE_TEMP) * 10) / 10;
+      title = "만남 완료로 남겼어요";
+      sub = "한줌 온도가 0.5°C 올라갔어요. 후기까지 남기면 마무리돼요.";
+      chip = '<span class="rule-chip ok">정상 완료</span>';
+      extra = '<div class="temp-step" style="margin-top:10px"><span>' + before.toFixed(1) +
+              '°C</span><span class="arrow">→</span><span class="to">' + Number(appt.temp).toFixed(1) + '°C</span></div>';
+      actions = '<button class="btn primary" id="apptReview" type="button">후기 남기기</button>' +
+                '<button class="btn ghost" id="apptDone" type="button" style="margin-top:9px">나중에 하기</button>';
+      note = "후기를 남기면 상대의 한줌 온도가 조금 더 올라가요.";
+    }else if(st === "noshow"){
+      title = "노쇼 신고를 접수했어요";
+      sub = "상대방 한줌 온도가 5°C 차감되고 7일 동안 이용이 제한돼요.";
+      chip = '<span class="rule-chip bad">노쇼 신고 접수</span>';
+      actions = '<button class="btn primary" id="apptDone" type="button">확인</button>';
+      note = "같은 일이 반복되면 이용이 더 제한될 수 있어요.";
+    }else{
+      title = "약속이 잡혔어요";
+      sub = "예약금 없이 무료로 잡았어요. 상대에게도 같은 약속이 보여요.";
+      chip = appt.moved
+        ? '<span class="rule-chip ok">합의로 일정 변경됨 · 페널티 없음</span>'
+        : '<span class="rule-chip">무료 약속 · 확정</span>';
+      extra = (appt.moved && appt.prevWhen)
+        ? '<p class="appt-with" style="margin-top:4px">이전 일정 · ' + esc(appt.prevWhen + (appt.prevPlace ? " · " + appt.prevPlace : "")) + '</p>'
+        : '';
+      actions =
+        '<button class="btn ghost" id="apptResched" type="button">일정 변경 (서로 합의 시 허용)</button>' +
+        '<button class="btn primary" id="apptComplete" type="button" style="margin-top:9px">만남 완료 · 후기 남기기</button>' +
+        '<button class="btn danger" id="apptNoShow" type="button" style="margin-top:9px">무단 노쇼 · 일방 취소 신고</button>' +
+        '<button class="btn-link" id="apptClose" type="button">닫기</button>';
+      note = "합의한 변경은 페널티 없음 · 노쇼만 신고";
+    }
+
+    $("apptBody").innerHTML = '' +
+      '<div class="sheet-head" style="margin-bottom:10px">' +
+        '<h2 class="sheet-title" id="apptTitle">' + title + '</h2>' +
+        '<p class="sheet-sub">' + sub + '</p>' +
+      '</div>' +
+      '<div class="appt-card">' +
+        '<div class="appt-check">' + icon("check") + '</div>' +
+        chip +
+        '<h3>' + esc(appt.title) + '</h3>' +
+        '<p class="appt-when">' + esc(appt.when) + ' · ' + esc(appt.place) + '</p>' +
+        '<p class="appt-with">' + esc(appt.owner) + ' · 매너 ' + Number(appt.temp).toFixed(1) + '°C</p>' +
+        (appt.terms ? '<p class="appt-with" style="margin-top:3px;color:#3F8A5C;font-weight:700">' + esc(appt.terms) + '</p>' : '') +
+        extra +
+      '</div>' +
+      ruleBoxHTML(st) +
+      '<div style="margin-top:13px">' + actions + '</div>' +
+      '<p class="note" style="text-align:center;margin:8px 2px 0">' + note + '</p>';
+
+    var sc = $("apptSheet").querySelector(".sheet");
+    if(sc) sc.scrollTop = 0;
+    if(!$("apptSheet").classList.contains("open")) openSheet("apptSheet");
+  }
+
+  function openApptConfirm(key){
+    var a = findApptByKey(key);
+    if(!a) return;
+    renderApptSheet(a);
+  }
+
   function ruleBoxHTML(mode){
     var cls = mode === "noshow" ? " warn" : (mode === "done") ? " ok" : "";
     var head = mode === "noshow" ? "노쇼 신고 접수"
@@ -3100,343 +4198,11 @@
     }
     return '<div class="rule-box' + cls + '">' +
       '<div class="rb-head"><span class="em">🤝</span>' + head + '</div>' +
-      rows +
-      (foot ? '<p class="rb-foot">' + foot + '</p>' : '') +
+      rows + (foot ? '<p class="rb-foot">' + foot + '</p>' : '') +
     '</div>';
   }
 
-  /* ---- 약속 카드 ---- */
-  function apptCardHTML(appt, chip, extra){
-    return '<div class="appt-card">' +
-      '<div class="appt-check">' + checkIcon() + '</div>' +
-      chip +
-      '<h3>' + esc(appt.title) + '</h3>' +
-      '<p class="appt-when">' + esc(appt.when) + ' · ' + esc(appt.place) + '</p>' +
-      '<p class="appt-with">' + esc(appt.owner) + ' · 매너 ' + appt.temp.toFixed(1) + '°C</p>' +
-      (appt.terms ? '<p class="appt-with" style="margin-top:3px;color:#3F8A5C;font-weight:700">' + esc(appt.terms) + '</p>' : '') +
-      (extra || '') +
-    '</div>';
-  }
-
-  /* ---- 잡은 약속 상태 ---- */
-  function apptStateText(a){
-    if(a.status === "reviewed") return { text:"후기 완료", color:"#1F6B42", bg:"#EAF6EE" };
-    if(a.check === "noshow")    return { text:"노쇼 신고", color:"#B4471F", bg:"#FCEFE8" };
-    if(a.check === "done")      return { text:"만남 완료", color:"#1F6B42", bg:"#EAF6EE" };
-    if(a.moved)                 return { text:"일정 변경", color:"#8A5F22", bg:"#FDF6E9" };
-    return { text:"약속 확정", color:"#1F6B42", bg:"#EAF6EE" };
-  }
-  function apptInfo(a){
-    if(a.check === "noshow") return { key:"bad", line:"노쇼 신고 접수 · 상대 온도 -5°C · 7일 제한" };
-    if(a.check === "done")   return { key:"ok",  line:"만남 완료 · 한줌 온도 +0.5°C" };
-    if(a.moved)              return { key:"moved", line:"합의로 일정 변경됨 · 페널티 없음" };
-    return { key:"pending", line:"무료 약속 · 노쇼 시 온도 -5°C · 7일 제한" };
-  }
-  function apptActionHTML(a){
-    var st = apptStateText(a);
-    if(a.status === "reviewed" || a.check === "noshow") return "";
-    if(a.check === "done"){
-      return '<button class="mini-btn" type="button" data-review="' + esc(apptKey(a)) + '">후기 쓰기</button>';
-    }
-    return '<button class="mini-btn" type="button" data-appt="' + esc(apptKey(a)) + '">만남 확인</button>';
-  }
-  function apptBadgeHTML(a){
-    var st = apptStateText(a);
-    return '<span class="pt-state" style="color:' + st.color + ';background:' + st.bg + '">' + st.text + '</span>';
-  }
-
-  /* ---- 확정된 약속 화면 ---- */
-  function renderApptSheet(appt){
-    apptNow = appt;
-    var st = appt.check || "pending";
-    var title, sub, chip, actions, note, extra = "";
-
-    if(st === "done"){
-      var before = Math.round((appt.temp - DONE_TEMP) * 10) / 10;
-      title = "만남 완료로 남겼어요";
-      sub = "한줌 온도가 0.5°C 올라갔어요. 후기까지 남기면 마무리돼요.";
-      chip = '<span class="rule-chip ok">정상 완료</span>';
-      extra = '<div class="temp-step" style="margin-top:10px"><span>' + before.toFixed(1) +
-              '°C</span><span class="arrow">→</span><span class="to">' + appt.temp.toFixed(1) + '°C</span></div>';
-      actions =
-        '<button class="btn primary" id="apptReview" type="button">후기 남기기</button>' +
-        '<button class="btn ghost" id="apptDone" type="button" style="margin-top:9px">나중에 하기</button>';
-      note = "후기를 남기면 상대의 한줌 온도가 조금 더 올라가요.";
-    }else if(st === "noshow"){
-      title = "노쇼 신고를 접수했어요";
-      sub = "상대방 한줌 온도가 5°C 차감되고 7일 동안 이용이 제한돼요.";
-      chip = '<span class="rule-chip bad">노쇼 신고 접수</span>';
-      actions = '<button class="btn primary" id="apptDone" type="button">확인</button>';
-      note = "같은 일이 반복되면 이용이 더 제한될 수 있어요.";
-    }else{
-      title = "약속이 잡혔어요";
-      sub = "예약금 없이 무료로 잡았어요. 상대에게도 같은 약속이 보여요.";
-      chip = appt.moved
-        ? '<span class="rule-chip ok">합의로 일정 변경됨 · 페널티 없음</span>'
-        : '<span class="rule-chip">무료 약속 · 확정</span>';
-      extra = (appt.moved && appt.prevWhen)
-        ? '<p class="appt-with" style="margin-top:4px">이전 일정 · ' + esc(appt.prevWhen + " · " + appt.prevPlace) + '</p>'
-        : '';
-      actions =
-        '<button class="btn ghost" id="apptResched" type="button">일정 변경 (서로 합의 시 허용)</button>' +
-        '<button class="btn primary" id="apptComplete" type="button" style="margin-top:9px">만남 완료 · 후기 남기기</button>' +
-        '<button class="btn danger" id="apptNoShow" type="button" style="margin-top:9px">무단 노쇼 · 일방 취소 신고</button>' +
-        '<button class="btn-link" id="apptClose" type="button">닫기</button>';
-      note = "합의한 변경은 페널티 없음 · 노쇼만 신고";
-    }
-
-    $("apptBody").innerHTML = '' +
-      '<div class="sheet-head" style="margin-bottom:10px">' +
-        '<h2 class="sheet-title" id="apptTitle">' + title + '</h2>' +
-        '<p class="sheet-sub">' + sub + '</p>' +
-      '</div>' +
-      apptCardHTML(appt, chip, extra) +
-      ruleBoxHTML(st) +
-      '<div style="margin-top:13px">' + actions + '</div>' +
-      '<p class="note" style="text-align:center;margin:8px 2px 0">' + note + '</p>';
-
-    var sc = $("apptSheet").querySelector(".sheet");
-    if(sc) sc.scrollTop = 0;
-    if(!$("apptSheet").classList.contains("open")) openSheet("apptSheet");
-  }
-
-  function openApptConfirm(key){
-    var a = findApptByKey(key) || findAppt(key);
-    if(!a) return;
-    renderApptSheet(a);
-  }
-
-  /* ---- 시간·장소 고르기 ---- */
-  function optGroupsHTML(times, places){
-    var custom = !!pick.time && times.indexOf(pick.time) === -1;
-    return '<span class="field-label">만날 시간</span>' +
-      '<div class="opts" data-kind="time">' +
-        times.map(function(t){
-          return '<button class="opt" type="button" data-v="' + esc(t) + '" aria-pressed="' + (t === pick.time) + '">' + esc(t) + '</button>';
-        }).join("") +
-      '</div>' +
-      '<div class="time-direct">' +
-        '<button class="opt" type="button" data-direct="time" aria-pressed="' + (custom ? 'true' : 'false') + '">✏️ 직접 입력</button>' +
-        '<input class="input time-input" id="timeInput" type="text" maxlength="30" placeholder="예: 토요일 오전 11시" autocomplete="off" aria-label="만날 시간 직접 입력" value="' + (custom ? esc(pick.time) : '') + '">' +
-      '</div>' +
-      '<span class="field-label">만날 장소</span>' +
-      '<div class="opts" data-kind="place">' +
-        places.map(function(p){
-          return '<button class="opt" type="button" data-v="' + esc(p) + '" aria-pressed="' + (p === pick.place) + '">' + esc(p) + '</button>';
-        }).join("") +
-      '</div>';
-  }
-
-  function openAppt(it, proposal){
-    apptCtx = { item:it, proposal: proposal || null };
-    reschedCtx = null;
-    var pTime  = proposal && proposal.time ? proposal.time : "";
-    var times  = uniq([pTime, it.when].concat(TIME_OPTS));
-    var places = uniq([it.place].concat(PLACE_OPTS));
-    pick.time  = pTime || it.when || times[0];
-    pick.place = it.place || places[0];
-
-    var who  = proposal ? proposal.by : it.owner;
-    var temp = proposal ? proposal.temp : it.temp;
-    var s = seatInfo(it);
-
-    var termsStrip = proposal
-      ? '<div class="appt-strip" style="margin-top:0;margin-bottom:10px">' +
-          '<div class="txt"><span class="k">수락할 제안 · ' + esc(proposal.by) + ' · ' + esc(proposal.ago) + '</span>' +
-            '<p>' + proposalTerms(proposal) + '</p>' +
-          '</div>' +
-        '</div>'
-      : '';
-
-    $("apptBody").innerHTML = '' +
-      '<div class="sheet-head">' +
-        '<h2 class="sheet-title" id="apptTitle">약속 잡기</h2>' +
-        '<p class="sheet-sub">' + esc(it.title) + ' · ' + esc(who) + ' · 매너 ' + temp.toFixed(1) + '°C' +
-          (s.total > 1 ? '<br>정원 ' + s.total + '명 · 지금 ' + s.done + '명 확정 · ' + s.left + '자리 남음' : '') +
-        '</p>' +
-      '</div>' +
-      termsStrip +
-      optGroupsHTML(times, places) +
-      ruleBoxHTML("before") +
-      '<button class="btn primary" id="apptConfirm" type="button" style="margin-top:11px">약속 확정</button>' +
-      '<p class="note" style="text-align:center;margin:8px 2px 0">예약금 없이 무료로 확정돼요.</p>';
-
-    openSheet("apptSheet");
-  }
-
-  /* ---- 일정 변경 (서로 합의 시) ---- */
-  function openApptReschedule(appt){
-    reschedCtx = appt;
-    var times  = uniq([appt.when].concat(TIME_OPTS));
-    var places = uniq([appt.place].concat(PLACE_OPTS));
-    pick.time  = appt.when;
-    pick.place = appt.place;
-
-    $("apptBody").innerHTML = '' +
-      '<div class="sheet-head" style="margin-bottom:12px">' +
-        '<h2 class="sheet-title" id="apptTitle">일정 변경</h2>' +
-        '<p class="sheet-sub">' + esc(appt.owner) + '님과 서로 합의한 변경이면 페널티가 없어요.</p>' +
-      '</div>' +
-      '<div class="appt-strip" style="margin-top:0;margin-bottom:12px">' +
-        '<div class="txt"><span class="k">지금 일정</span>' +
-          '<p>' + esc(appt.when + " · " + appt.place) + '</p></div>' +
-      '</div>' +
-      optGroupsHTML(times, places) +
-      '<button class="btn primary" id="apptMoveConfirm" type="button">합의로 일정 변경</button>' +
-      '<p class="note" style="text-align:center">변경한 일정은 상대에게도 그대로 전해져요. 페널티는 없어요.</p>';
-
-    var sc = $("apptSheet").querySelector(".sheet");
-    if(sc) sc.scrollTop = 0;
-  }
-
-  $("apptBody").addEventListener("click", function(e){
-    var dir = e.target.closest("[data-direct='time']");
-    if(dir){
-      var ti = $("timeInput");
-      var cur = ti ? ti.value.trim() : "";
-      Array.prototype.forEach.call(document.querySelectorAll('#apptBody .opts[data-kind="time"] .opt'), function(o){
-        o.setAttribute("aria-pressed", "false");
-      });
-      dir.setAttribute("aria-pressed", "true");
-      pick.time = cur;
-      if(ti) ti.focus();
-      return;
-    }
-
-    var opt = e.target.closest(".opts .opt");
-    if(opt){
-      var group = opt.parentNode;
-      Array.prototype.forEach.call(group.querySelectorAll(".opt"), function(o){
-        o.setAttribute("aria-pressed", String(o === opt));
-      });
-      pick[group.getAttribute("data-kind")] = opt.getAttribute("data-v");
-      if(group.getAttribute("data-kind") === "time"){
-        var inp = $("timeInput");
-        if(inp) inp.value = "";
-        var db = document.querySelector("#apptBody [data-direct='time']");
-        if(db) db.setAttribute("aria-pressed", "false");
-      }
-      return;
-    }
-
-    if(e.target.closest("#apptConfirm")){
-      var ctx = apptCtx;
-      if(!ctx.item) return;
-      if(!String(pick.time || "").trim()){
-        toast("만날 시간을 골라 주세요");
-        var t0 = $("timeInput");
-        if(t0) t0.focus();
-        return;
-      }
-      var pr = ctx.proposal;
-      var appt = {
-        itemId: ctx.item.id,
-        pid: pr ? pr.id : ("direct-" + ctx.item.id),
-        title: ctx.item.title,
-        owner: pr ? pr.by : ctx.item.owner,
-        av: pr ? (pr.av || "🌿") : (ctx.item.emoji || "🌿"),
-        temp: pr ? pr.temp : ctx.item.temp,
-        when: pick.time,
-        place: pick.place,
-        emoji: ctx.item.emoji,
-        tint: ctx.item.tint,
-        status: "booked",
-        check: "pending",
-        moved: false,
-        tags: [],
-        terms: pr ? (pr.method === "swap" ? "🔄 " + (pr.want || "물물교환") : "💵 " + (pr.amount ? won(pr.amount) : "가격 협의")) : ""
-      };
-      for(var ai = appts.length - 1; ai >= 0; ai--){
-        if(apptKey(appts[ai]) === apptKey(appt)) appts.splice(ai, 1);
-      }
-      appts.unshift(appt);
-      if(pr){ pr.picked = true; pr.status = "수락됨"; }
-      var s = seatInfo(ctx.item);
-      renderApptSheet(appt);
-      renderFeed();
-      toast("약속 확정 · 무료로 잡았어요" + (s.total > 1 ? " · " + s.done + "/" + s.total + "명" : ""));
-      return;
-    }
-
-    if(e.target.closest("#apptMoveConfirm")){
-      if(!reschedCtx) return;
-      if(!String(pick.time || "").trim()){
-        toast("만날 시간을 골라 주세요");
-        var t1 = $("timeInput");
-        if(t1) t1.focus();
-        return;
-      }
-      var a = reschedCtx;
-      var changed = (a.when !== pick.time || a.place !== pick.place);
-      a.prevWhen = a.when;
-      a.prevPlace = a.place;
-      a.when = pick.time;
-      a.place = pick.place;
-      a.moved = changed;
-      reschedCtx = null;
-      renderApptSheet(a);
-      renderFeed();
-      toast(changed ? "합의로 일정 변경됨 · 페널티 없음" : "지금과 같은 일정이에요");
-      return;
-    }
-
-    if(e.target.closest("#apptResched")){
-      if(apptNow) openApptReschedule(apptNow);
-      return;
-    }
-
-    if(e.target.closest("#apptComplete")){
-      if(!apptNow || apptNow.check !== "pending") return;
-      apptNow.check = "done";
-      apptNow.temp = Math.round((apptNow.temp + DONE_TEMP) * 10) / 10;
-      renderApptSheet(apptNow);
-      renderFeed();
-      toast("만남 완료 · 한줌 온도 +0.5°C");
-      return;
-    }
-
-    if(e.target.closest("#apptNoShow")){
-      if(!apptNow || apptNow.check !== "pending") return;
-      apptNow.check = "noshow";
-      apptNow.status = "noshow";
-      renderApptSheet(apptNow);
-      renderFeed();
-      toast("노쇼 신고 접수 · 상대 온도 -5°C · 7일 이용 제한");
-      return;
-    }
-
-    if(e.target.closest("#apptReview")){
-      if(apptNow) openReview(apptNow);
-      return;
-    }
-
-    if(e.target.closest("#apptClose")){
-      closeSheet($("apptSheet"));
-      return;
-    }
-
-    if(e.target.closest("#apptDone")){
-      var done = apptNow;
-      closeSheet($("apptSheet"));
-      if(done) setTimeout(function(){ openDetail(done.itemId); }, 40);
-    }
-  });
-
-  $("apptBody").addEventListener("input", function(e){
-    if(!e.target || e.target.id !== "timeInput") return;
-    var v = e.target.value.trim();
-    var dir = document.querySelector("#apptBody [data-direct='time']");
-    var opts = document.querySelectorAll('#apptBody .opts[data-kind="time"] .opt');
-    if(dir) dir.setAttribute("aria-pressed", "true");
-    if(v){
-      pick.time = v;
-      Array.prototype.forEach.call(opts, function(o){ o.setAttribute("aria-pressed", "false"); });
-    }else{
-      pick.time = "";
-    }
-  });
-
-  /* ---------------- review ---------------- */
+  /* ---------------- 16. 후기 ---------------- */
   var REVIEW_TAGS = [
     { emo:"⏰", text:"시간 약속 잘 지켜요" },
     { emo:"🥬", text:"재료가 신선해요" },
@@ -3446,59 +4212,55 @@
 
   function openReview(appt){
     reviewTarget = { appt: appt, tags: [] };
-    var temp = appt.temp;
-
     $("reviewBody").innerHTML = '' +
       '<div class="sheet-head">' +
         '<h2 class="sheet-title" id="reviewTitle">후기 남기기</h2>' +
-        '<p class="sheet-sub">' + esc(appt.owner) + ' · 매너 ' + temp.toFixed(1) + '°C · ' + esc(appt.when) + ' · ' + esc(appt.place) + '</p>' +
+        '<p class="sheet-sub">' + esc(appt.owner) + ' · 매너 ' + Number(appt.temp).toFixed(1) + '°C · ' + esc(appt.when) + ' · ' + esc(appt.place) + '</p>' +
       '</div>' +
       '<span class="field-label">잘한 점을 골라 주세요 <span class="soft">· 여러 개도 좋아요</span></span>' +
       '<div class="review-tags">' +
         REVIEW_TAGS.map(function(t, i){
           return '<button class="rtag" type="button" data-i="' + i + '" aria-pressed="false">' +
             '<span class="emo">' + t.emo + '</span>' + t.text +
-            '<span class="chk">' + checkIcon() + '</span>' +
-          '</button>';
+            '<span class="chk">' + icon("check") + '</span></button>';
         }).join("") +
       '</div>' +
       '<button class="btn primary" id="reviewSend" type="button">후기 보내기</button>' +
       '<p class="note" style="text-align:center">후기를 받으면 상대의 매너 온도가 조금 올라가요.</p>';
-
     openSheet("reviewSheet");
   }
 
-  $("reviewBody").addEventListener("click", function(e){
+  $("reviewBody").addEventListener("click", async function(e){
     var tag = e.target.closest(".rtag");
     if(tag){
       var i = Number(tag.getAttribute("data-i"));
       var pressed = tag.getAttribute("aria-pressed") === "true";
       tag.setAttribute("aria-pressed", String(!pressed));
       if(!reviewTarget) return;
-      if(pressed){
-        reviewTarget.tags = reviewTarget.tags.filter(function(x){ return x !== i; });
-      }else{
-        reviewTarget.tags.push(i);
-      }
+      if(pressed) reviewTarget.tags = reviewTarget.tags.filter(function(x){ return x !== i; });
+      else reviewTarget.tags.push(i);
       return;
     }
-
     if(e.target.closest("#reviewSend")){
       if(!reviewTarget) return;
-      if(!reviewTarget.tags.length){
-        toast("한 가지만 골라 주세요");
-        return;
-      }
+      if(!reviewTarget.tags.length) return toast("한 가지만 골라 주세요");
       var appt = reviewTarget.appt;
       var before = appt.temp;
-      var after = Math.round((before + 0.2) * 10) / 10;
-
+      var after = Math.round((before + REVIEW_TEMP) * 10) / 10;
+      var tags = reviewTarget.tags.slice();
+      var btn = e.target.closest("#reviewSend");
+      btn.disabled = true; btn.textContent = "보내는 중…";
+      try{
+        await Store.review(appt, tags.map(function(i){ return REVIEW_TAGS[i].text; }));
+      }catch(err){
+        btn.disabled = false; btn.textContent = "후기 보내기";
+        return toast(errText(err));
+      }
       appt.temp = after;
+      appt.reviewed = true;
       appt.status = "reviewed";
-      appt.tags = reviewTarget.tags.slice();
       reviewTarget = null;
-
-      var chosen = appt.tags.map(function(i){ return REVIEW_TAGS[i].text; }).join(" · ");
+      var chosen = tags.map(function(i){ return REVIEW_TAGS[i].text; }).join(" · ");
 
       $("reviewBody").innerHTML = '' +
         '<div class="sheet-head" style="margin-bottom:12px">' +
@@ -3506,7 +4268,7 @@
           '<p class="sheet-sub">' + esc(appt.owner) + '님에게 한마디가 전해졌어요.</p>' +
         '</div>' +
         '<div class="appt-card">' +
-          '<div class="appt-check">' + checkIcon() + '</div>' +
+          '<div class="appt-check">' + icon("check") + '</div>' +
           '<p class="appt-kicker">매너 온도</p>' +
           '<div class="temp-step"><span>' + before.toFixed(1) + '°C</span><span class="arrow">→</span><span class="to">' + after.toFixed(1) + '°C</span></div>' +
           '<h3 style="margin-top:10px">' + esc(appt.title) + '</h3>' +
@@ -3514,18 +4276,15 @@
         '</div>' +
         '<p class="note" style="text-align:center">온도가 오르면 이웃이 더 편하게 나눔을 걸어요.</p>' +
         '<button class="btn primary" id="reviewDone" type="button" style="margin-top:4px">확인</button>';
-
-      renderFeed();
       return;
     }
-
     if(e.target.closest("#reviewDone")){
       closeSheet($("reviewSheet"));
       if(openLayer === $("detailSheet")) closeSheet($("detailSheet"));
     }
   });
 
-  /* ---------------- chat ---------------- */
+  /* ---------------- 17. 채팅 (견본) ---------------- */
   $("chatForm").addEventListener("submit", function(e){
     e.preventDefault();
     var input = $("chatInput");
@@ -3546,8 +4305,11 @@
     }, 700);
   });
 
-  /* ---------------- write ---------------- */
-  $("writeBtn").addEventListener("click", function(){ openSheet("writeSheet"); });
+  /* ---------------- 18. 글 올리기 ---------------- */
+  $("writeBtn").addEventListener("click", function(){
+    if(!requireLogin(function(){ openSheet("writeSheet"); })) return;
+    openSheet("writeSheet");
+  });
 
   $("catSeg").addEventListener("click", function(e){
     var btn = e.target.closest("button[data-cat]");
@@ -3581,8 +4343,6 @@
     });
     syncWriteMethod();
   });
-
-  var SEAT_MIN = 2, SEAT_MAX = 20;
 
   function syncSeatStepper(show){
     var box = $("seatStepper");
@@ -3620,24 +4380,132 @@
     if(!b) return;
     var d = b.id === "seatUp" ? 1 : (b.id === "seatDown" ? -1 : 0);
     if(!d) return;
-    var next = (state.seats || SEAT_MIN) + d;
-    state.seats = Math.min(SEAT_MAX, Math.max(SEAT_MIN, next));
+    state.seats = Math.min(SEAT_MAX, Math.max(SEAT_MIN, (state.seats || SEAT_MIN) + d));
     syncSeatStepper(true);
   });
 
-  var seq = 6;
+  /* 장소 종류 선택 */
+  $("placeSeg").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-place]");
+    if(!btn) return;
+    state.placeKind = btn.getAttribute("data-place");
+    Array.prototype.forEach.call(this.querySelectorAll("button"), function(b){
+      b.setAttribute("aria-pressed", String(b === btn));
+    });
+    var direct = $("wPlaceDirect");
+    direct.hidden = state.placeKind !== "etc";
+    if(state.placeKind === "etc") setTimeout(function(){ $("wPlaceInput").focus(); }, 60);
+    updatePlaceHint();
+  });
 
-  $("submitBtn").addEventListener("click", function(){
-    var title = $("wTitle").value.trim();
-    var when  = $("wWhen").value.trim();
-    var raw   = $("wPrice").value.trim();
-    var cat   = CATS[state.cat];
+  /* 날짜 칩 */
+  $("dateOpts").addEventListener("click", function(e){
+    var btn = e.target.closest(".opt");
+    if(!btn) return;
+    state.wDate = btn.getAttribute("data-date");
+    Array.prototype.forEach.call(this.querySelectorAll(".opt"), function(b){
+      b.setAttribute("aria-pressed", String(b === btn));
+    });
+    $("wDate").value = "";
+    $("wDateWrap").hidden = true;
+    var d = document.querySelector('#writeSheet [data-direct="date"]');
+    if(d) d.setAttribute("aria-pressed", "false");
+  });
 
-    if(!title){
-      toast("제목을 입력해 주세요");
-      $("wTitle").focus();
-      return;
+  $("wDate").addEventListener("input", function(){
+    var label = dateLabel(this.value);
+    if(!label) return;
+    $("wDateWrap").hidden = false;
+    state.wDate = label;
+    Array.prototype.forEach.call($("dateOpts").querySelectorAll(".opt"), function(b){
+      b.setAttribute("aria-pressed", "false");
+    });
+    var d = document.querySelector('#writeSheet [data-direct="date"]');
+    if(d) d.setAttribute("aria-pressed", "true");
+  });
+
+  /* 시간 칩 */
+  $("timeOpts").addEventListener("click", function(e){
+    var btn = e.target.closest(".opt");
+    if(!btn) return;
+    state.wTime = btn.getAttribute("data-time");
+    Array.prototype.forEach.call(this.querySelectorAll(".opt"), function(b){
+      b.setAttribute("aria-pressed", String(b === btn));
+    });
+    $("wTime").value = "";
+    $("wTimeWrap").hidden = true;
+    var d = document.querySelector('#writeSheet [data-direct="time"]');
+    if(d) d.setAttribute("aria-pressed", "false");
+  });
+
+  $("wTime").addEventListener("input", function(){
+    var v = this.value.trim();
+    if(v){
+      state.wTime = v;
+      Array.prototype.forEach.call($("timeOpts").querySelectorAll(".opt"), function(b){
+        b.setAttribute("aria-pressed", "false");
+      });
+      var d = document.querySelector('#writeSheet [data-direct="time"]');
+      if(d) d.setAttribute("aria-pressed", "true");
     }
+  });
+
+  $("wPlaceInput").addEventListener("input", updatePlaceHint);
+
+  document.querySelector('#writeSheet [data-direct="date"]').addEventListener("click", function(){
+    var on = this.getAttribute("aria-pressed") !== "true";
+    this.setAttribute("aria-pressed", String(on));
+    $("wDateWrap").hidden = !on;
+    if(!on) return;
+    Array.prototype.forEach.call($("dateOpts").querySelectorAll(".opt"), function(b){
+      b.setAttribute("aria-pressed", "false");
+    });
+    state.wDate = "";
+    $("wDate").focus();
+    try{ $("wDate").showPicker(); }catch(e){}
+  });
+  document.querySelector('#writeSheet [data-direct="time"]').addEventListener("click", function(){
+    var on = this.getAttribute("aria-pressed") !== "true";
+    this.setAttribute("aria-pressed", String(on));
+    $("wTimeWrap").hidden = !on;
+    if(!on) return;
+    Array.prototype.forEach.call($("timeOpts").querySelectorAll(".opt"), function(b){
+      b.setAttribute("aria-pressed", "false");
+    });
+    state.wTime = "";
+    $("wTime").focus();
+  });
+
+  function updatePlaceHint(){
+    var el = $("wPlaceHint");
+    if(!el) return;
+    el.textContent = "📍 " + (placeText() || "장소를 적어 주세요");
+  }
+
+  function placeText(){
+    var kind = state.placeKind;
+    if(kind === "etc"){
+      return ($("wPlaceInput").value || "").trim();
+    }
+    var typed = ($("wPlaceInput").value || "").trim();
+    if(typed) return typed;
+    if(kind === "apt") return state.apt + " 정문";
+    if(kind === "mart") return state.mart + " 입구";
+    return state.station + " 3번 출구";
+  }
+
+  $("submitBtn").addEventListener("click", async function(){
+    if(!me) return openAuth("signup", function(){ $("submitBtn").click(); });
+    var title = $("wTitle").value.trim();
+    var raw   = $("wPrice").value.trim();
+    var date  = state.wDate;
+    var time  = state.wTime;
+    var place = placeText();
+
+    if(!title) return toast("제목을 입력해 주세요");
+    if(!place) return toast("만날 장소를 적어 주세요");
+    if(!date) return toast("만날 날짜를 골라 주세요");
+    if(!time) return toast("만날 시간을 골라 주세요");
 
     var price = digits(raw);
     var want = "";
@@ -3649,89 +4517,77 @@
       }
     }
 
-    var timeText = when || "시간 협의";
-    var placeText = "장소 협의";
-    if(when.indexOf("·") > -1){
-      var wparts = when.split("·");
-      timeText  = wparts[0].trim() || "시간 협의";
-      placeText = wparts.slice(1).join("·").trim() || "장소 협의";
+    var btn = this;
+    btn.disabled = true; btn.textContent = "올리는 중…";
+    try{
+      await Store.createPost({
+        cat: state.cat, title: title, memo: "",
+        method: state.method, price: price, want: want,
+        slots: state.seats, date: date, time: time, place: place, placeKind: state.placeKind
+      });
+      $("wTitle").value = "";
+      $("wPrice").value = "";
+      $("wPlaceInput").value = "";
+      state.seats = 1;
+      Array.prototype.forEach.call(document.querySelectorAll("#seatSeg button"), function(b){
+        b.setAttribute("aria-pressed", String(b.getAttribute("data-seat") === "1"));
+      });
+      syncSeatStepper(false);
+      closeSheet($("writeSheet"));
+      await setScope(state.scope, false);
+      toast("올렸어요 · 이웃이 제안하면 [내 나눔]에서 골라요");
+    }catch(e){
+      toast(errText(e));
     }
-
-    var dist = state.scope === "apt" ? "같은 단지"
-             : state.scope === "station" ? "같은 역"
-             : state.scope === "mart" ? "마트 앞" : "내 동네";
-
-    var it = {
-      id:"n" + (seq++),
-      cat:state.cat,
-      title:title,
-      method:state.method,
-      price:price,
-      want:want,
-      when:timeText,
-      place:placeText,
-      status:{ text:"방금 등록", type:"open" },
-      dist:dist,
-      emoji:cat.def,
-      tint:cat.tint,
-      owner:"나",
-      temp:36.5,
-      seats: state.seats,
-      slots: state.seats > 1 ? state.seats + "명 나눔" : (state.method === "swap" ? "1:1 교환" : "1:1 나눔"),
-      scopes:[state.scope],
-      martName: state.scope === "mart" ? state.mart : "",
-      memo:"방금 올린 나눔이에요. 이웃이 제안하면 [내 나눔]에서 골라요."
-    };
-
-    items.unshift(it);
-    proposals[it.id] = [];
-    state.filter = "all";
-    Array.prototype.forEach.call(chips.querySelectorAll(".chip"), function(c){
-      c.setAttribute("aria-pressed", String(c.getAttribute("data-cat") === "all"));
-    });
-    renderFeed();
-    feed.scrollTop = 0;
-
-    $("wTitle").value = "";
-    $("wWhen").value = "";
-    $("wPrice").value = "";
-    state.seats = 1;
-    Array.prototype.forEach.call(document.querySelectorAll("#seatSeg button"), function(b){
-      b.setAttribute("aria-pressed", String(b.getAttribute("data-seat") === "1"));
-    });
-    syncSeatStepper(false);
-    closeSheet($("writeSheet"));
-    toast("올렸어요 · 이웃이 제안하면 [내 나눔]에서 골라요");
+    btn.disabled = false;
+    syncScopeUI();
   });
 
-  /* ---------------- mine ---------------- */
+  /* ---------------- 19. 내 나눔 ---------------- */
   function appointmentRow(a){
     var right = apptActionHTML(a) || apptBadgeHTML(a);
-    return '<div class="mine-item"><div class="t" style="--tint:' + a.tint + '">' + a.emoji + '</div>' +
+    return '<div class="mine-item"><div class="t" style="--tint:' + (a.tint || "#E7F6EC") + '">' + (a.emoji || "🌿") + '</div>' +
       '<div class="txt"><p>' + esc(a.title) + '</p><small>' + esc(a.owner + " · " + a.when + " · " + a.place) + '</small></div>' +
-      right +
-      '</div>';
+      right + '</div>';
   }
 
-  function renderMine(){
-    var mine = items.filter(function(it){ return it.owner === "나"; });
-    var html = "";
+  async function renderMine(){
+    if(!me){
+      $("mineBody").innerHTML =
+        '<div class="sheet-head"><h2 class="sheet-title" id="mineTitle">내 나눔</h2>' +
+        '<p class="sheet-sub">로그인하면 내 글·제안·약속을 모아 볼 수 있어요.</p></div>' +
+        '<div class="empty" style="margin:14px 0 16px"><span class="mascot-lg"></span><strong>아직 로그인 전이에요</strong>30초면 가입할 수 있어요.</div>' +
+        '<button class="btn primary" id="mineLogin" type="button">로그인 · 회원가입</button>';
+      $("mineLogin").addEventListener("click", function(){ closeSheet($("mineSheet"), true); setTimeout(function(){ openAuth("signup"); }, 60); });
+      openSheet("mineSheet");
+      return;
+    }
 
+    var mine, sent = sentList, appts = apptList;
+    try{ mine = await Store.myPosts(); }catch(e){ mine = []; }
+    try{ sent = await Store.myProposals(); }catch(e){ sent = sentList; }
+
+    var shiny = dbMode === "live"
+      ? '<span class="dbchip live">실시간 공유</span>'
+      : '<span class="dbchip">데모 모드</span>';
+
+    var html = "";
     html += '<div class="profile">' +
-      '<div class="av">예</div>' +
-      '<div class="txt"><p>예지님</p><small>' + esc(state.apt) + ' · 102동 주민 인증</small></div>' +
-      tempHTML(36.5) +
+      '<div class="av">' + esc((me.nickname || "나").slice(0,1)) + '</div>' +
+      '<div class="txt"><p>' + esc(me.nickname) + '</p><small>' + esc(state.apt) + ' · ' + esc(state.dong) + ' 인증</small></div>' +
+      tempHTML(me.temp) +
     '</div>';
+
+    html += '<p class="note" style="margin:-6px 2px 12px">' + shiny + '</p>';
 
     html += '<span class="field-label">내가 올린 나눔' + (mine.length ? " · " + mine.length + "건" : "") + '</span>';
     if(mine.length){
       html += '<div class="mine-list">' + mine.map(function(it){
-        var n = propCount(it.id);
-        var s = seatInfo(it);
-        var seatNote = s.total > 1 ? " · " + s.done + "/" + s.total + "명" : "";
+        var n = it.proposalCount;
+        var s = it.slots > 1 ? " · " + (it.acceptedCount || 0) + "/" + it.slots + "명" : "";
         return '<div class="mine-item" data-open="' + esc(it.id) + '" style="cursor:pointer">' +
-          '<div class="t" style="--tint:' + CATS[it.cat].tint + '">' + (it.emoji || CATS[it.cat].def) + '</div>' +
-          '<div class="txt"><p>' + esc(it.title) + '</p><small>' + esc(it.when + " · " + it.place + seatNote) + '</small></div>' +
+          '<div class="t" style="--tint:' + (it.tint || "#E7F6EC") + '">' + (it.emoji || "🌿") + '</div>' +
+          '<div class="txt"><p>' + esc(it.title) + '</p><small>' + esc(whenText(it.meetDate, it.meetTime) + " · " + (it.meetPlace || "장소 협의") + s) + '</small></div>' +
           (n
             ? '<button class="mini-btn" type="button" data-props="' + esc(it.id) + '">제안 ' + n + '</button>'
             : '<span class="flag">' + esc(statusOf(it).text) + '</span>') +
@@ -3744,12 +4600,12 @@
     if(sent.length){
       html += '<div style="height:14px"></div><span class="field-label">보낸 제안 · ' + sent.length + '건</span>' +
         '<div class="mine-list">' + sent.map(function(p){
-          var t = findItem(p.itemId);
+          var t = items.filter(function(x){ return x.id === String(p.postId); })[0];
           return '<div class="mine-item">' +
-            '<div class="t" style="--tint:' + (t ? t.tint : "#E7F6EC") + '">' + esc(t ? t.emoji : "🌿") + '</div>' +
-            '<div class="txt"><p>' + esc(t ? t.title : "나눔") + '</p>' +
-              '<small>' + proposalTerms(p) + ' · ' + esc(t ? t.owner : "") + '</small></div>' +
-            '<span class="flag">' + esc(p.picked ? "선택됨" : p.status) + '</span>' +
+            '<div class="t" style="--tint:' + ((t && t.tint) || "#E7F6EC") + '">' + esc((t && t.emoji) || "🌿") + '</div>' +
+            '<div class="txt"><p>' + esc((t && t.title) || (p.post && p.post.title) || "나눔") + '</p>' +
+              '<small>' + proposalTerms(p) + '</small></div>' +
+            '<span class="flag">' + esc(propStateText(p.status)) + '</span>' +
           '</div>';
         }).join("") + '</div>';
     }
@@ -3776,22 +4632,11 @@
 
   $("mineBody").addEventListener("click", function(e){
     var props = e.target.closest("[data-props]");
-    if(props){
-      e.stopPropagation();
-      openProps(props.getAttribute("data-props"));
-      return;
-    }
+    if(props){ e.stopPropagation(); openProps(props.getAttribute("data-props")); return; }
     var rev = e.target.closest("[data-review]");
-    if(rev){
-      var a = findApptByKey(rev.getAttribute("data-review"));
-      if(a) openReview(a);
-      return;
-    }
+    if(rev){ var a = findApptByKey(rev.getAttribute("data-review")); if(a) openReview(a); return; }
     var ap = e.target.closest("[data-appt]");
-    if(ap){
-      openApptConfirm(ap.getAttribute("data-appt"));
-      return;
-    }
+    if(ap){ openApptConfirm(ap.getAttribute("data-appt")); return; }
     var row = e.target.closest("[data-open]");
     if(row){
       var id = row.getAttribute("data-open");
@@ -3802,10 +4647,10 @@
 
   document.querySelector('[data-nav="home"]').addEventListener("click", function(){
     if(openLayer) closeSheet(openLayer);
-    feed.scrollTo({ top:0, behavior:"smooth" });
+    scrollTopSmooth();
   });
 
-  /* ---------------- 메인(랜딩) 화면 ---------------- */
+  /* ---------------- 20. 메인(랜딩) ---------------- */
   var landing = $("landing");
 
   function showLanding(){
@@ -3813,57 +4658,219 @@
     landing.hidden = false;
     landing.classList.remove("is-out");
     if(toastEl.classList.contains("show")) toastEl.classList.remove("show");
+    window.scrollTo(0, 0);
   }
-
   function showFeed(){
     landing.classList.add("is-out");
+    window.scrollTo(0, 0);
   }
 
   landing.addEventListener("click", function(e){
     var btn = e.target.closest("[data-go]");
     if(!btn) return;
     var scope = btn.getAttribute("data-go");
-    setScope(scope, false);
     showFeed();
+    setScope(scope, false);
     var msg = scope === "apt" ? state.apt + " 주민 글만 보여요"
             : scope === "station" ? state.station + " 기준으로 모았어요"
-            : scope === "mart" ? state.mart + " 앞 글만 모았어요"
-            : state.dong + " 반경 500m로 보여요";
-    /* 화면이 바뀌는 프레임과 겹치지 않게 토스트는 한 박자 미뤄 띄운다 */
+            : state.mart + " 앞 글만 모았어요";
     setTimeout(function(){ toast(msg); }, 90);
   });
 
   $("brandBtn").addEventListener("click", showLanding);
 
-  /* ---------------- init ---------------- */
-  syncScopeUI();
-  syncWriteMethod();
-  renderFeed();
+  /* ---------------- 21. 동네 인증 시트 ---------------- */
+  $("locBtn").addEventListener("click", function(){ openSheet("scopeSheet"); });
+  document.querySelector('[data-nav="scope"]').addEventListener("click", function(){ openSheet("scopeSheet"); });
 
-  window.__app = {
-    state:state,
-    items:items,
-    proposals:proposals,
-    appts:appts,
-    sent:sent,
-    setScope:function(s){ setScope(s, false); },
-    setFilter:function(f){
-      state.filter = f;
-      Array.prototype.forEach.call(chips.querySelectorAll(".chip"), function(c){
-        c.setAttribute("aria-pressed", String(c.getAttribute("data-cat") === f));
+  $("aptList").addEventListener("click", function(e){
+    var btn = e.target.closest(".pick");
+    if(!btn) return;
+    state.apt = btn.getAttribute("data-apt");
+    Array.prototype.forEach.call(this.querySelectorAll(".pick"), function(b){
+      b.setAttribute("aria-pressed", String(b === btn));
+      b.querySelector(".ok").textContent = b === btn ? "인증" : "선택";
+    });
+    closeSheet($("scopeSheet"), true);
+    setScope("apt", false);
+    toast(state.apt + " 주민으로 인증했어요");
+  });
+
+  $("stationList").addEventListener("click", function(e){
+    var btn = e.target.closest(".pick");
+    if(!btn) return;
+    state.station = btn.getAttribute("data-station");
+    Array.prototype.forEach.call(this.querySelectorAll(".pick"), function(b){
+      b.setAttribute("aria-pressed", String(b === btn));
+      b.querySelector(".ok").textContent = b === btn ? "인증" : "선택";
+    });
+    closeSheet($("scopeSheet"), true);
+    setScope("station", false);
+    toast(state.station + " 기준으로 모아 볼게요");
+  });
+
+  $("martList").addEventListener("click", function(e){
+    var btn = e.target.closest(".pick");
+    if(!btn) return;
+    state.mart = btn.getAttribute("data-mart");
+    Array.prototype.forEach.call(this.querySelectorAll(".pick"), function(b){
+      b.setAttribute("aria-pressed", String(b === btn));
+      b.querySelector(".ok").textContent = b === btn ? "인증" : "선택";
+    });
+    closeSheet($("scopeSheet"), true);
+    setScope("mart", false);
+    toast(state.mart + " 앞 글만 모아 볼게요");
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-gps]"), function(btn){
+    btn.addEventListener("click", function(){
+      var mode = btn.getAttribute("data-gps");
+      var label = btn.textContent;
+      if(!navigator.geolocation) return toast("이 브라우저에선 위치를 쓸 수 없어요");
+      btn.disabled = true;
+      btn.textContent = "위치 확인 중…";
+      navigator.geolocation.getCurrentPosition(
+        function(){
+          btn.disabled = false; btn.textContent = label;
+          closeSheet($("scopeSheet"), true);
+          setScope(mode, false);
+          toast(mode === "apt" ? "우리 단지 위치 확인 · " + state.apt + " 주민 인증"
+              : mode === "station" ? "가까운 역 확인 · " + state.station
+              : "가까운 마트 확인 · " + state.mart + " 앞");
+        },
+        function(){
+          btn.disabled = false; btn.textContent = label;
+          toast("위치를 가져오지 못했어요. 아래에서 직접 골라 주세요");
+        },
+        { enableHighAccuracy:true, timeout:8000, maximumAge:60000 }
+      );
+    });
+  });
+
+  /* ---------------- 22. 초기화 ---------------- */
+  async function reloadSent(){
+    if(!me) { sentList = []; return; }
+    try{
+      var rows = await Store.myProposals();
+      sentList = rows.filter(function(p){ return p.mine; });
+      apptList = buildAppts(rows);
+    }catch(e){ sentList = []; apptList = []; }
+  }
+
+  function buildAppts(rows){
+    var out = [];
+    (rows || []).forEach(function(p){
+      if(["accepted","changed","completed","noshow"].indexOf(p.status) < 0) return;
+      var post = p.post ? postRowToItem(p.post)
+               : items.filter(function(x){ return x.id === String(p.postId); })[0]
+               || SAMPLE.filter(function(x){ return x.id === String(p.postId); })[0];
+      if(!post) post = { id:String(p.postId), title:"나눔", meetDate:"", meetTime:"", meetPlace:"", emoji:"🌿", tint:"#E7F6EC" };
+      var iAmOwner = !!(me && (post.ownerId === me.id || p.ownerName === me.nickname));
+      var other = iAmOwner
+        ? { name:p.by, temp:p.temp, av:p.av }
+        : { name:(p.ownerName && p.ownerName !== me.nickname ? p.ownerName : post.owner), temp:p.ownerTemp || post.temp, av:post.emoji };
+      out.push(apptFromProposal(p, post, other));
+    });
+    return out;
+  }
+
+  function postRowToItem(r){
+    return {
+      id:String(r.id), ownerId:r.user_id, owner:"이웃", temp:36.5,
+      cat:r.cat, title:r.title, memo:r.memo||"",
+      method:r.method, price:r.price||0, want:r.want||"", slots:r.slots||1,
+      meetDate:r.meet_date||"", meetTime:r.meet_time||"", meetPlace:r.meet_place||"",
+      placeKind:r.place_kind||"etc", scope:r.scope,
+      emoji:(CATS[r.cat]||{}).def, tint:(CATS[r.cat]||{}).tint,
+      acceptedCount:r.accepted_count||0, proposalCount:r.proposal_count||0
+    };
+  }
+
+  async function reloadAll(){
+    await reloadSent();
+    await refreshFeed();
+    renderAcct();
+  }
+
+  async function detectMode(){
+    if(!sb) return "demo";
+    try{
+      var r = await sb.from("hanjum_posts").select("id").limit(1);
+      if(!r.error) return "live";
+      if(tableMissing(r.error)) return "demo";
+      return "demo";
+    }catch(e){ return "demo"; }
+  }
+
+  async function restoreSession(){
+    if(!sb) return null;
+    try{
+      var res = await sb.auth.getSession();
+      var session = res && res.data && res.data.session;
+      if(!session) return null;
+      me = { id: session.user.id, email: session.user.email, nickname:"이웃", temp:36.5 };
+      var prof = null;
+      try{ prof = await Store.loadProfile(); }catch(e){ prof = null; }
+      if(prof) applyProfile(prof);
+      else me.nickname = (session.user.email || "이웃").split("@")[0];
+      return me;
+    }catch(e){ return null; }
+  }
+
+  function greets(){
+    var h = new Date().getHours();
+    return h < 11 ? "좋은 아침이에요" : h < 17 ? "안녕하세요" : "오늘도 수고 많으셨어요";
+  }
+
+  async function boot(){
+    syncScopeUI();
+    syncWriteMethod();
+    renderFeed();
+    renderAcct();
+
+    initSupabase();
+    dbMode = await detectMode();
+    await restoreSession();
+    renderAcct();
+    await reloadAll();
+
+    if(sb){
+      sb.auth.onAuthStateChange(function(event, session){
+        if(event === "SIGNED_OUT"){
+          me = null; sentList = []; apptList = []; propCache = {};
+          renderAcct(); refreshFeed();
+        }
       });
-      renderFeed();
-    },
-    showLanding:showLanding,
-    showFeed:showFeed,
-    openSheet:openSheet,
-    openDetail:openDetail,
-    openProps:openProps,
-    openPropose:openPropose,
-    renderMine:renderMine,
-    closeAll:function(){ if(openLayer) closeSheet(openLayer); }
-  };
+    }
+
+    window.__app = {
+      state: state,
+      get items(){ return items; },
+      get me(){ return me; },
+      get dbMode(){ return dbMode; },
+      get sent(){ return sentList; },
+      get appts(){ return apptList; },
+      setScope:function(s){ return setScope(s, false); },
+      setFilter:function(f){
+        state.filter = f; syncChips(); renderFeed();
+      },
+      showLanding:showLanding,
+      showFeed:showFeed,
+      openSheet:openSheet,
+      closeSheet:function(){ if(openLayer) closeSheet(openLayer); },
+      openDetail:openDetail,
+      openAuth:openAuth,
+      openProps:openProps,
+      openAccount:openAccount,
+      renderMine:renderMine,
+      refresh:reloadAll,
+      greets:greets
+    };
+  }
+
+  boot();
 })();
+
 </script>
 </body>
 </html>
