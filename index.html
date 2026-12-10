@@ -52,6 +52,8 @@
 
   .app{
     position:relative;
+    height:100vh;            /* dvh 미지원 iOS(15.4 미만) 폴백 */
+    height:-webkit-fill-available;
     height:100dvh;
     max-width:430px;
     margin:0 auto;
@@ -224,7 +226,11 @@
     background:
       radial-gradient(125% 58% at 50% -4%, #DEF3E6 0%, #EFF8F1 42%, rgba(250,248,240,0) 74%),
       var(--bg);
-    overflow:hidden;
+    /* 작은 화면·큰 글자·가로 화면에서도 잘리지 않고 스크롤되도록 */
+    overflow-x:hidden;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+    touch-action:pan-y;
   }
   .landing[hidden]{ display:none; }
   /* 탭한 그 프레임에 display:none을 넣으면 렌더러가 죽는 사례가 있어
@@ -244,7 +250,7 @@
     display:flex;
     flex-direction:column;
     justify-content:space-evenly;
-    height:100%;
+    flex:1 0 auto;   /* 한 화면에 들어가면 채우고, 넘치면 그대로 늘어나 스크롤 */
     min-height:0;
   }
 
@@ -374,9 +380,10 @@
   .feed{
     flex:1 1 auto;
     min-height:0;
+    overflow-x:hidden;
     overflow-y:auto;
-    overscroll-behavior:contain;
     -webkit-overflow-scrolling:touch;
+    touch-action:pan-y;
     padding:13px 16px calc(96px + env(safe-area-inset-bottom));
     display:flex;
     flex-direction:column;
@@ -646,9 +653,11 @@
     position:absolute;
     left:0; right:0; bottom:0;
     max-height:92%;
+    overflow-x:hidden;
     overflow-y:auto;
-    overscroll-behavior:contain;
     -webkit-overflow-scrolling:touch;
+    touch-action:pan-y;
+    min-height:0;
     background:var(--sheet);
     border-radius:28px 28px 0 0;
     padding:10px 20px calc(22px + env(safe-area-inset-bottom));
@@ -1587,7 +1596,7 @@
   }
   .chat-head strong{ display:block; font-size:14.5px; letter-spacing:-.03em; }
   .chat-head small{ display:block; font-size:11px; color:var(--green); font-weight:600; margin-top:2px; }
-  .bubbles{ display:flex; flex-direction:column; gap:8px; margin-bottom:13px; max-height:36vh; overflow-y:auto; }
+  .bubbles{ display:flex; flex-direction:column; gap:8px; margin-bottom:13px; max-height:36vh; overflow-y:auto; -webkit-overflow-scrolling:touch; touch-action:pan-y; }
   .bubble{
     max-width:80%;
     padding:10px 13px;
