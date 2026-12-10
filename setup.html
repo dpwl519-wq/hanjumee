@@ -467,7 +467,7 @@ select table_name from information_schema.tables
 <script>
   var btn = document.getElementById('copyBtn');
   btn.addEventListener('click', function(){
-    var text = document.getElementById('sql').innerText;
+    var text = document.getElementById('sql').textContent;
     function ok(){ btn.textContent = '복사됐어요 ✓'; btn.classList.add('done');
       setTimeout(function(){ btn.textContent = 'SQL 복사'; btn.classList.remove('done'); }, 2200); }
     function fallback(){
