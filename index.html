@@ -747,6 +747,19 @@
     color:#7D876C;
   }
   .field-label .soft{ color:#ABB298; font-weight:600; }
+  .field-label .req{ color:var(--carrot); font-weight:800; margin-left:1px; }
+
+  /* 가입 화면: 아파트·역·마트는 셋 중 1곳만 고르면 된다 */
+  .loc-group{ margin:2px 0 2px; }
+  .loc-group-head{
+    margin:0 0 8px;
+    font-size:11.5px;
+    font-weight:700;
+    letter-spacing:-.02em;
+    color:#7D876C;
+  }
+  .loc-group-head .req{ color:var(--carrot); font-weight:800; margin-left:1px; }
+  .loc-group-head .soft{ color:#ABB298; font-weight:600; }
 
   .pick-list{
     display:flex;
@@ -3112,7 +3125,7 @@
       var stn = p.station_name != null ? String(p.station_name).trim() : state.station;
       var mrt = p.mart_name != null ? String(p.mart_name).trim() : state.mart;
       var local = { id: me.id, email: me.email, nickname:p.nickname, temp: p.temp || 36.5,
-        apt_name: apt || null, dong_name: p.dong_name || dongNameFrom(apt),
+        apt_name: apt || null, dong_name: p.dong_name || dongNameFrom(apt || stn || mrt, apt ? "apt" : (stn ? "station" : "mart")),
         station_name: stn || null, mart_name: mrt || null };
       try{ localStorage.setItem(PROFILE_KEY, JSON.stringify(local)); }catch(e){}
       if(dbMode === "live"){
@@ -3315,6 +3328,12 @@
     if(state.scope === "apt")     return { emoji:"🏢", name:state.apt, meta:"주민 인증" };
     if(state.scope === "station") return { emoji:"🚇", name:state.station, meta:"역 300m" };
     return { emoji:"🛒", name:state.mart, meta:"마트 앞" };
+  }
+
+  /* 아파트가 없으면 역·마트로 보여 준다 (셋 중 하나만 골라도 되는 가입 규칙) */
+  function placeLine(){
+    var pl = state.apt || state.station || state.mart || "";
+    return pl ? (pl + " · " + state.dong) : state.dong;
   }
 
   function syncScopeUI(){
@@ -3550,21 +3569,26 @@
     if(mode === "signup"){
       authHead("동네한줌 시작하기", "이메일과 닉네임만 있으면 30초면 끝나요.", true);
       html +=
+        '<div class="write-field"><label class="field-label" for="auEmail">이메일 <span class="req" aria-label="필수">*</span></label>' +
+          '<input class="input" id="auEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="' + esc(savedEmail()) + '"></div>' +
+        '<div class="write-field"><label class="field-label" for="auPass">비밀번호 <span class="req" aria-label="필수">*</span> <span class="soft">· 6자 이상</span></label>' +
+          '<input class="input" id="auPass" type="password" autocomplete="new-password" placeholder=""></div>' +
+        '<div class="write-field"><label class="field-label" for="auPass2">비밀번호 확인 <span class="req" aria-label="필수">*</span></label>' +
+          '<input class="input" id="auPass2" type="password" autocomplete="new-password" placeholder=""></div>' +
         '<div class="write-field">' +
-          '<label class="field-label" for="auNick">닉네임 <span class="soft">· 다시 뽑을 수 있어요</span></label>' +
+          '<label class="field-label" for="auNick">닉네임 <span class="req" aria-label="필수">*</span> <span class="soft">· 다시 뽑을 수 있어요</span></label>' +
           '<div class="nick-row">' +
             '<input class="input" id="auNick" type="text" maxlength="12" autocomplete="nickname" placeholder="예: 싱싱한대파">' +
             '<button class="dice" id="auDice" type="button" aria-label="닉네임 다시 뽑기">🎲</button>' +
           '</div>' +
         '</div>' +
-        locFieldHTML("au", "apt", state.apt) +
-        locFieldHTML("au", "station", state.station) +
-        locFieldHTML("au", "mart", state.mart) +
-        '<p class="field-hint">단지·역·마트 이름을 검색해서 고를 수 있어요. 목록에 없으면 직접 입력으로 써 주세요.</p>' +
-        '<div class="write-field"><label class="field-label" for="auEmail">이메일</label>' +
-          '<input class="input" id="auEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="' + esc(savedEmail()) + '"></div>' +
-        '<div class="write-field"><label class="field-label" for="auPass">비밀번호 <span class="soft">· 6자 이상</span></label>' +
-          '<input class="input" id="auPass" type="password" autocomplete="new-password" placeholder=""></div>' +
+        '<div class="loc-group">' +
+          '<p class="loc-group-head">내 동네 <span class="req" aria-label="필수">*</span> <span class="soft">· 아파트·역·마트 중 1곳 이상</span></p>' +
+          locFieldHTML("au", "apt", state.apt) +
+          locFieldHTML("au", "station", state.station) +
+          locFieldHTML("au", "mart", state.mart) +
+          '<p class="field-hint">이름으로 검색해 고르거나 직접 입력해도 돼요.</p>' +
+        '</div>' +
         '<p class="auth-err" id="authErr"></p>' +
         '<button class="btn primary" id="authGo" type="button">가입하고 시작하기</button>' +
         '<p class="note" style="text-align:center;margin-top:9px">가입하면 한줌 온도 36.5°C로 시작해요.</p>';
@@ -3684,17 +3708,31 @@
   async function submitAuth(){
     var email = (($("auEmail") || {}).value || "").trim();
     var pass  = (($("auPass") || {}).value) || "";
+    var pass2 = (($("auPass2") || {}).value) || "";
     var signup = authMode === "signup";
     var nick = (($("auNick") || {}).value || "").trim();
     var apt  = (($("auApt") || {}).value || "").trim();
     var stn  = (($("auStation") || {}).value || "").trim();
     var mrt  = (($("auMart") || {}).value || "").trim();
+    var errBox = $("authErr");
+    if(errBox) errBox.textContent = "";
 
     if(!validEmail(email)) return authFail("이메일 형식을 확인해 주세요");
     if(pass.length < 6) return authFail("비밀번호는 6자 이상으로 정해 주세요");
+    if(signup && pass !== pass2) return authFail("두 비밀번호가 달라요");
     if(signup && !nick) return authFail("닉네임을 적어 주세요");
-    if(signup && !apt) return authFail("우리 아파트를 골라 주세요");
+    /* 아파트·역·마트는 셋 중 하나만 골라도 가입된다 */
+    if(signup && !apt && !stn && !mrt) return authFail("아파트·역·마트 중 하나는 골라 주세요");
     if(!sb) return authFail("연결을 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요");
+
+    /* 고른 곳을 기준으로 동네 이름과 처음 보는 범위를 정한다 (아파트가 없으면 역·마트) */
+    var placeKind = apt ? "apt" : (stn ? "station" : (mrt ? "mart" : "apt"));
+    var dong = dongNameFrom(apt || stn || mrt, placeKind);
+    if(signup){
+      /* 가입할 때 적은 값이 그대로 내 동네가 된다 (비워 둔 곳은 비운 채로) */
+      state.apt = apt; state.station = stn; state.mart = mrt;
+      state.dong = dong; state.scope = placeKind;
+    }
 
     authBtn(true, signup ? "가입 중…" : "로그인 중…", signup ? "가입하고 시작하기" : "로그인");
 
@@ -3706,7 +3744,7 @@
           password: pass,
           options: {
             emailRedirectTo: RECOVER_URL,
-            data: { nickname:nick, apt_name:apt, station_name:stn, mart_name:mrt, dong_name:dongNameFrom(apt) }
+            data: { nickname:nick, apt_name:apt, station_name:stn, mart_name:mrt, dong_name:dong }
           }
         });
         if(su.error) throw su.error;
@@ -3718,7 +3756,7 @@
           return;
         }
         rememberEmail(email);
-        await afterAuth(su.data.user, { nickname:nick, apt_name:apt, station_name:stn, mart_name:mrt, dong_name:dongNameFrom(apt) });
+        await afterAuth(su.data.user, { nickname:nick, apt_name:apt, station_name:stn, mart_name:mrt, dong_name:dong });
       }else{
         var si = await sb.auth.signInWithPassword({ email: email, password: pass });
         if(si.error) throw si.error;
@@ -3886,7 +3924,7 @@
           apt_name: profileSeed.apt_name,
           station_name: profileSeed.station_name,
           mart_name: profileSeed.mart_name,
-          dong_name: profileSeed.dong_name || dongNameFrom(profileSeed.apt_name)
+          dong_name: profileSeed.dong_name || dongNameFrom(profileSeed.apt_name || profileSeed.station_name || profileSeed.mart_name)
         });
         applyProfile(saved);
       }catch(e){
@@ -3894,7 +3932,7 @@
         me.apt_name = profileSeed.apt_name;
         me.station_name = profileSeed.station_name || null;
         me.mart_name = profileSeed.mart_name || null;
-        me.dong_name = profileSeed.dong_name || dongNameFrom(profileSeed.apt_name);
+        me.dong_name = profileSeed.dong_name || dongNameFrom(profileSeed.apt_name || profileSeed.station_name || profileSeed.mart_name);
         // 테이블이 아직 없어도 로컬 프로필로 계속 쓸 수 있게
         try{ localStorage.setItem(PROFILE_KEY, JSON.stringify({
           id:me.id, email:me.email, nickname:me.nickname, temp:36.5,
@@ -3912,8 +3950,8 @@
     return { needsProfile: needsProfile };
   }
 
-  function dongNameFrom(apt){
-    var s = String(apt || "").trim();
+  function dongNameFrom(place, kind){
+    var s = String(place || "").trim();
     if(!s) return "여의도동";
     /* 내장 목록에 있으면 '영등포구 여의도동' 같은 정보에서 동 이름만 뽑아 쓴다 */
     var hit = null;
@@ -3925,6 +3963,18 @@
     }
     if(s.indexOf("여의도") >= 0) return "여의도동";
     if(/동$/.test(s)) return s;
+    /* 역 이름: '합정역' → '합정동' */
+    if(kind === "station" || /역$/.test(s)){
+      var st = s.replace(/역$/, "").trim();
+      if(st && st !== s) return /동$/.test(st) ? st : st + "동";
+    }
+    /* 마트 이름: '코스트코 양평점' → '양평동' (짐작이 안 되면 기본 동네) */
+    if(kind === "mart"){
+      var toks = s.replace(/(지점|점)$/, "").trim().split(/\s+/);
+      var last = toks.length > 1 ? toks[toks.length - 1] : "";
+      if(last && last.length <= 4) return /동$/.test(last) ? last : last + "동";
+      return "여의도동";
+    }
     return s + "동";
   }
 
@@ -3974,7 +4024,7 @@
       '</div>' +
       '<div class="profile">' +
         '<div class="av">' + esc((me.nickname || "나").slice(0,1)) + '</div>' +
-        '<div class="txt"><p>' + esc(me.nickname) + '</p><small>' + esc(state.apt) + ' · ' + esc(state.dong) + '</small></div>' +
+        '<div class="txt"><p>' + esc(me.nickname) + '</p><small>' + esc(placeLine()) + '</small></div>' +
         tempHTML(me.temp) +
       '</div>' +
       '<div class="info-panel" style="margin-bottom:12px">' +
@@ -4038,9 +4088,9 @@
       try{
         var saved = await Store.saveProfile({
           nickname: nick, apt_name: apt, station_name: stn, mart_name: mrt,
-          dong_name: apt ? dongNameFrom(apt) : state.dong
+          dong_name: (apt || stn || mrt) ? dongNameFrom(apt || stn || mrt, apt ? "apt" : (stn ? "station" : "mart")) : state.dong
         });
-        applyProfile(saved || { nickname:nick, apt_name:apt, station_name:stn, mart_name:mrt, dong_name:dongNameFrom(apt), temp:me.temp });
+        applyProfile(saved || { nickname:nick, apt_name:apt, station_name:stn, mart_name:mrt, dong_name:(apt || stn || mrt) ? dongNameFrom(apt || stn || mrt, apt ? "apt" : (stn ? "station" : "mart")) : state.dong, temp:me.temp });
         renderAcct();
         syncScopeUI();
         var backAccount = authDraft.fromAccount;
@@ -5239,7 +5289,7 @@
     var html = "";
     html += '<div class="profile">' +
       '<div class="av">' + esc((me.nickname || "나").slice(0,1)) + '</div>' +
-      '<div class="txt"><p>' + esc(me.nickname) + '</p><small>' + esc(state.apt) + ' · ' + esc(state.dong) + ' 인증</small></div>' +
+      '<div class="txt"><p>' + esc(me.nickname) + '</p><small>' + esc(placeLine()) + ' 인증</small></div>' +
       tempHTML(me.temp) +
     '</div>';
 
