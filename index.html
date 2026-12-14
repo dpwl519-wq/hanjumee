@@ -2328,6 +2328,19 @@
   .rtag[aria-pressed="true"]{ background:var(--pick-bg); border-color:var(--pick-line); color:var(--pick-ink); box-shadow:none; }
   .rtag[aria-pressed="true"] .chk{ background:var(--green); border-color:var(--green); }
 
+  /* 채팅 */
+  .tab{ position:relative; }
+  .tab-badge{
+    position:absolute; top:4px; left:50%; margin-left:6px;
+    min-width:18px; height:18px; padding:0 5px; border-radius:999px;
+    background:#C0532A; color:#fff; font-size:11px; font-weight:800; line-height:18px; text-align:center;
+    box-shadow:0 0 0 2px var(--bg);
+  }
+  .tab-badge[hidden]{ display:none; }
+  .chat-empty{ margin:auto 8px; padding:14px; border:1.5px dashed var(--soft-line); border-radius:16px; text-align:center; font-size:13px; color:var(--muted); line-height:1.5; }
+  .unread{ min-width:22px; height:22px; padding:0 7px; border-radius:999px; background:#C0532A; color:#fff; font-size:12px; font-weight:800; line-height:22px; text-align:center; flex:none; }
+  .mine-item .txt .soft{ font-weight:500; color:var(--muted); }
+
   /* 사진 */
   .photo-field{ display:flex; }
   .photo-pick{
@@ -2483,6 +2496,7 @@
       올리기
     </button>
     <button class="tab" type="button" data-nav="mine">
+      <span class="tab-badge" id="mineBadge" hidden></span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.2s-7.4-4.6-7.4-9.9A4.1 4.1 0 0 1 12 7a4.1 4.1 0 0 1 7.4 3.3c0 5.3-7.4 9.9-7.4 9.9Z"/></svg>
       내 나눔
     </button>
@@ -2673,9 +2687,7 @@
           <small id="chatMeta">여의도동 인증 · 매너 38.2°C</small>
         </div>
       </div>
-      <div class="bubbles" id="bubbles">
-        <div class="bubble">안녕하세요! 나눔 글 보고 연락드려요 :)</div>
-      </div>
+      <div class="bubbles" id="bubbles" aria-live="polite"></div>
       <form class="chat-form" id="chatForm">
         <input class="input" id="chatInput" type="text" placeholder="메시지 보내기" autocomplete="off" aria-label="메시지">
         <button class="send" type="submit" aria-label="보내기">
@@ -4764,15 +4776,15 @@
     var chatBtn = $("chatBtn");
     if(chatBtn){
       chatBtn.addEventListener("click", function(){
-        $("chatName").textContent = it.owner;
-        $("chatAvatar").textContent = it.emoji || cat.def;
-        $("chatMeta").textContent = scopeLabel(it) + " 인증 · 매너 " + Number(it.temp).toFixed(1) + "°C";
-        $("bubbles").innerHTML = '<div class="bubble">안녕하세요! ' + esc(it.title) + ' 글 보고 연락드려요 :)</div>';
-        openSheet("chatSheet");
-        setTimeout(function(){
-          var input = $("chatInput");
-          if(input && window.matchMedia("(pointer: fine)").matches) input.focus();
-        }, 340);
+        var go = function(){
+          openChat({
+            postId: it.id, title: it.title, emoji: it.emoji || cat.def,
+            otherId: it.ownerId || ("name:" + it.owner), otherName: it.owner,
+            meta: scopeLabel(it) + " · 매너 " + Number(it.temp).toFixed(1) + "°C"
+          });
+        };
+        if(!requireLogin(go)) return;
+        go();
       });
     }
 
@@ -5017,10 +5029,42 @@
     return propCache[postId];
   }
 
+  /* ---------------- 새 소식 표시 (받은 제안 · 안 읽은 채팅) ---------------- */
+  var SEEN_KEY = "hanjum.seenProps.v1";
+  function seenProps(){ try{ return JSON.parse(localStorage.getItem(SEEN_KEY)) || {}; }catch(e){ return {}; } }
+  function markPropsSeen(it){
+    if(!it) return;
+    var s0 = seenProps(); s0[it.id] = it.proposalCount || 0;
+    try{ localStorage.setItem(SEEN_KEY, JSON.stringify(s0)); }catch(e){}
+  }
+  var badgeBusy = false;
+  async function updateBadge(){
+    var el = $("mineBadge");
+    if(!el) return;
+    if(!me){ el.hidden = true; document.title = "동네한줌"; return; }
+    if(badgeBusy) return;
+    badgeBusy = true;
+    var n = 0, s0 = seenProps();
+    try{
+      var mine = await Store.myPosts();
+      mine.forEach(function(it){ n += Math.max(0, (it.proposalCount || 0) - (s0[it.id] || 0)); });
+    }catch(e){}
+    try{ n += await Chat.unread(); }catch(e){}
+    badgeBusy = false;
+    el.hidden = n <= 0;
+    el.textContent = n > 9 ? "9+" : String(n);
+    $("mineBadge").parentNode.setAttribute("aria-label", n > 0 ? "내 나눔 · 새 소식 " + n + "개" : "내 나눔");
+    document.title = n > 0 ? "(" + n + ") 동네한줌" : "동네한줌";
+  }
+  setInterval(function(){ if(document.visibilityState === "visible") updateBadge(); }, 30000);
+  document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible") updateBadge(); });
+
   async function openProps(id){
     var it = items.filter(function(x){ return x.id === id; })[0];
     if(!it) return;
     var list = await loadProposals(id);
+    markPropsSeen({ id: it.id, proposalCount: Math.max(list.length, it.proposalCount || 0) });
+    updateBadge();
     var total = it.slots || 1;
     var accepted = list.filter(function(p){ return p.status === "accepted" || p.status === "changed" || p.status === "completed"; }).length;
     var left = Math.max(0, total - accepted);
@@ -5543,24 +5587,173 @@
   });
 
   /* ---------------- 17. 채팅 (견본) ---------------- */
-  $("chatForm").addEventListener("submit", function(e){
+  /* ---------------- 채팅 (글마다 글쓴이 ↔ 이웃 1:1) ---------------- */
+  var CHAT_KEY = "hanjum.chat.v1";
+  var chatNow = null, chatTimer = null, chatBroken = false;
+
+  function chatLocal(){ try{ return JSON.parse(localStorage.getItem(CHAT_KEY)) || []; }catch(e){ return []; } }
+  function chatLocalSave(list){ try{ localStorage.setItem(CHAT_KEY, JSON.stringify(list)); }catch(e){} }
+  function myKey(){ return (me && me.id) || "me"; }
+
+  var Chat = {
+    load: async function(c){
+      if(dbMode === "live"){
+        var res = await sb.from("hanjum_messages").select("*")
+          .eq("post_id", Number(c.postId))
+          .or("sender_id.eq." + c.otherId + ",receiver_id.eq." + c.otherId)
+          .order("created_at", { ascending:true }).limit(300);
+        if(res.error) throw res.error;
+        return (res.data || []).map(function(m){ return { mine: m.sender_id === me.id, body: m.body, at: m.created_at }; });
+      }
+      return chatLocal().filter(function(m){
+        return String(m.postId) === String(c.postId) &&
+          ((m.from === myKey() && m.to === c.otherId) || (m.from === c.otherId && m.to === myKey()));
+      }).map(function(m){ return { mine: m.from === myKey(), body: m.body, at: m.at }; });
+    },
+    send: async function(c, body){
+      if(dbMode === "live"){
+        var res = await sb.from("hanjum_messages").insert({
+          post_id: Number(c.postId), sender_id: me.id, receiver_id: c.otherId, body: body
+        });
+        if(res.error) throw res.error;
+        return;
+      }
+      var list = chatLocal();
+      list.push({ postId: String(c.postId), title: c.title, emoji: c.emoji, otherName: c.otherName,
+                  from: myKey(), to: c.otherId, body: body, at: Date.now(), read: true });
+      chatLocalSave(list);
+    },
+    markRead: async function(c){
+      if(dbMode !== "live") return;
+      try{
+        await sb.from("hanjum_messages").update({ read_at: new Date().toISOString() })
+          .eq("post_id", Number(c.postId)).eq("sender_id", c.otherId).eq("receiver_id", me.id).is("read_at", null);
+      }catch(e){}
+    },
+    /* 내 대화 목록: 글 + 상대 단위로 묶기 */
+    threads: async function(){
+      if(!me) return [];
+      var rows;
+      if(dbMode === "live"){
+        var res = await sb.from("hanjum_messages").select("*").order("created_at", { ascending:false }).limit(300);
+        if(res.error) throw res.error;
+        rows = (res.data || []).map(function(m){
+          var mine = m.sender_id === me.id;
+          return { postId: String(m.post_id), other: mine ? m.receiver_id : m.sender_id, body: m.body, at: m.created_at,
+                   unread: !mine && !m.read_at };
+        });
+        var postIds = uniq(rows.map(function(r){ return r.postId; }));
+        var others = uniq(rows.map(function(r){ return r.other; }));
+        var posts = {};
+        if(postIds.length){
+          var pr = await sb.from("hanjum_posts").select("id,title,cat,photo_url").in("id", postIds.map(Number));
+          if(!pr.error) (pr.data || []).forEach(function(p0){ posts[String(p0.id)] = p0; });
+        }
+        var profs = await Store.profiles(others);
+        rows.forEach(function(r){
+          var p0 = posts[r.postId] || {};
+          r.title = p0.title || "지운 글"; r.emoji = (CATS[p0.cat] || CATS.veg).def;
+          r.otherName = profs[r.other] ? profs[r.other].nickname : "이웃";
+          r.temp = profs[r.other] ? Number(profs[r.other].temp) : 36.5;
+        });
+      }else{
+        rows = chatLocal().slice().reverse().map(function(m){
+          var mine = m.from === myKey();
+          return { postId: m.postId, other: mine ? m.to : m.from, body: m.body, at: m.at, unread: !mine && !m.read,
+                   title: m.title, emoji: m.emoji, otherName: m.otherName, temp: 36.5 };
+        });
+      }
+      var seen = {}, out = [];
+      rows.forEach(function(r){
+        var k = r.postId + "|" + r.other;
+        if(!seen[k]){ seen[k] = Object.assign({ unreadCount: 0 }, r); out.push(seen[k]); }
+        if(r.unread) seen[k].unreadCount++;
+      });
+      return out;
+    },
+    unread: async function(){
+      if(!me || dbMode !== "live" || chatBroken) return 0;
+      var res = await sb.from("hanjum_messages").select("id", { count:"exact", head:true })
+        .eq("receiver_id", me.id).is("read_at", null);
+      if(res.error){ if(tableMissing(res.error)) chatBroken = true; return 0; }
+      return res.count || 0;
+    }
+  };
+
+  function renderBubbles(list){
+    var box = $("bubbles");
+    if(!list.length){
+      box.innerHTML = '<p class="chat-empty">' + (dbMode === "live"
+        ? "먼저 인사를 건네 보세요. 만날 시간이나 장소를 여기서 맞추면 돼요."
+        : "데모 모드라서 메시지는 이 기기에만 저장되고, 상대에게는 가지 않아요.") + '</p>';
+      return;
+    }
+    box.innerHTML = list.map(function(m){
+      return '<div class="bubble' + (m.mine ? ' me' : '') + '">' + esc(m.body) + '</div>';
+    }).join("");
+    box.scrollTop = box.scrollHeight;
+  }
+
+  async function refreshChat(first){
+    if(!chatNow) return;
+    var c = chatNow;
+    try{
+      var list = await Chat.load(c);
+      if(chatNow !== c) return;
+      var sig = list.length + "|" + (list.length ? list[list.length - 1].body : "");
+      if(first || sig !== c.sig){ c.sig = sig; renderBubbles(list); }
+      if(first && !list.length && !$("chatInput").value) $("chatInput").value = "안녕하세요! " + c.title + " 글 보고 연락드려요";
+      Chat.markRead(c);
+    }catch(e){
+      if(tableMissing(e)){
+        chatBroken = true;
+        $("bubbles").innerHTML = '<p class="chat-empty">채팅이 아직 준비 안 됐어요. 관리자가 DB 설정(setup.html)을 마치면 쓸 수 있어요.</p>';
+      }else if(first) toast(errText(e));
+    }
+  }
+
+  function stopChatPoll(){ if(chatTimer){ clearInterval(chatTimer); chatTimer = null; } }
+
+  function openChat(c){
+    chatNow = c;
+    $("chatName").textContent = c.otherName;
+    $("chatAvatar").textContent = c.emoji || "🌿";
+    $("chatMeta").textContent = c.title + (c.meta ? " · " + c.meta : "");
+    $("chatInput").value = "";
+    $("bubbles").innerHTML = "";
+    openSheet("chatSheet");
+    refreshChat(true);
+    stopChatPoll();
+    if(dbMode === "live"){
+      chatTimer = setInterval(function(){
+        if(!$("chatSheet").classList.contains("open")){ stopChatPoll(); chatNow = null; return; }
+        refreshChat(false);
+      }, 4000);
+    }
+    setTimeout(function(){
+      var input = $("chatInput");
+      if(input && window.matchMedia("(pointer: fine)").matches) input.focus();
+    }, 340);
+  }
+
+  $("chatForm").addEventListener("submit", async function(e){
     e.preventDefault();
     var input = $("chatInput");
     var text = input.value.trim();
-    if(!text) return;
-    var bubble = document.createElement("div");
-    bubble.className = "bubble me";
-    bubble.textContent = text;
-    $("bubbles").appendChild(bubble);
-    input.value = "";
-    $("bubbles").scrollTop = $("bubbles").scrollHeight;
-    setTimeout(function(){
-      var reply = document.createElement("div");
-      reply.className = "bubble";
-      reply.textContent = "넵! 확인했어요. 시간 맞춰서 봬요 :)";
-      $("bubbles").appendChild(reply);
-      $("bubbles").scrollTop = $("bubbles").scrollHeight;
-    }, 700);
+    if(!text || !chatNow) return;
+    if(text.length > 500) return toast("메시지는 500자까지 보낼 수 있어요");
+    var btn = this.querySelector(".send");
+    btn.disabled = true;
+    try{
+      await Chat.send(chatNow, text);
+      input.value = "";
+      await refreshChat(false);
+      if(chatNow) chatNow.sig = "";
+      await refreshChat(false);
+    }catch(err){
+      toast(tableMissing(err) ? "채팅이 아직 준비 안 됐어요" : errText(err));
+    }
+    btn.disabled = false;
   });
 
   /* ---------------- 18. 글 올리기 ---------------- */
@@ -5972,8 +6165,10 @@
       return;
     }
 
-    var mine, sent = sentList, appts = apptList;
+    var mine, sent = sentList, appts = apptList, threads = [];
     try{ mine = await Store.myPosts(); }catch(e){ mine = []; }
+    try{ threads = await Chat.threads(); }catch(e){ threads = []; }
+    chatThreads = threads;
     try{ sent = await Store.myProposals(); }catch(e){ sent = sentList; }
 
     var shiny = dbMode === "live"
@@ -5988,6 +6183,18 @@
     '</div>';
 
     html += '<p class="note" style="margin:-6px 2px 12px">' + shiny + '</p>';
+
+    if(threads.length){
+      html += '<span class="field-label">채팅 · ' + threads.length + '개</span>' +
+        '<div class="mine-list">' + threads.map(function(t, i){
+          return '<div class="mine-item" data-thread="' + i + '" style="cursor:pointer">' +
+            '<div class="t" style="--tint:#EEF6E8">' + esc(t.emoji || "🌿") + '</div>' +
+            '<div class="txt"><p>' + esc(t.otherName) + ' <span class="soft">· ' + esc(t.title) + '</span></p>' +
+              '<small>' + esc(t.body) + '</small></div>' +
+            (t.unreadCount ? '<span class="unread">' + t.unreadCount + '</span>' : '<span class="flag">' + esc(agoText(t.at)) + '</span>') +
+          '</div>';
+        }).join("") + '</div><div style="height:14px"></div>';
+    }
 
     html += '<span class="field-label">내가 올린 나눔' + (mine.length ? " · " + mine.length + "건" : "") + '</span>';
     if(mine.length){
@@ -6049,7 +6256,15 @@
 
   document.querySelector('[data-nav="mine"]').addEventListener("click", renderMine);
 
+  var chatThreads = [];
   $("mineBody").addEventListener("click", function(e){
+    var th = e.target.closest("[data-thread]");
+    if(th){
+      var t = chatThreads[Number(th.getAttribute("data-thread"))];
+      if(t) openChat({ postId: t.postId, title: t.title, emoji: t.emoji, otherId: t.other, otherName: t.otherName,
+                       meta: "매너 " + Number(t.temp || 36.5).toFixed(1) + "°C" });
+      return;
+    }
     var ub = e.target.closest("[data-unblock]");
     if(ub){
       var key = ub.getAttribute("data-unblock");
@@ -6174,6 +6389,7 @@
     await reloadSent();
     await refreshFeed();
     renderAcct();
+    updateBadge();
   }
 
   async function detectMode(){
@@ -6265,6 +6481,12 @@
   boot();
 })();
 
+</script>
+<script>
+  /* 홈 화면 앱 · 오프라인 화면 (https에서만. 로컬 테스트는 주소 끝에 ?sw=1) */
+  if("serviceWorker" in navigator && (location.protocol === "https:" || /[?&]sw=1\b/.test(location.search))){
+    window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
+  }
 </script>
 </body>
 </html>
