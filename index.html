@@ -2328,6 +2328,26 @@
   .rtag[aria-pressed="true"]{ background:var(--pick-bg); border-color:var(--pick-line); color:var(--pick-ink); box-shadow:none; }
   .rtag[aria-pressed="true"] .chk{ background:var(--green); border-color:var(--green); }
 
+  /* 사진 */
+  .photo-field{ display:flex; }
+  .photo-pick{
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+    width:96px; height:96px; border:1.5px dashed #D9CFB8; border-radius:16px; background:#FFFFFF;
+    color:var(--muted); font-size:12.5px; font-weight:600; cursor:pointer;
+  }
+  .photo-pick svg{ width:26px; height:26px; }
+  .photo-pick:active{ background:var(--pick-bg); }
+  .photo-pick[hidden], .photo-preview[hidden]{ display:none; }
+  .photo-preview{ position:relative; width:96px; height:96px; }
+  .photo-preview img{ width:100%; height:100%; object-fit:cover; border-radius:16px; border:1.5px solid var(--soft-line); }
+  .photo-preview button{
+    position:absolute; top:-7px; right:-7px; width:24px; height:24px; border-radius:50%;
+    border:0; background:var(--ink); color:#fff; font-size:16px; line-height:24px; cursor:pointer;
+    box-shadow:0 0 0 2px var(--bg);
+  }
+  .thumb.has-photo, .d-hero.has-photo{ padding:0; overflow:hidden; border-style:solid; border-color:var(--soft-line); background:#F4EFE2; }
+  .thumb.has-photo img, .d-hero.has-photo img{ display:block; width:100%; height:100%; object-fit:cover; }
+
   /* 품목 검색 */
   .feed-search{ position:relative; margin:0 16px 10px; }
   .feed-search svg{ position:absolute; left:12px; top:50%; width:17px; height:17px; margin-top:-8.5px; color:var(--muted); pointer-events:none; }
@@ -2543,6 +2563,20 @@
       <div class="write-field">
         <label class="field-label" for="wTitle">제목</label>
         <input class="input" id="wTitle" type="text" maxlength="40" placeholder="예: 대파 1단 반만 나눌 분" autocomplete="off">
+      </div>
+      <div class="write-field">
+        <span class="field-label">사진 <span class="soft">· 있으면 좋아요</span></span>
+        <div class="photo-field" id="photoField">
+          <label class="photo-pick" id="photoPick">
+            <input type="file" id="wPhoto" accept="image/*" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5c0-1 .8-1.8 1.8-1.8h2l1.4-2h5.6l1.4 2h2c1 0 1.8.8 1.8 1.8v9.7c0 1-.8 1.8-1.8 1.8H5.8c-1 0-1.8-.8-1.8-1.8Z"/><circle cx="12" cy="13" r="3.6"/></svg>
+            <span>사진 추가</span>
+          </label>
+          <div class="photo-preview" id="photoPreview" hidden>
+            <img id="photoImg" alt="올릴 사진 미리보기">
+            <button type="button" id="photoDel" aria-label="사진 빼기">×</button>
+          </div>
+        </div>
       </div>
       <div class="write-field">
         <label class="field-label" id="priceLabel" for="wPrice">가격</label>
@@ -3307,9 +3341,20 @@
           meet_date: p.date, meet_time: p.time, meet_place: p.place,
           place_kind: p.placeKind
         };
+        var photoNote = "";
+        if(p.photo && p.photo.blob){
+          var up = await Store.uploadPhoto(p.photo.blob);
+          if(up.url) row.photo_url = up.url; else photoNote = up.note;
+        }
         var res = await sb.from("hanjum_posts").insert(row).select().single();
+        if(res.error && row.photo_url && photoColumnMissing(res.error)){
+          delete row.photo_url; photoNote = "사진 칸이 아직 준비 안 돼서 사진 없이 올렸어요";
+          res = await sb.from("hanjum_posts").insert(row).select().single();
+        }
         if(res.error) throw res.error;
-        return rowToItem(res.data, me);
+        var made = rowToItem(res.data, me);
+        made.photoNote = photoNote;
+        return made;
       }
       var d = demoState();
       var item = {
@@ -3323,6 +3368,7 @@
         martName: state.scope === "mart" ? state.mart : null,
         dongName: state.dong,
         emoji:(CATS[p.cat] || {}).def, slots:p.slots || 1, acceptedCount:0, proposalCount:0,
+        photo: (p.photo && p.photo.small) || "",
         createdAt: Date.now()
       };
       d.posts.unshift(item);
@@ -3340,6 +3386,18 @@
           meet_date: p.date, meet_time: p.time, meet_place: p.place,
           place_kind: p.placeKind
         };
+        var photoNote = "";
+        if(p.photo === null) row.photo_url = null;
+        else if(p.photo && p.photo.blob){
+          var up = await Store.uploadPhoto(p.photo.blob);
+          if(up.url) row.photo_url = up.url; else photoNote = up.note;
+        }
+        var res0 = await sb.from("hanjum_posts").update(row).eq("id", Number(id)).eq("user_id", me.id).select().single();
+        if(res0.error && ("photo_url" in row) && photoColumnMissing(res0.error)){
+          delete row.photo_url; photoNote = "사진 칸이 아직 준비 안 돼서 사진은 못 바꿨어요";
+        }else if(!res0.error){
+          var done0 = rowToItem(res0.data, me); done0.photoNote = photoNote; return done0;
+        }
         var res = await sb.from("hanjum_posts").update(row).eq("id", Number(id)).eq("user_id", me.id).select().single();
         var partial = false;
         if(res.error && (res.error.code === "42501" || /permission denied/i.test(res.error.message || ""))){
@@ -3350,6 +3408,7 @@
         if(res.error) throw res.error;
         var item = rowToItem(res.data, me);
         item.partial = partial;
+        item.photoNote = photoNote;
         return item;
       }
       var d = demoState();
@@ -3360,8 +3419,23 @@
         slots:p.slots || 1, meetDate:p.date, meetTime:p.time, meetPlace:p.place, placeKind:p.placeKind,
         emoji:(CATS[p.cat] || {}).def
       });
+      if(p.photo === null) it.photo = "";
+      else if(p.photo && p.photo.small) it.photo = p.photo.small;
       demoSave(d);
       return it;
+    },
+
+    /* 사진을 저장소(hanjum-photos/내id/...)에 올리고 공개 주소를 돌려준다 */
+    uploadPhoto: async function(blob){
+      try{
+        var path = me.id + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + ".jpg";
+        var up = await sb.storage.from("hanjum-photos").upload(path, blob, { contentType:"image/jpeg", upsert:false });
+        if(up.error) return { url:"", note:"사진 저장소가 아직 준비 안 돼서 사진 없이 저장했어요" };
+        var pub = sb.storage.from("hanjum-photos").getPublicUrl(path);
+        return { url: (pub && pub.data && pub.data.publicUrl) || "", note:"" };
+      }catch(e){
+        return { url:"", note:"사진을 올리지 못해서 사진 없이 저장했어요" };
+      }
     },
 
     /* 내 글 지우기 (받은 제안도 함께 지워짐) */
@@ -3555,6 +3629,11 @@
     return (it.dongName || state.dong) === state.dong;
   }
 
+  function photoColumnMissing(err){
+    var m = (err && (err.message || "")) + " " + (err && err.code || "");
+    return /photo_url/.test(m) || /PGRST204/.test(m);
+  }
+
   function rowToItem(r, prof){
     return {
       id: String(r.id),
@@ -3572,6 +3651,7 @@
       proposalCount: r.proposal_count || 0,
       acceptedCount: r.accepted_count || 0,
       emoji: (CATS[r.cat] || {}).def, tint: (CATS[r.cat] || {}).tint,
+      photo: r.photo_url || "",
       createdAt: r.created_at
     };
   }
@@ -3657,7 +3737,9 @@
     var st = statusOf(it);
     return '' +
       '<article class="card" role="button" tabindex="0" data-id="' + esc(it.id) + '" aria-label="' + esc(it.title) + ' 상세 보기">' +
-        '<div class="thumb" style="--tint:' + (it.tint || cat.tint) + '">' + esc(it.emoji || cat.def) + '</div>' +
+        (it.photo
+          ? '<div class="thumb has-photo"><img src="' + esc(it.photo) + '" alt="" loading="lazy"></div>'
+          : '<div class="thumb" style="--tint:' + (it.tint || cat.tint) + '">' + esc(it.emoji || cat.def) + '</div>') +
         '<div class="card-body">' +
           '<div class="badges">' +
             catPill(cat) + methodPill(it) +
@@ -4616,7 +4698,9 @@
         '<span class="dist">' + esc(it.mine ? "내 글" : scopeLabel(it)) + '</span>' +
       '</div>' +
       '<h2 class="d-title" id="dTitle">' + esc(it.title) + '</h2>' +
-      '<div class="d-hero" style="--tint:' + (it.tint || cat.tint) + '">' + esc(it.emoji || cat.def) + '</div>' +
+      (it.photo
+        ? '<div class="d-hero has-photo"><img src="' + esc(it.photo) + '" alt="' + esc(it.title) + ' 사진"></div>'
+        : '<div class="d-hero" style="--tint:' + (it.tint || cat.tint) + '">' + esc(it.emoji || cat.def) + '</div>') +
       '<div class="info-panel">' +
         '<div class="info-row"><span class="ic">' + icon("clock") + '</span><div><span class="k">만날 날짜 · 시간</span><p class="v">' + esc(whenText(it.meetDate, it.meetTime)) + '</p></div></div>' +
         '<div class="info-row"><span class="ic">' + icon("pin") + '</span><div><span class="k">만날 장소 · ' + esc((PLACE_KINDS[it.placeKind] || PLACE_KINDS.etc).label) + '</span><p class="v">' + esc(it.meetPlace || "장소 협의") + '</p></div></div>' +
@@ -5525,7 +5609,57 @@
 
     $("wTitle").value = v.title || "";
     $("wPrice").value = v.priceText || "";
+    setPhoto(v.photo ? { url: v.photo } : null);
   }
+
+  /* ---- 사진: 골라서 줄인 뒤 미리보기 ---- */
+  function setPhoto(ph){
+    state.wPhoto = ph;
+    state.wPhotoChanged = false;
+    showPhoto();
+  }
+  function showPhoto(){
+    var ph = state.wPhoto;
+    var src = ph ? (ph.url || ph.small || ph.preview) : "";
+    $("photoPreview").hidden = !src;
+    $("photoPick").hidden = !!src;
+    if(src) $("photoImg").src = src; else $("photoImg").removeAttribute("src");
+  }
+  function shrinkImage(file, max, quality){
+    return new Promise(function(resolve, reject){
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function(){
+        var scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        var w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+        var c = document.createElement("canvas"); c.width = w; c.height = h;
+        var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        var dataUrl = c.toDataURL("image/jpeg", quality);
+        c.toBlob(function(blob){ resolve({ blob: blob, dataUrl: dataUrl }); }, "image/jpeg", quality);
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); reject(rerun("이 사진은 열 수 없어요")); };
+      img.src = url;
+    });
+  }
+  $("wPhoto").addEventListener("change", async function(){
+    var f = this.files && this.files[0];
+    this.value = "";
+    if(!f) return;
+    if(!/^image\//.test(f.type)) return toast("사진 파일만 올릴 수 있어요");
+    try{
+      var big = await shrinkImage(f, 1080, 0.82);    /* 실제 저장소용 */
+      var small = await shrinkImage(f, 640, 0.7);    /* 데모 저장용 · 미리보기 */
+      state.wPhoto = { blob: big.blob, small: small.dataUrl, preview: small.dataUrl };
+      state.wPhotoChanged = true;
+      showPhoto();
+    }catch(e){ toast(errText(e)); }
+  });
+  $("photoDel").addEventListener("click", function(){
+    state.wPhoto = null;
+    state.wPhotoChanged = true;
+    showPhoto();
+  });
 
   function resetWriteForm(){
     editingId = null;
@@ -5553,7 +5687,7 @@
       placeKind: it.placeKind || "etc",
       placeInput: it.meetPlace === defaultPlace(it.placeKind) ? "" : (it.meetPlace || ""),
       date: it.meetDate || "오늘", time: it.meetTime || "저녁 7:00",
-      title: it.title, priceText: priceText
+      title: it.title, priceText: priceText, photo: it.photo || ""
     });
     editingAccepted = it.acceptedCount || 0;
     syncScopeUI();
@@ -5776,13 +5910,14 @@
         var saved = await Store.updatePost(editId, {
           cat: state.cat, title: title,
           method: state.method, price: price, want: want,
-          slots: state.seats, date: date, time: time, place: place, placeKind: state.placeKind
+          slots: state.seats, date: date, time: time, place: place, placeKind: state.placeKind,
+          photo: state.wPhotoChanged ? state.wPhoto : undefined
         });
         resetWriteForm();
         closeSheet($("writeSheet"));
         await reloadAll();
         await openDetail(editId);
-        toast(saved && saved.partial ? "저장했어요 (날짜는 아직 못 바꿔요)" : "고친 내용을 저장했어요");
+        toast(saved && saved.photoNote ? saved.photoNote : saved && saved.partial ? "저장했어요 (날짜는 아직 못 바꿔요)" : "고친 내용을 저장했어요");
       }catch(e){
         toast(errText(e));
       }
@@ -5792,11 +5927,13 @@
     }
     btn.disabled = true; btn.textContent = "올리는 중…";
     try{
-      await Store.createPost({
+      var made = await Store.createPost({
         cat: state.cat, title: title, memo: "",
         method: state.method, price: price, want: want,
-        slots: state.seats, date: date, time: time, place: place, placeKind: state.placeKind
+        slots: state.seats, date: date, time: time, place: place, placeKind: state.placeKind,
+        photo: state.wPhoto
       });
+      setPhoto(null);
       $("wTitle").value = "";
       $("wPrice").value = "";
       $("wPlaceInput").value = "";
@@ -5807,7 +5944,7 @@
       syncSeatStepper(false);
       closeSheet($("writeSheet"));
       await setScope(state.scope, false);
-      toast("글을 올렸어요");
+      toast(made && made.photoNote ? made.photoNote : "글을 올렸어요");
     }catch(e){
       toast(errText(e));
     }
