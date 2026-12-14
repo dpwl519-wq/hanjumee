@@ -2328,6 +2328,17 @@
   .rtag[aria-pressed="true"]{ background:var(--pick-bg); border-color:var(--pick-line); color:var(--pick-ink); box-shadow:none; }
   .rtag[aria-pressed="true"] .chk{ background:var(--green); border-color:var(--green); }
 
+  /* 품목 검색 */
+  .feed-search{ position:relative; margin:0 16px 10px; }
+  .feed-search svg{ position:absolute; left:12px; top:50%; width:17px; height:17px; margin-top:-8.5px; color:var(--muted); pointer-events:none; }
+  .feed-search input{
+    width:100%; height:40px; padding:0 12px 0 36px;
+    border:1.5px solid var(--soft-line); border-radius:999px; background:#FFFFFF;
+    font:inherit; font-size:14px; color:var(--ink); outline:none; -webkit-appearance:none; appearance:none;
+  }
+  .feed-search input:focus{ border-color:var(--pick-line); box-shadow:0 0 0 3px rgba(107,170,110,.18); }
+  .feed-search input::-webkit-search-cancel-button{ cursor:pointer; }
+
   /* 내 글 고치기 · 지우기 */
   .own-tools{ display:flex; justify-content:center; gap:6px; margin-top:16px; padding-top:14px; border-top:1px solid var(--line); }
   .own-btn{
@@ -2430,6 +2441,10 @@
       <button class="chip" type="button" data-cat="bb" aria-pressed="false"><span class="em">🛍️</span>1+1</button>
       <button class="chip" type="button" data-cat="swaponly" aria-pressed="false"><span class="em">🔄</span>교환 가능</button>
     </nav>
+    <div class="feed-search" role="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+      <input id="feedQ" type="search" placeholder="품목으로 찾기 (예: 대파)" autocomplete="off" aria-label="품목으로 찾기">
+    </div>
   </header>
 
   <main class="feed" id="feed" aria-label="동네 나눔 목록"></main>
@@ -3104,6 +3119,7 @@
       people: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M4 19.5c0-2.8 2.2-4.6 5-4.6s5 1.8 5 4.6"/><path d="M16.5 11.2A3 3 0 0 0 17 5.3"/><path d="M17.4 15.2c1.6.5 2.6 1.9 2.6 4.3"/></svg>',
       chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M20 12.4c0 3.6-3.6 6.4-8 6.4-1 0-2-.1-2.9-.4L4.6 20l1.2-3.3A6.2 6.2 0 0 1 4 12.4C4 8.8 7.6 6 12 6s8 2.8 8 6.4Z"/></svg>',
       check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+      block: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m6.5 6.5 11 11"/></svg>',
       pencil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>',
       trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 7h15"/><path d="M9.5 7V4.8h5V7"/><path d="M6.5 7l.9 12.2c.1.7.6 1.3 1.3 1.3h6.6c.7 0 1.2-.6 1.3-1.3L17.5 7"/></svg>'
     };
@@ -3601,6 +3617,7 @@
   function statusOf(it){
     var total = it.slots || 1;
     var done = it.acceptedCount || 0;
+    if(it.mine && done === 0 && isPast(it)) return { text:"날짜 지남", type:"neutral" };
     if(it.mine){
       if(done > 0) return { text: total > 1 ? done + "/" + total + "명 확정" : "약속 확정", type:"neutral" };
       if(it.proposalCount) return { text: "제안 " + it.proposalCount + "건", type:"open" };
@@ -3656,8 +3673,58 @@
       '</article>';
   }
 
+  /* ---- 지난 글 · 차단 · 검색 ---- */
+  /* 날짜 칸은 '오늘/내일/이번 주/12월 20일 (토)' 같은 말이라, 글 올린 날을 기준으로 만날 날을 계산한다 */
+  function meetDayEnd(it){
+    if(!it.createdAt) return 0;
+    var base = new Date(it.createdAt);
+    if(isNaN(base.getTime())) return 0;
+    var day = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+    var label = String(it.meetDate || "").trim();
+    if(label === "오늘") {}
+    else if(label === "내일") day.setDate(day.getDate() + 1);
+    else if(label === "이번 주") day.setDate(day.getDate() + ((7 - day.getDay()) % 7));
+    else{
+      var m = /^(\d{1,2})월 (\d{1,2})일/.exec(label);
+      if(!m) return 0;
+      var d2 = new Date(base.getFullYear(), Number(m[1]) - 1, Number(m[2]));
+      if(d2 < day) d2.setFullYear(d2.getFullYear() + 1);
+      day = d2;
+    }
+    day.setDate(day.getDate() + 1);       /* 그날 밤 12시까지는 보여 준다 */
+    return day.getTime();
+  }
+  function isPast(it){
+    var end = meetDayEnd(it);
+    return !!end && Date.now() >= end;
+  }
+
+  var BLOCK_KEY = "hanjum.blocked.v1";
+  function blockedList(){
+    try{ return JSON.parse(localStorage.getItem(BLOCK_KEY)) || []; }catch(e){ return []; }
+  }
+  function saveBlocked(list){
+    try{ localStorage.setItem(BLOCK_KEY, JSON.stringify(list)); }catch(e){}
+  }
+  function blockKey(it){ return it.ownerId ? "id:" + it.ownerId : "name:" + it.owner; }
+  function isBlocked(it){
+    if(it.mine) return false;
+    var k = blockKey(it);
+    return blockedList().some(function(b){ return b.key === k; });
+  }
+
+  function matchesQuery(it, q){
+    if(!q) return true;
+    var hay = [it.title, it.want].join(" ").toLowerCase().replace(/\s+/g, "");
+    return hay.indexOf(q) >= 0;
+  }
+
   function renderFeed(){
+    var q = (($("feedQ") && $("feedQ").value) || "").trim().toLowerCase().replace(/\s+/g, "");
     var list = items.filter(function(it){
+      if(isBlocked(it)) return false;
+      if(!it.mine && isPast(it)) return false;
+      if(!matchesQuery(it, q)) return false;
       if(state.filter === "all") return true;
       if(state.filter === "swaponly") return it.method === "swap" || it.method === "both";
       return it.cat === state.filter;
@@ -3666,6 +3733,10 @@
       var where = state.scope === "apt" ? "우리 아파트엔"
                 : state.scope === "station" ? "같은 역엔"
                 : state.scope === "mart" ? "이 마트 앞엔" : "이 동네엔";
+      if(q){
+        feedEl.innerHTML = '<div class="empty"><span class="mascot-lg"></span><strong>‘' + esc($("feedQ").value.trim()) + '’ 글이 없어요</strong>다른 말로 찾아보거나, 직접 올려 보세요.</div>';
+        return;
+      }
       var tip = state.scope === "mart" ? "1+1이나 대용량을 샀다면 올려 보세요."
               : state.filter !== "all" ? "다른 종류도 둘러보세요."
               : "처음으로 글을 올려 보세요.";
@@ -3674,6 +3745,8 @@
     }
     feedEl.innerHTML = list.map(cardHTML).join("");
   }
+
+  $("feedQ").addEventListener("input", function(){ renderFeed(); });
 
   async function refreshFeed(){
     try{
@@ -4522,6 +4595,17 @@
             (mineSent ? '제안 보냄' : '제안하기') +
           '</button>' +
           '<button class="btn ghost slim" id="chatBtn" type="button">채팅하기</button>' +
+        '</div>' +
+        '<div class="own-tools" id="blockTools">' +
+          '<button class="own-btn" id="blockBtn" type="button">' + icon("block") + esc(it.owner) + '님 글 안 보기</button>' +
+        '</div>' +
+        '<div class="del-ask" id="blockAsk" hidden>' +
+          '<p class="q">' + esc(it.owner) + '님을 차단할까요?</p>' +
+          '<p class="s">이 사람의 글이 더 이상 안 보여요. 내 나눔에서 언제든 풀 수 있어요.</p>' +
+          '<div class="btn-row">' +
+            '<button class="btn ghost grow" id="blockNo" type="button">취소</button>' +
+            '<button class="btn danger grow" id="blockYes" type="button">차단하기</button>' +
+          '</div>' +
         '</div>';
     }
 
@@ -4543,6 +4627,18 @@
       strips +
       actions;
 
+    if(!it.mine && $("blockBtn")){
+      $("blockBtn").addEventListener("click", function(){ $("blockTools").hidden = true; $("blockAsk").hidden = false; });
+      $("blockNo").addEventListener("click", function(){ $("blockAsk").hidden = true; $("blockTools").hidden = false; });
+      $("blockYes").addEventListener("click", function(){
+        var list = blockedList().filter(function(b){ return b.key !== blockKey(it); });
+        list.push({ key: blockKey(it), name: it.owner, at: Date.now() });
+        saveBlocked(list);
+        closeSheet($("detailSheet"));
+        renderFeed();
+        toast(it.owner + "님 글은 이제 안 보여요");
+      });
+    }
     if(it.mine){
       $("editPostBtn").addEventListener("click", function(){ openEditPost(it); });
       $("delPostBtn").addEventListener("click", function(){
@@ -5794,10 +5890,20 @@
       html += '<p class="sheet-sub" style="margin:0 0 10px">아직 잡은 약속이 없어요. 제안을 고르면 약속을 잡아요.</p>';
     }
 
+    var blocked = blockedList();
+    if(blocked.length){
+      html += '<div style="height:14px"></div><span class="field-label">차단한 이웃 · ' + blocked.length + '명</span>' +
+        '<div class="mine-list">' + blocked.map(function(b){
+          return '<div class="mine-item"><div class="txt"><p>' + esc(b.name) + '</p><small>이 사람 글은 안 보여요</small></div>' +
+            '<button class="mini-btn" type="button" data-unblock="' + esc(b.key) + '">차단 풀기</button></div>';
+        }).join("") + '</div>';
+    }
+
     html += '<div style="height:16px"></div><button class="btn primary" id="mineWrite" type="button">새 나눔 올리기</button>';
 
     $("mineBody").innerHTML = html;
     $("mineWrite").addEventListener("click", function(){
+      if(editingId) resetWriteForm();
       closeSheet($("mineSheet"), true);
       setTimeout(function(){ openSheet("writeSheet"); }, 60);
     });
@@ -5807,6 +5913,16 @@
   document.querySelector('[data-nav="mine"]').addEventListener("click", renderMine);
 
   $("mineBody").addEventListener("click", function(e){
+    var ub = e.target.closest("[data-unblock]");
+    if(ub){
+      var key = ub.getAttribute("data-unblock");
+      var who = (blockedList().filter(function(b){ return b.key === key; })[0] || {}).name || "";
+      saveBlocked(blockedList().filter(function(b){ return b.key !== key; }));
+      renderFeed();
+      renderMine();
+      toast(who + "님 차단을 풀었어요");
+      return;
+    }
     var props = e.target.closest("[data-props]");
     if(props){ e.stopPropagation(); openProps(props.getAttribute("data-props")); return; }
     var rev = e.target.closest("[data-review]");
