@@ -859,6 +859,11 @@
   .dong[aria-pressed="true"] .cnt{ color:#4C8360; }
 
   .panel[hidden]{ display:none; }
+  .sc-card{ position:relative; margin:0 0 14px; padding:14px 14px 12px; border:1px solid #E6E6DF; border-radius:14px; background:#fff; }
+  .sc-card.on{ border-color:#9CCBA9; box-shadow:0 0 0 3px #E7F3EA; }
+  .sc-card .note{ font-size:12.5px; }
+  .sc-now{ position:absolute; top:12px; right:12px; padding:2px 8px; border-radius:999px; background:#E7F3EA; color:#1F6B42; font-size:11.5px; font-weight:700; }
+  .sc-now[hidden]{ display:none; }
 
   /* detail */
   .d-hero{
@@ -2458,8 +2463,6 @@
         <button class="loc-badge" id="locBtn" type="button" aria-haspopup="dialog">
           <span class="em" id="locEmoji">📍</span>
           <span class="nm" id="locName">여의도동</span>
-          <span class="sep">·</span>
-          <span class="dist" id="locDist">500m</span>
           <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </button>
         <button class="acct guest" id="acctBtn" type="button" aria-haspopup="dialog" aria-label="로그인 · 내 계정">
@@ -2515,31 +2518,28 @@
     <div class="pv-inner">
       <div class="sheet-head">
         <h2 class="sheet-title" id="scopeTitle">내 동네</h2>
-        <p class="sheet-sub" id="scopeSub">아파트, 역, 마트 중 하나를 골라요. 같은 곳을 고른 사람들 글만 보여요.</p>
+        <p class="sheet-sub" id="scopeSub">아파트·역·마트를 각각 따로 정할 수 있어요. 한 곳을 바꿔도 나머지는 그대로예요.</p>
       </div>
 
-      <div class="scope" id="scopeSeg2" role="group" aria-label="나눔 범위" style="margin:0 0 16px">
-        <button type="button" data-scope="apt" aria-pressed="true"><span class="em">🏢</span>아파트</button>
-        <button type="button" data-scope="station" aria-pressed="false"><span class="em">🚇</span>같은 역</button>
-        <button type="button" data-scope="mart" aria-pressed="false"><span class="em">🛒</span>마트</button>
-      </div>
-
-      <div class="panel" data-panel="apt" hidden>
+      <div class="sc-card" data-card="apt">
+        <span class="sc-now" hidden>지금 보는 곳</span>
         <div class="sc-field" data-sc="apt"></div>
         <p class="note" style="margin-top:0">같은 단지 사람들이 올린 글만 보여요.</p>
-        <button class="btn primary" type="button" data-sc-save="apt">이 단지 글 보기</button>
+        <button class="btn primary" type="button" data-sc-save="apt">저장하고 이 단지 글 보기</button>
       </div>
 
-      <div class="panel" data-panel="station" hidden>
+      <div class="sc-card" data-card="station">
+        <span class="sc-now" hidden>지금 보는 곳</span>
         <div class="sc-field" data-sc="station"></div>
-        <p class="note" style="margin-top:0">같은 역을 고른 사람들이 올린 글이 보여요. 퇴근길에 만나기 좋아요.</p>
-        <button class="btn primary" type="button" data-sc-save="station">이 역 글 보기</button>
+        <p class="note" style="margin-top:0">같은 역을 고른 사람들 글이 보여요. 퇴근길에 만나기 좋아요.</p>
+        <button class="btn primary" type="button" data-sc-save="station">저장하고 이 역 글 보기</button>
       </div>
 
-      <div class="panel" data-panel="mart" hidden>
+      <div class="sc-card" data-card="mart">
+        <span class="sc-now" hidden>지금 보는 곳</span>
         <div class="sc-field" data-sc="mart"></div>
-        <p class="note" style="margin-top:0">같은 마트를 고른 사람들이 올린 글이 보여요. 1+1이나 대용량을 사고 바로 나누기 좋아요.</p>
-        <button class="btn primary" type="button" data-sc-save="mart">이 마트 글 보기</button>
+        <p class="note" style="margin-top:0">같은 마트를 고른 사람들 글이 보여요. 1+1이나 대용량을 사고 바로 나누기 좋아요.</p>
+        <button class="btn primary" type="button" data-sc-save="mart">저장하고 이 마트 글 보기</button>
       </div>
     </div>
   </section>
@@ -2760,12 +2760,6 @@
     all: { label:"전체", em:"", bg:"#E4F4EA", fg:"#1F7A4A" },
     veg: { label:"소분", em:"🥬", bg:"#E4F4EA", fg:"#1F7A4A", tint:"#E7F6EC", def:"🥬" },
     bb : { label:"1+1",      em:"🛍️", bg:"#FDEDE1", fg:"#C85B22", tint:"#FDF0E4", def:"🛍️" }
-  };
-
-  var SCOPE_META = {
-    apt:     { emoji:"🏢", meta:"주민 인증" },
-    station: { emoji:"🚇", meta:"역 300m" },
-    mart:    { emoji:"🛒", meta:"마트 앞" }
   };
 
   var DATE_OPTS  = ["오늘", "내일", "이번 주"];
@@ -3919,9 +3913,9 @@
 
   /* ---------------- 8. 범위 · 카테고리 ---------------- */
   function scopeBadge(){
-    if(state.scope === "apt")     return { emoji:"🏢", name:state.apt, meta:"주민 인증" };
-    if(state.scope === "station") return { emoji:"🚇", name:state.station, meta:"역 300m" };
-    return { emoji:"🛒", name:state.mart, meta:"마트 앞" };
+    if(state.scope === "apt")     return { emoji:"🏢", name:state.apt };
+    if(state.scope === "station") return { emoji:"🚇", name:state.station };
+    return { emoji:"🛒", name:state.mart };
   }
 
   /* 아파트가 없으면 역·마트로 보여 준다 (셋 중 하나만 골라도 되는 가입 규칙) */
@@ -3934,13 +3928,14 @@
     var b = scopeBadge();
     $("locEmoji").textContent = b.emoji;
     $("locName").textContent = b.name;
-    $("locDist").textContent = b.meta;
 
     Array.prototype.forEach.call(document.querySelectorAll("#scopeSeg button, #scopeSeg2 button"), function(btn){
       btn.setAttribute("aria-pressed", String(btn.getAttribute("data-scope") === state.scope));
     });
-    Array.prototype.forEach.call(document.querySelectorAll(".panel"), function(p){
-      p.hidden = p.getAttribute("data-panel") !== state.scope;
+    Array.prototype.forEach.call(document.querySelectorAll("#scopeSheet .sc-card"), function(c){
+      var on = c.getAttribute("data-card") === state.scope;
+      c.classList.toggle("on", on);
+      c.querySelector(".sc-now").hidden = !on;
     });
 
 
@@ -3962,6 +3957,7 @@
 
   async function setScope(scope, announce){
     state.scope = scope;
+    rememberPlaces();
     /* 범위가 바뀌면 카테고리는 항상 '전체'로 초기화 */
     state.filter = "all";
     syncChips();
@@ -4540,6 +4536,7 @@
     if(p.dong_name) state.dong = p.dong_name;
     if(p.station_name) state.station = p.station_name;
     if(p.mart_name) state.mart = p.mart_name;
+    rememberPlaces();
   }
 
   function renderAcct(){
@@ -6492,18 +6489,58 @@
   $("locBtn").addEventListener("click", openScopePage);
   document.querySelector('[data-nav="scope"]').addEventListener("click", openScopePage);
 
-  $("scopeSheet").addEventListener("click", function(e){
+  $("scopeSheet").addEventListener("click", async function(e){
     var btn = e.target.closest("[data-sc-save]");
     if(!btn) return;
     var key = btn.getAttribute("data-sc-save");
     var input = document.querySelector('#scopeSheet [data-loc-input="' + key + '"]');
     var val = input ? input.value.trim() : "";
     if(!val) return toast(key === "apt" ? "아파트 이름을 골라 주세요" : key === "station" ? "역 이름을 골라 주세요" : "마트 이름을 골라 주세요");
+    var changed = state[key] !== val;
     state[key] = val;
+    state.scope = key;
+    var where = await savePlaces(changed);
     closeSheet($("scopeSheet"), true);
     setScope(key, false);
-    toast(val + " 글만 보여요");
+    toast(where === "local" ? val + " 글만 보여요 · 이 기기에만 저장했어요" : val + " 글만 보여요");
   });
+
+  /* 내 동네(아파트·역·마트·보던 범위)를 기억한다.
+     로그인했으면 프로필에도 저장해서 다른 기기·다음 접속에도 그대로 */
+  var PLACES_KEY = "hanjum.places.v1";
+  function rememberPlaces(){
+    try{
+      localStorage.setItem(PLACES_KEY, JSON.stringify({
+        apt: state.apt, station: state.station, mart: state.mart, dong: state.dong, scope: state.scope
+      }));
+    }catch(e){}
+  }
+  async function savePlaces(changed){
+    state.dong = dongNameFrom(state.apt || state.station || state.mart, state.apt ? "apt" : (state.station ? "station" : "mart"));
+    rememberPlaces();
+    if(!me || !changed) return "ok";
+    try{
+      var saved = await Store.saveProfile({
+        nickname: me.nickname, temp: me.temp,
+        apt_name: state.apt, station_name: state.station, mart_name: state.mart, dong_name: state.dong
+      });
+      var keepBlock = me.blockedUntil;
+      applyProfile(saved);
+      if(keepBlock) me.blockedUntil = keepBlock;
+      renderAcct();
+      return "ok";
+    }catch(err){
+      return "local";
+    }
+  }
+  function loadPlaces(){
+    try{
+      var p = JSON.parse(localStorage.getItem(PLACES_KEY) || "null");
+      if(!p) return;
+      ["apt", "station", "mart", "dong"].forEach(function(k){ if(p[k]) state[k] = p[k]; });
+      if(p.scope === "apt" || p.scope === "station" || p.scope === "mart") state.scope = p.scope;
+    }catch(e){}
+  }
 
   /* ---------------- 22. 초기화 ---------------- */
   async function reloadSent(){
@@ -6582,6 +6619,7 @@
   }
 
   async function boot(){
+    loadPlaces();
     syncScopeUI();
     syncWriteMethod();
     renderFeed();
