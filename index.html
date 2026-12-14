@@ -5626,8 +5626,10 @@
     markRead: async function(c){
       if(dbMode !== "live") return;
       try{
-        await sb.from("hanjum_messages").update({ read_at: new Date().toISOString() })
-          .eq("post_id", Number(c.postId)).eq("sender_id", c.otherId).eq("receiver_id", me.id).is("read_at", null);
+        var r = await sb.from("hanjum_messages").update({ read_at: new Date().toISOString() })
+          .eq("post_id", Number(c.postId)).eq("sender_id", c.otherId).eq("receiver_id", me.id).is("read_at", null)
+          .select("id");
+        if(r && r.data && r.data.length) updateBadge();
       }catch(e){}
     },
     /* 내 대화 목록: 글 + 상대 단위로 묶기 */
