@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#EAF6EE">
+<meta name="theme-color" content="#FFFDF5">
 <title>동네한줌</title>
 <link rel="icon" type="image/png" sizes="512x512" href="app-icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -1913,6 +1913,428 @@
   @media (prefers-reduced-motion: reduce){
     *,*::before,*::after{ animation-duration:.001ms !important; transition-duration:.001ms !important; }
   }
+
+  /* =====================================================================
+     디자인 정리 (design-refresh)
+     - 그라데이션·3D 그림자·점선 테두리·파스텔 배경을 걷어내고 평평하게
+     - 버튼·탭·칩 안의 장식용 이모지는 숨김 (글자만으로 충분)
+     - 둥근 정도를 줄이고, 카드 대신 구분선 목록으로
+     위 규칙을 지우지 않고 덮어쓰기만 한다. 이 블록을 지우면 원래 모습으로 돌아간다.
+     ===================================================================== */
+  :root{
+    --bg:#FFFFFF;
+    --sheet:#FFFFFF;
+    --ink:#1B1D19;
+    --ink-2:#3D4139;
+    --muted:#6E7369;
+    --faint:#A0A49B;
+    --line:#EEEEEB;
+    --green:#2B7A4B;
+    --green-2:#2B7A4B;
+    --green-deep:#22633C;
+    --green-tint:#EEF5F0;
+    --wood:#6F5A44;
+    --wood-tint:#F4F1EC;
+    --carrot:#D9622B;
+    --carrot-ink:#B8501F;
+    --carrot-tint:#FBEFE8;
+    --r-card:12px;
+    --shadow-card:none;
+  }
+  body{ background:#F3F3F1; }
+  .app{ background:#FFFFFF; }
+
+  /* 장식용 이모지 숨김 (인원 고르기의 '1:1·2명'처럼 글자인 것은 그대로) */
+  .chip .em, .scope button .em, .ld-cta .em, .ld-card .em,
+  .loc-badge .em, .pill .em, .pick .em,
+  #catSeg .em, #methodSeg .em, #placeSeg .em{ display:none; }
+  .rtag .emo, .rule-box .rb-head .em, .prop-time .em, .mail-box .em, #propMethodSeg .em{ display:none; }
+  .acct.guest .acct-av{ display:none; }
+
+  /* 공통: 그라데이션·도톰한 그림자 제거 */
+  .btn.primary, .ld-cta, .fab, .prop-pick, .chat-form .send, .appt-check,
+  .bubble.me, .scope button[aria-pressed="true"], .chip[aria-pressed="true"]{
+    background:var(--green);
+    box-shadow:none;
+  }
+  .btn, .ld-cta, .fab, .prop-pick, .mini-btn, .chat-form .send{ box-shadow:none; }
+  .btn:active, .ld-cta:active, .fab:active, .prop-pick:active, .mini-btn:active{ transform:none; opacity:.85; box-shadow:none; }
+  .btn.primary:active{ box-shadow:none; background:var(--green-deep); }
+  .btn{ height:52px; border-radius:10px; font-weight:600; font-size:15px; letter-spacing:-.02em; }
+  .btn.ghost{ background:#FFFFFF; border-color:#DCDDD8; color:var(--ink); box-shadow:none; }
+  .btn.ghost:active{ background:#F6F6F4; box-shadow:none; }
+  .btn.danger{ background:#FFFFFF; border-color:#EBC9B8; box-shadow:none; }
+  .mini-btn{ border-radius:7px; background:var(--green); font-weight:600; }
+
+  /* 상단 바 */
+  .appbar{
+    background:#FFFFFF;
+    border-bottom:1px solid var(--line);
+  }
+  .appbar-row{ padding:4px 16px 10px; }
+  .brand-btn{ font-size:19px; font-weight:700; letter-spacing:-.04em; }
+  .brand .mascot{ width:32px; height:32px; margin:-3px 0; border:1px solid var(--line); box-shadow:none; }
+  .loc-badge, .acct{
+    height:32px;
+    border:0;
+    border-radius:8px;
+    background:#F4F4F2;
+    color:var(--ink);
+    box-shadow:none;
+    font-weight:600;
+  }
+  .loc-badge{ padding:0 8px 0 10px; }
+  .loc-badge .chev{ color:var(--faint); }
+  .acct{ padding:0 10px 0 4px; }
+  .acct.guest{ padding:0 12px; font-weight:600; }
+  .acct-av{ width:24px; height:24px; background:var(--green); box-shadow:none; font-weight:700; }
+  .acct-tx b{ font-weight:700; }
+  .acct-tx small{ color:var(--green); font-weight:600; }
+
+  /* 범위 토글: 밑줄 탭 */
+  .scope{
+    margin:0 16px;
+    padding:0;
+    gap:0;
+    background:none;
+    border:0;
+    border-radius:0;
+  }
+  .scope button{
+    height:40px;
+    border-radius:0;
+    font-size:14px;
+    font-weight:600;
+    color:var(--faint);
+    border-bottom:2px solid transparent;
+  }
+  .scope button[aria-pressed="true"]{
+    background:none;
+    color:var(--ink);
+    border-bottom-color:var(--ink);
+  }
+  #scopeSeg2{ border-bottom:1px solid var(--line); }
+
+  /* 카테고리 칩 */
+  .chips{ padding:10px 16px 12px; gap:6px; }
+  .chip{
+    height:32px;
+    padding:0 12px;
+    border:1px solid #DCDDD8;
+    border-radius:16px;
+    color:var(--ink-2);
+    font-size:13px;
+    font-weight:500;
+  }
+  .chip:active{ transform:none; }
+  .chip[aria-pressed="true"]{ background:var(--ink); border-color:var(--ink); color:#fff; }
+
+  /* 피드: 카드 대신 구분선 목록 */
+  .feed{ padding:0 16px calc(96px + env(safe-area-inset-bottom)); gap:0; }
+  .card{
+    grid-template-columns:92px minmax(0,1fr);
+    gap:14px;
+    padding:16px 0;
+    min-height:0;
+    border:0;
+    border-bottom:1px solid var(--line);
+    border-radius:0;
+    background:none;
+    animation:none;
+  }
+  .card:active{ transform:none; background:none; opacity:.7; }
+  .thumb{
+    min-height:92px;
+    height:92px;
+    border:0;
+    border-radius:8px;
+    background:#F4F4F2;
+    font-size:34px;
+  }
+  .card-body{ gap:4px; }
+  .card-title{ order:-1; font-size:15.5px; font-weight:600; letter-spacing:-.02em; }
+  .badges{ gap:6px; }
+  .pill{ height:auto; padding:0; background:none !important; border-radius:0; font-size:12px; font-weight:500; }
+  .pill.cat{ color:var(--muted); }
+  .pill.m-cash, .pill.m-both{ color:var(--ink); font-weight:700; font-size:14px; }
+  .pill.m-swap{ color:var(--wood); font-weight:700; font-size:14px; }
+  .badges .pill + .pill::before{ content:"·"; margin-right:6px; color:var(--faint); font-weight:400; }
+  .badges .pill.m-cash::before, .badges .pill.m-both::before, .badges .pill.m-swap::before{ content:none; }
+  .badges{ flex-wrap:wrap; row-gap:2px; }
+  .badges .pill.cat{ order:2; }
+  .badges .dist{ order:3; margin-left:0; font-weight:400; }
+  .badges .pill.cat::after{ content:"·"; margin-left:6px; color:var(--faint); }
+  .badges .pill:not(.cat){ order:1; flex-basis:100%; }
+  .meta{ font-size:12.5px; font-weight:400; }
+  .meta svg{ color:var(--faint); }
+  .card-foot{ justify-content:flex-start; gap:6px; margin-top:2px; }
+  .card-foot .pill{ font-size:12px; font-weight:600; }
+  .pill.hot{ color:var(--carrot-ink); }
+  .pill.hot::before{ display:none; }
+  .pill.open{ color:var(--green); }
+  .pill.neutral{ color:var(--muted); }
+  .temp{ height:auto; padding:0; background:none !important; font-size:12px; font-weight:500; color:var(--muted); }
+  .temp::before{ display:none; }
+  .temp.warm{ color:var(--green); }
+  .temp.hot{ color:var(--carrot-ink); }
+  .dist{ font-size:12px; font-weight:400; color:var(--faint); }
+
+  /* 하단 탭 */
+  .tabbar{ background:#FFFFFF; border-top:1px solid var(--line); backdrop-filter:none; -webkit-backdrop-filter:none; }
+  .tab{ color:var(--faint); font-weight:500; font-size:11px; }
+  .tab.on{ color:var(--ink); font-weight:600; }
+  .tab:active{ transform:none; }
+  .fab{ height:42px; border-radius:21px; font-size:14px; font-weight:600; flex:1.2 1 0; }
+
+  /* 첫 화면 */
+  .landing{ background:#FFFFFF; }
+  .landing::after{ display:none; }
+  .ld-shadow{ opacity:.6; }
+  .ld-brand{ font-size:28px; font-weight:800; letter-spacing:-.05em; }
+  .ld-tag{ font-weight:500; color:var(--muted); }
+  .ld-q{ text-align:left; font-size:15px; font-weight:700; margin:0 0 8px 2px; letter-spacing:-.03em; }
+  .ld-q .sp{ color:inherit; }
+  .ld-grid{ grid-template-columns:1fr; gap:0; border-top:1px solid var(--line); }
+  .ld-card, .ld-card.wide{
+    height:auto;
+    padding:15px 4px;
+    border:0;
+    border-bottom:1px solid var(--line);
+    border-radius:0;
+    background:none;
+    box-shadow:none;
+    position:relative;
+  }
+  .ld-card::after{
+    content:"";
+    position:absolute; right:8px; top:50%;
+    width:7px; height:7px;
+    border-right:1.5px solid var(--faint); border-top:1.5px solid var(--faint);
+    transform:translateY(-50%) rotate(45deg);
+  }
+  .ld-card:active{ transform:none; background:#FAFAF8; border-color:var(--line); }
+  .ld-card .tx{ display:flex; align-items:baseline; gap:8px; }
+  .ld-card .lb{ font-size:15px; font-weight:600; letter-spacing:-.03em; }
+  .ld-card .sm{ margin:0; font-size:12.5px; font-weight:400; color:var(--muted); }
+  .ld-cta{ height:54px; border-radius:12px; font-weight:700; font-size:16px; }
+
+  /* 풀페이지 공통 */
+  .page-view{ background:#FFFFFF; }
+  .pv-top{ background:#FFFFFF; border-bottom:1px solid transparent; }
+  .pv-back{ box-shadow:none; background:none; width:32px; border-radius:8px; font-size:20px; }
+  .pv-brand{ color:var(--ink); font-weight:600; font-size:15px; }
+  .sheet-title, .pv-title{ font-weight:700; letter-spacing:-.035em; }
+  .field-label, .loc-group-head{ font-size:13px; font-weight:600; color:var(--ink-2); }
+
+  /* 입력칸 */
+  .input, .date-input{ border:1px solid #DCDDD8; border-radius:10px; background:#FFFFFF; }
+  .input:focus, .date-input:focus{ border-color:var(--ink); box-shadow:none; }
+  .dice{ border:1px solid #DCDDD8; border-radius:10px; }
+
+  /* 고르기 버튼들 (방식·장소·날짜·시간·동) */
+  .seg button, .opt, .dong, .rtag, .seat-stepper, .seat-stepper button{
+    border:1px solid #DCDDD8;
+    border-radius:10px;
+    color:var(--ink-2);
+    font-weight:500;
+  }
+  .seg button{ height:44px; font-size:13.5px; }
+  .seg button[aria-pressed="true"], .opt[aria-pressed="true"], .dong[aria-pressed="true"], .rtag[aria-pressed="true"]{
+    background:#FFFFFF;
+    border-color:var(--ink);
+    box-shadow:inset 0 0 0 1px var(--ink);
+    color:var(--ink);
+    font-weight:600;
+  }
+  .seg button:active, .opt:active, .dong:active, .rtag:active{ transform:none; }
+  .seat-stepper{ background:#FFFFFF; }
+  .seat-stepper button{ color:var(--ink); }
+  .seat-stepper .val{ color:var(--ink); font-weight:700; }
+  .rtag[aria-pressed="true"] .chk{ background:var(--ink); border-color:var(--ink); }
+
+  /* 동네 인증 */
+  .radius-fig{ border:0; border-radius:12px; background:#F6F7F5; }
+  .loc-status{ border:0; border-radius:10px; background:#F6F7F5; }
+  .loc-status .dot{ box-shadow:none; }
+  .pick-list{ gap:0; border-top:1px solid var(--line); }
+  .pick{ padding:14px 2px; border:0; border-bottom:1px solid var(--line); border-radius:0; background:none; }
+  .pick:active{ transform:none; }
+  .pick[aria-pressed="true"]{ background:none; }
+  .pick .nm{ font-weight:600; }
+  .pick .ok{ background:none; padding:0; font-weight:500; color:var(--faint); }
+  .pick[aria-pressed="true"] .ok{ background:none; color:var(--green); font-weight:700; }
+
+  /* 상세 */
+  .d-hero{ border:0; border-radius:12px; background:#F4F4F2; }
+  .d-pills .pill{ font-size:12.5px; }
+  .d-pills .pill + .pill::before{ content:"·"; margin-right:6px; color:var(--faint); font-weight:400; }
+  .d-title{ font-weight:700; letter-spacing:-.035em; }
+  .info-panel{ border:0; border-top:1px solid var(--line); border-radius:0; background:none; }
+  .info-row{ padding:14px 0; border-bottom:1px solid var(--line); }
+  .info-row .ic{ background:none; width:20px; }
+  .info-row .ic svg{ color:var(--faint); width:16px; height:16px; }
+  .info-row .k{ font-weight:500; color:var(--muted); font-size:12px; }
+  .info-row .v.green{ color:var(--ink); }
+
+  /* 약속·규칙·제안·내 나눔 */
+  .appt-strip, .appt-strip.sent{ border:0; border-radius:10px; }
+  .appt-card{ border:1px solid var(--line); border-radius:12px; background:#FFFFFF; }
+  .rule-box, .rule-box.warn, .rule-box.ok{ border:0; border-radius:10px; }
+  .rule-box .rb-row{ border-top-style:solid; border-top-color:rgba(0,0,0,.06); }
+  .rule-chip{ border:0; border-radius:6px; }
+  .pt-row{ border-top:1px solid rgba(0,0,0,.06); }
+  .profile{ border:0; border-radius:12px; background:#F6F7F5; }
+  .profile .av{ background:var(--green); box-shadow:none; }
+  .mine-list, .prop-list{ gap:0; border-top:1px solid var(--line); }
+  .mine-item, .prop{ border:0; border-bottom:1px solid var(--line); border-radius:0; box-shadow:none; background:none; padding-left:0; padding-right:0; }
+  .prop{ padding-top:14px; padding-bottom:14px; }
+  .prop.on{ background:none; box-shadow:inset 3px 0 0 var(--green); padding-left:12px; }
+  .mine-item .t{ border:0; border-radius:8px; background:#F4F4F2; }
+  .mine-item .flag{ background:none; padding:0; }
+  .prop-time{ background:none; padding:0; }
+  .prop-pick{ border-radius:8px; }
+  .prop-pick[disabled]{ background:#EFEFEC; color:var(--faint); }
+  .prop-head .av, .chat-head .av, .pt-av{ background:#F4F4F2; border:0; }
+
+  /* 채팅·알림 */
+  .chat-head{ border-bottom:1px solid var(--line); }
+  .bubble{ background:#F2F2F0; border-radius:14px; border-top-left-radius:4px; }
+  .bubble.me{ border-radius:14px; border-top-right-radius:4px; }
+  .chat-form .send{ border-radius:10px; }
+  .toast{ border-radius:8px; background:rgba(27,29,25,.92); box-shadow:none; }
+  .auth-tabs{ background:#F4F4F2; border-radius:10px; }
+  .auth-tabs button{ border-radius:8px; font-weight:600; color:var(--muted); }
+  .auth-tabs button[aria-pressed="true"]{ box-shadow:0 1px 2px rgba(0,0,0,.08); color:var(--ink); }
+  .loc-sug{ border:1px solid #DCDDD8; border-radius:10px; box-shadow:0 8px 24px -12px rgba(0,0,0,.18); }
+  .loc-opt.direct{ border-top:1px solid var(--line); }
+  .mail-box{ border:1px solid var(--line); border-radius:12px; }
+  .dbchip{ border:0; border-radius:6px; }
+
+  /* =====================================================================
+     귀여운 톤 (한줌단 스티커 느낌)
+     - 스티커와 같은 크림색 바탕, 파스텔 초록, 조금 더 둥글게
+     - 고르는 버튼: 고르면 연두 바탕 + 초록 테두리 + 체크 배지 (색만으로 구분하지 않게)
+     ===================================================================== */
+  :root{
+    --bg:#FFFDF5;
+    --sheet:#FFFDF5;
+    --line:#EFE8D8;
+    --pick-bg:#EEF6E8;
+    --pick-line:#6BAA6E;
+    --pick-ink:#215E37;
+    --soft-line:#ECE4D2;
+    --check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+  }
+  body{ background:#F4EFE2; }
+  .app, .appbar, .tabbar, .page-view, .pv-top, .landing{ background:var(--bg); }
+
+  /* 스티커 */
+  .sticker{ display:block; width:132px; height:auto; margin:0 auto 6px; border-radius:16px; }
+  .empty .mascot-lg{ width:132px; height:98px; margin:0 auto 8px; border-radius:16px; background:url("stickers/hello.png") center/contain no-repeat; }
+  .appt-card{ background:var(--bg); border:1.5px dashed #E3D9C2; border-radius:20px; padding-top:14px; }
+
+  /* 피드 */
+  .scope button[aria-pressed="true"]{ color:var(--pick-ink); border-bottom:3px solid var(--green); }
+  .chip{ border:1.5px solid var(--soft-line); background:#FFFFFF; font-weight:600; }
+  .chip[aria-pressed="true"]{ background:var(--pick-bg); border-color:var(--pick-line); color:var(--pick-ink); }
+  .thumb, .d-hero, .mine-item .t{
+    background:var(--tint,#EEF6E8);
+    border:1.5px dashed rgba(120,100,60,.18);
+    border-radius:16px;
+  }
+  .mine-item .t{ border-radius:12px; }
+  .loc-badge, .acct{ background:#FFFFFF; border:1.5px solid var(--soft-line); }
+
+  /* 버튼·입력칸: 조금 더 둥글게 */
+  .btn{ border-radius:16px; }
+  .btn.ghost{ background:#FFFFFF; border-color:var(--soft-line); }
+  .input, .date-input, .dice{ border:1.5px solid var(--soft-line); border-radius:14px; }
+  .input:focus, .date-input:focus{ border-color:var(--pick-line); box-shadow:0 0 0 3px rgba(107,170,110,.18); }
+
+  /* ---------- 고르는 버튼 ---------- */
+  .seg{ gap:8px; }
+  .seg button, .opt, .dong{
+    position:relative;
+    background:#FFFFFF;
+    border:1.5px solid var(--soft-line);
+    border-radius:14px;
+    color:var(--ink-2);
+    font-weight:600;
+    box-shadow:0 1px 0 var(--soft-line);
+    transition:background .15s, border-color .15s, color .15s, box-shadow .15s;
+  }
+  .opt{ border-radius:999px; }
+  .opts{ gap:8px; }
+  .seg button[aria-pressed="true"], .opt[aria-pressed="true"], .dong[aria-pressed="true"]{
+    background:var(--pick-bg);
+    border-color:var(--pick-line);
+    color:var(--pick-ink);
+    font-weight:700;
+    box-shadow:none;
+    animation:pickPop .24s ease;
+  }
+  .seg button[aria-pressed="true"]::after, .opt[aria-pressed="true"]::after, .dong[aria-pressed="true"]::after{
+    content:"";
+    position:absolute;
+    top:-7px; right:-5px;
+    width:19px; height:19px;
+    border-radius:50%;
+    background:var(--green) var(--check) center/11px no-repeat;
+    box-shadow:0 0 0 2px var(--bg);
+  }
+  @keyframes pickPop{ 0%{ transform:scale(.95); } 60%{ transform:scale(1.03); } 100%{ transform:none; } }
+
+  /* 인원: 숫자를 크게 */
+  .seg.four button{ height:52px; }
+  #seatSeg button{ font-size:11px; font-weight:500; gap:1px; }
+  #seatSeg button .em{ font-size:16px; font-weight:800; letter-spacing:-.02em; }
+  #seatSeg .seat-direct{ font-size:12.5px; }
+  #seatSeg .seat-direct .em{ font-size:13px; }
+  .seg.four .seat-direct{ height:42px; border-style:dashed; box-shadow:none; }
+  .seat-stepper{ border:1.5px solid var(--soft-line); border-radius:16px; }
+  .seat-stepper button{ border:1.5px solid var(--soft-line); border-radius:50%; }
+  .opt.full{ border-style:dashed; box-shadow:none; color:var(--muted); }
+
+  /* 어떤 나눔인지: 스티커 카드 */
+  #catSeg{ gap:10px; margin-bottom:16px !important; }
+  #catSeg button{
+    height:auto;
+    padding:10px 8px 12px;
+    border-radius:20px;
+    background:var(--bg);
+    gap:1px;
+  }
+  #catSeg button::before{
+    content:"";
+    display:block;
+    width:100%; max-width:118px;
+    aspect-ratio:165/122;
+    margin-bottom:6px;
+    border-radius:12px;
+    background:center/cover no-repeat;
+    transition:transform .2s;
+  }
+  #catSeg button[data-cat="veg"]::before{ background-image:url("stickers/hello.png"); }
+  #catSeg button[data-cat="bb"]::before{ background-image:url("stickers/welcome.png"); }
+  #catSeg button b{ font-size:15px; font-weight:800; color:var(--ink); }
+  #catSeg button small{ font-size:11.5px; font-weight:500; color:var(--muted); }
+  #catSeg button[aria-pressed="true"]{ background:var(--bg); border-width:2px; }
+  #catSeg button[aria-pressed="true"]::before{ transform:scale(1.04) rotate(-2deg); }
+  #catSeg button[aria-pressed="true"] b{ color:var(--pick-ink); }
+  #catSeg button[aria-pressed="true"]::after{ top:8px; right:8px; }
+
+  /* 후기 고르기 */
+  .rtag{ border:1.5px solid var(--soft-line); border-radius:16px; background:#FFFFFF; }
+  .rtag[aria-pressed="true"]{ background:var(--pick-bg); border-color:var(--pick-line); color:var(--pick-ink); box-shadow:none; }
+  .rtag[aria-pressed="true"] .chk{ background:var(--green); border-color:var(--green); }
+
+  @media (max-width:370px){
+    .scope{ margin:0 12px; }
+    .chips{ padding:10px 12px 12px; }
+    .card{ grid-template-columns:80px minmax(0,1fr); gap:12px; padding:14px 0; }
+    .thumb{ height:80px; min-height:80px; }
+    .ld-card, .ld-card.wide{ height:auto; padding:14px 4px; }
+  }
 </style>
 </head>
 <body>
@@ -1927,29 +2349,29 @@
           <img class="ld-hero" src="hanjumi-hero.png" alt="쪽파를 든 한줌이" width="210" height="180">
         </div>
         <h1 class="ld-brand"><em>동네</em>한줌</h1>
-        <p class="ld-tag">우리 동네 야채 소분 · 1+1 · 물물교환</p>
+        <p class="ld-tag">장 본 거 반만 필요할 때, 이웃이랑 나눠요</p>
       </div>
 
       <div class="ld-mid">
-        <p class="ld-q">어디서 <span class="sp">나눌까요?</span></p>
+        <p class="ld-q">어디 글부터 <span class="sp">볼까요</span></p>
         <div class="ld-grid">
           <button class="ld-card" type="button" data-go="apt">
             <span class="em" style="--tint:#E7F2EC">🏢</span>
-            <span class="tx"><span class="lb">우리 아파트</span><span class="sm">같은 단지 주민</span></span>
+            <span class="tx"><span class="lb">우리 아파트</span><span class="sm">같은 단지 사람들</span></span>
           </button>
           <button class="ld-card" type="button" data-go="station">
             <span class="em" style="--tint:#E9EEF6">🚇</span>
-            <span class="tx"><span class="lb">같은 역</span><span class="sm">역 300m 이웃</span></span>
+            <span class="tx"><span class="lb">같은 역</span><span class="sm">같은 역 쓰는 사람들</span></span>
           </button>
           <button class="ld-card wide" type="button" data-go="mart">
             <span class="em" style="--tint:#FDEDE1">🛒</span>
-            <span class="tx"><span class="lb">동네 마트</span><span class="sm">마트 앞 100m · 장 보는 김에 반반</span></span>
+            <span class="tx"><span class="lb">동네 마트</span><span class="sm">같은 마트 가는 사람들</span></span>
           </button>
         </div>
       </div>
 
       <button class="ld-cta" id="goFeed" type="button" data-go="apt">
-        <span class="em">🥬</span>우리 동네 둘러보기
+        <span class="em">🥬</span>둘러보기
       </button>
     </div>
   </section>
@@ -1985,9 +2407,9 @@
 
     <nav class="chips" id="chips" aria-label="나눔 카테고리">
       <button class="chip" type="button" data-cat="all" aria-pressed="true">전체</button>
-      <button class="chip" type="button" data-cat="veg" aria-pressed="false"><span class="em">🥬</span>야채 소분</button>
-      <button class="chip" type="button" data-cat="bb" aria-pressed="false"><span class="em">🛍️</span>1+1 반반</button>
-      <button class="chip" type="button" data-cat="swaponly" aria-pressed="false"><span class="em">🔄</span>물물교환만</button>
+      <button class="chip" type="button" data-cat="veg" aria-pressed="false"><span class="em">🥬</span>소분</button>
+      <button class="chip" type="button" data-cat="bb" aria-pressed="false"><span class="em">🛍️</span>1+1</button>
+      <button class="chip" type="button" data-cat="swaponly" aria-pressed="false"><span class="em">🔄</span>교환 가능</button>
     </nav>
   </header>
 
@@ -2000,7 +2422,7 @@
     </button>
     <button class="tab" type="button" data-nav="scope">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>
-      동네인증
+      내 동네
     </button>
     <button class="fab" id="writeBtn" type="button" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -2013,169 +2435,36 @@
   </nav>
 
   <!-- 나눔 범위 / 위치 인증 -->
-  <section class="page-view" id="scopeSheet" aria-label="동네 인증">
+  <section class="page-view" id="scopeSheet" aria-label="내 동네">
     <div class="pv-top"><button class="pv-back" type="button" data-back aria-label="뒤로">←</button><span class="pv-brand">동네한줌</span></div>
     <div class="pv-inner">
       <div class="sheet-head">
-        <h2 class="sheet-title" id="scopeTitle">동네 인증</h2>
-        <p class="sheet-sub" id="scopeSub">아파트 단지·같은 역·마트·동네 500m 중에서 나눔 범위를 골라요.</p>
+        <h2 class="sheet-title" id="scopeTitle">내 동네</h2>
+        <p class="sheet-sub" id="scopeSub">아파트, 역, 마트 중 하나를 골라요. 같은 곳을 고른 사람들 글만 보여요.</p>
       </div>
 
-      <div class="scope" id="scopeSeg2" role="group" aria-label="나눔 범위" style="margin:0 0 14px">
+      <div class="scope" id="scopeSeg2" role="group" aria-label="나눔 범위" style="margin:0 0 16px">
         <button type="button" data-scope="apt" aria-pressed="true"><span class="em">🏢</span>아파트</button>
         <button type="button" data-scope="station" aria-pressed="false"><span class="em">🚇</span>같은 역</button>
         <button type="button" data-scope="mart" aria-pressed="false"><span class="em">🛒</span>마트</button>
       </div>
 
-      <!-- 우리 아파트 -->
       <div class="panel" data-panel="apt" hidden>
-        <div class="radius-fig" aria-hidden="true">
-          <svg viewBox="0 0 340 126">
-            <circle cx="170" cy="58" r="43" fill="rgba(59,169,108,.07)" stroke="#C9E2D2" stroke-dasharray="4 6"/>
-            <rect x="150" y="36" width="40" height="38" rx="6" fill="#E3F3E9" stroke="#AFD6BE"/>
-            <g fill="#8FC9A6">
-              <rect x="157" y="43" width="7" height="7" rx="1.6"/>
-              <rect x="168" y="43" width="7" height="7" rx="1.6"/>
-              <rect x="179" y="43" width="7" height="7" rx="1.6"/>
-              <rect x="157" y="54" width="7" height="7" rx="1.6"/>
-              <rect x="168" y="54" width="7" height="7" rx="1.6"/>
-              <rect x="179" y="54" width="7" height="7" rx="1.6"/>
-            </g>
-            <rect x="166" y="64" width="8" height="10" rx="2" fill="#2D8A56"/>
-            <circle cx="228" cy="74" r="3.6" fill="#E97438"/>
-            <circle cx="117" cy="48" r="3.2" fill="#3BA96C" opacity=".6"/>
-            <circle cx="126" cy="82" r="2.8" fill="#3BA96C" opacity=".45"/>
-            <text x="170" y="119" text-anchor="middle" font-size="10.5" fill="#7F8F76" font-family="Pretendard, sans-serif">우리 단지 반경</text>
-          </svg>
-        </div>
-        <div class="loc-status">
-          <span class="dot"></span>
-          <p><b id="aptStatusName">여의도 자이</b> 주민으로 인증됐어요. 우리 단지 글만 보여요.</p>
-        </div>
-        <p class="note" style="margin-top:0">아파트 인증을 하면 <b>같은 단지 주민끼리만</b> 글을 올리고 나눌 수 있어요. GPS로 단지 위치를 확인한 뒤 동·호수를 골라요.</p>
-        <button class="btn primary" type="button" data-gps="apt" style="margin-bottom:16px">GPS로 단지 인증하기</button>
-        <span class="field-label">우리 단지 고르기</span>
-        <div class="pick-list" id="aptList">
-          <button class="pick" type="button" data-apt="여의도 자이" aria-pressed="true">
-            <span class="em">🏢</span>
-            <span class="txt"><span class="nm">여의도 자이</span><span class="mt">1,248세대 · 102동 · 120m</span></span>
-            <span class="ok">인증</span>
-          </button>
-          <button class="pick" type="button" data-apt="여의도 e편한세상" aria-pressed="false">
-            <span class="em">🏢</span>
-            <span class="txt"><span class="nm">여의도 e편한세상</span><span class="mt">958세대 · 260m</span></span>
-            <span class="ok">선택</span>
-          </button>
-          <button class="pick" type="button" data-apt="삼부아파트" aria-pressed="false">
-            <span class="em">🏢</span>
-            <span class="txt"><span class="nm">삼부아파트</span><span class="mt">640세대 · 410m</span></span>
-            <span class="ok">선택</span>
-          </button>
-          <button class="pick" type="button" data-apt="광장현대" aria-pressed="false">
-            <span class="em">🏢</span>
-            <span class="txt"><span class="nm">광장현대</span><span class="mt">1,120세대 · 480m</span></span>
-            <span class="ok">선택</span>
-          </button>
-        </div>
+        <div class="sc-field" data-sc="apt"></div>
+        <p class="note" style="margin-top:0">같은 단지 사람들이 올린 글만 보여요.</p>
+        <button class="btn primary" type="button" data-sc-save="apt">이 단지 글 보기</button>
       </div>
 
-      <!-- 같은 역 -->
       <div class="panel" data-panel="station" hidden>
-        <div class="radius-fig" aria-hidden="true">
-          <svg viewBox="0 0 340 126">
-            <circle cx="170" cy="63" r="44" fill="rgba(59,169,108,.08)" stroke="#C9E2D2" stroke-dasharray="4 6"/>
-            <circle cx="170" cy="63" r="6" fill="#2D8A56"/>
-            <circle cx="170" cy="63" r="11" fill="none" stroke="rgba(45,138,86,.28)"/>
-            <circle cx="215" cy="81" r="4.4" fill="#E97438"/>
-            <circle cx="128" cy="40" r="4" fill="#3BA96C" opacity=".65"/>
-            <text x="170" y="116" text-anchor="middle" font-size="10.5" fill="#7F8F76" font-family="Pretendard, sans-serif">역 반경 300m</text>
-          </svg>
-        </div>
-        <div class="loc-status">
-          <span class="dot"></span>
-          <p><b id="stationStatusName">여의도역</b> 반경 300m 글을 보고 있어요.</p>
-        </div>
-        <p class="note" style="margin-top:0">자주 가는 역을 정해 두면 <b>같은 역을 쓰는 이웃</b>의 글만 모아 볼 수 있어요. 퇴근길에 들르기 좋아요.</p>
-        <button class="btn primary" type="button" data-gps="station" style="margin-bottom:16px">현재 위치로 가까운 역 찾기</button>
-        <span class="field-label">자주 가는 역</span>
-        <div class="pick-list" id="stationList">
-          <button class="pick" type="button" data-station="여의도역" aria-pressed="true">
-            <span class="em">🚇</span>
-            <span class="txt"><span class="nm">여의도역</span><span class="mt">5·9호선 · 도보 6분</span></span>
-            <span class="ok">인증</span>
-          </button>
-          <button class="pick" type="button" data-station="당산역" aria-pressed="false">
-            <span class="em">🚇</span>
-            <span class="txt"><span class="nm">당산역</span><span class="mt">2·9호선 · 도보 14분</span></span>
-            <span class="ok">선택</span>
-          </button>
-          <button class="pick" type="button" data-station="신촌역" aria-pressed="false">
-            <span class="em">🚇</span>
-            <span class="txt"><span class="nm">신촌역</span><span class="mt">2호선 · 자주 가는 역</span></span>
-            <span class="ok">선택</span>
-          </button>
-          <button class="pick" type="button" data-station="역삼역" aria-pressed="false">
-            <span class="em">🚇</span>
-            <span class="txt"><span class="nm">역삼역</span><span class="mt">2호선 · 자주 가는 역</span></span>
-            <span class="ok">선택</span>
-          </button>
-        </div>
+        <div class="sc-field" data-sc="station"></div>
+        <p class="note" style="margin-top:0">같은 역을 고른 사람들이 올린 글이 보여요. 퇴근길에 만나기 좋아요.</p>
+        <button class="btn primary" type="button" data-sc-save="station">이 역 글 보기</button>
       </div>
 
-      <!-- 마트 -->
       <div class="panel" data-panel="mart" hidden>
-        <div class="radius-fig" aria-hidden="true">
-          <svg viewBox="0 0 340 126">
-            <circle cx="170" cy="58" r="46" fill="rgba(59,169,108,.07)" stroke="#C9E2D2" stroke-dasharray="4 6"/>
-            <!-- 마트 매장 -->
-            <rect x="146" y="34" width="38" height="26" rx="3" fill="#E3F3E9" stroke="#AFD6BE"/>
-            <rect x="152" y="42" width="10" height="7" rx="1.5" fill="#AFD6BE"/>
-            <rect x="168" y="42" width="10" height="18" rx="2" fill="#AFD6BE"/>
-            <rect x="144" y="26" width="42" height="8" rx="2.5" fill="#8FC9A6"/>
-            <g stroke="#FFFDF8" stroke-width="1.6" stroke-linecap="round">
-              <path d="M154 27v6M165 27v6M176 27v6"/>
-            </g>
-            <!-- 장바구니 -->
-            <g transform="translate(196,44)" stroke="#2D8A56" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M0 0h5l4 12h14l3.6-9.6H8"/>
-              <circle cx="12" cy="19" r="2.2" fill="#2D8A56"/>
-              <circle cx="22" cy="19" r="2.2" fill="#2D8A56"/>
-            </g>
-            <circle cx="224" cy="76" r="3.6" fill="#E97438"/>
-            <circle cx="118" cy="44" r="3.2" fill="#3BA96C" opacity=".55"/>
-            <circle cx="128" cy="82" r="2.8" fill="#3BA96C" opacity=".4"/>
-            <text x="170" y="119" text-anchor="middle" font-size="10.5" fill="#7F8F76" font-family="Pretendard, sans-serif">마트 앞 100m</text>
-          </svg>
-        </div>
-        <div class="loc-status">
-          <span class="dot"></span>
-          <p><b id="martStatusName">이마트 여의도점</b> 앞 100m 나눔을 모아 봐요.</p>
-        </div>
-        <p class="note" style="margin-top:0">마트에서 <b>1+1이나 대용량</b>을 사면 계산하고 바로 앞에서 반 나눠요. 장 보는 김에 만나기 좋아요.</p>
-        <button class="btn primary" type="button" data-gps="mart" style="margin-bottom:16px">현재 위치로 가까운 마트 찾기</button>
-        <span class="field-label">자주 가는 마트</span>
-        <div class="pick-list" id="martList">
-          <button class="pick" type="button" data-mart="이마트 여의도점" aria-pressed="true">
-            <span class="em">🛒</span>
-            <span class="txt"><span class="nm">이마트 여의도점</span><span class="mt">도보 4분 · 1+1·대용량 소분 2건</span></span>
-            <span class="ok">인증</span>
-          </button>
-          <button class="pick" type="button" data-mart="롯데마트 제타플러스" aria-pressed="false">
-            <span class="em">🛒</span>
-            <span class="txt"><span class="nm">롯데마트 제타플러스</span><span class="mt">도보 9분 · 1+1 반반 1건</span></span>
-            <span class="ok">선택</span>
-          </button>
-          <button class="pick" type="button" data-mart="홈플러스 여의도점" aria-pressed="false">
-            <span class="em">🛒</span>
-            <span class="txt"><span class="nm">홈플러스 여의도점</span><span class="mt">도보 12분 · 1+1 반반 1건</span></span>
-            <span class="ok">선택</span>
-          </button>
-          <button class="pick" type="button" data-mart="우리동네 식자재마트" aria-pressed="false">
-            <span class="em">🛒</span>
-            <span class="txt"><span class="nm">우리동네 식자재마트</span><span class="mt">도보 6분 · 야채 소분 1건</span></span>
-            <span class="ok">선택</span>
-          </button>
-        </div>
+        <div class="sc-field" data-sc="mart"></div>
+        <p class="note" style="margin-top:0">같은 마트를 고른 사람들이 올린 글이 보여요. 1+1이나 대용량을 사고 바로 나누기 좋아요.</p>
+        <button class="btn primary" type="button" data-sc-save="mart">이 마트 글 보기</button>
       </div>
     </div>
   </section>
@@ -2189,20 +2478,20 @@
         <p class="sheet-sub" id="writeSub">동네 500m 이웃에게 보여요.</p>
       </div>
 
-      <span class="field-label">무엇을 나눠요?</span>
+      <span class="field-label">어떤 나눔이에요?</span>
       <div class="seg two" id="catSeg" role="group" aria-label="카테고리" style="margin-bottom:12px">
-        <button type="button" data-cat="veg" aria-pressed="true"><span class="em">🥬</span>야채 소분</button>
-        <button type="button" data-cat="bb" aria-pressed="false"><span class="em">🛍️</span>1+1 반반</button>
+        <button type="button" data-cat="veg" aria-pressed="true"><span class="em">🥬</span><b>소분</b><small>많이 사서 나눠요</small></button>
+        <button type="button" data-cat="bb" aria-pressed="false"><span class="em">🛍️</span><b>1+1</b><small>하나가 남아요</small></button>
       </div>
 
-      <span class="field-label">어떻게 나눠요?</span>
+      <span class="field-label">받는 방법</span>
       <div class="seg" id="methodSeg" role="group" aria-label="나눔 방식" style="margin-bottom:14px">
         <button type="button" data-method="cash" aria-pressed="true"><span class="em">💵</span>현금</button>
         <button type="button" data-method="swap" aria-pressed="false"><span class="em">🔄</span>물물교환</button>
         <button type="button" data-method="both" aria-pressed="false"><span class="em">💵🔄</span>둘 다</button>
       </div>
 
-      <span class="field-label">나눔 인원 <span class="soft">· 1:다수 소분도 돼요</span></span>
+      <span class="field-label">몇 명이랑 나눠요?</span>
       <div class="seg four" id="seatSeg" role="group" aria-label="나눔 인원" style="margin-bottom:14px">
         <button type="button" data-seat="1" aria-pressed="true"><span class="em">1:1</span>나눔</button>
         <button type="button" data-seat="2" aria-pressed="false"><span class="em">2명</span>나눔</button>
@@ -2236,9 +2525,9 @@
       <div class="date-direct" id="wPlaceDirect" hidden>
         <input class="input" id="wPlaceInput" type="text" maxlength="30" placeholder="예: 공원 입구 · 105동 앞" autocomplete="off" aria-label="만날 장소 직접 입력">
       </div>
-      <p class="note" id="wPlaceHint" style="margin:-4px 2px 12px">📍 여의도 자이 정문</p>
+      <p class="note" id="wPlaceHint" style="margin:-4px 2px 12px">여의도 자이 정문</p>
 
-      <span class="field-label">만날 날짜 <span class="soft">· 직접 골라도 돼요</span></span>
+      <span class="field-label">만날 날짜</span>
       <div class="opts three" id="dateOpts" role="group" aria-label="만날 날짜">
         <button class="opt" type="button" data-date="오늘" aria-pressed="true">오늘</button>
         <button class="opt" type="button" data-date="내일" aria-pressed="false">내일</button>
@@ -2249,7 +2538,7 @@
         <input class="date-input" id="wDate" type="date" aria-label="만날 날짜 직접 입력">
       </div>
 
-      <span class="field-label">만날 시간 <span class="soft">· 직접 적어도 돼요</span></span>
+      <span class="field-label">만날 시간</span>
       <div class="opts three" id="timeOpts" role="group" aria-label="만날 시간">
         <button class="opt" type="button" data-time="오전 10:00" aria-pressed="false">오전 10:00</button>
         <button class="opt" type="button" data-time="오후 2:00" aria-pressed="false">오후 2:00</button>
@@ -2262,7 +2551,7 @@
         <input class="input" id="wTime" type="text" maxlength="20" placeholder="예: 저녁 7시쯤" autocomplete="off" aria-label="만날 시간 직접 입력">
       </div>
 
-      <button class="btn primary" id="submitBtn" type="button" style="margin-top:5px">동네에 올리기</button>
+      <button class="btn primary" id="submitBtn" type="button" style="margin-top:5px">올리기</button>
     </div>
   </section>
 
@@ -2382,8 +2671,8 @@
   /* ---------------- 1. 상수 ---------------- */
   var CATS = {
     all: { label:"전체", em:"", bg:"#E4F4EA", fg:"#1F7A4A" },
-    veg: { label:"야채 소분", em:"🥬", bg:"#E4F4EA", fg:"#1F7A4A", tint:"#E7F6EC", def:"🥬" },
-    bb : { label:"1+1 반반",  em:"🛍️", bg:"#FDEDE1", fg:"#C85B22", tint:"#FDF0E4", def:"🛍️" }
+    veg: { label:"소분", em:"🥬", bg:"#E4F4EA", fg:"#1F7A4A", tint:"#E7F6EC", def:"🥬" },
+    bb : { label:"1+1",      em:"🛍️", bg:"#FDEDE1", fg:"#C85B22", tint:"#FDF0E4", def:"🛍️" }
   };
 
   var SCOPE_META = {
@@ -2597,7 +2886,7 @@
     var id = prefix + key.charAt(0).toUpperCase() + key.slice(1);
     return '' +
       '<div class="loc-field' + (value ? ' ok' : '') + '" data-loc="' + key + '">' +
-        '<label class="field-label" for="' + id + '">' + k.em + ' ' + k.label + '</label>' +
+        '<label class="field-label" for="' + id + '">' + k.label + '</label>' +
         '<div class="loc-box">' +
           '<input class="input" id="' + id + '" type="text" maxlength="30" autocomplete="off" ' +
             'data-loc-input="' + key + '" placeholder="' + esc(k.ph) + '" value="' + esc(value || '') + '">' +
@@ -2779,6 +3068,13 @@
     toastEl.classList.add("show");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2400);
+  }
+
+  /* 한줌이 스티커 (stickers/*.png) */
+  var STICKERS = { hello:"안녕하세요", thanks:"감사해요", welcome:"반가워요", goodjob:"수고했어요",
+                   cheer:"응원해요", careful:"조심해요", happy:"행복해요", congrats:"축하해요" };
+  function sticker(name){
+    return '<img class="sticker" src="stickers/' + name + '.png" width="165" height="122" alt="한줌이: ' + (STICKERS[name] || "") + '">';
   }
 
   function icon(name){
@@ -3257,16 +3553,16 @@
   }
 
   function methodRow(it){
-    if(it.method === "swap") return '<p class="v">🔄 물물교환</p><span class="sub">' + esc(it.want || "서로 맞춰요") + ' 원해요</span>';
-    if(it.method === "both") return '<p class="v green">💵 ' + (it.price ? won(it.price) : "가격 협의") + '</p><span class="sub">또는 🔄 ' + esc(it.want || "물물교환") + '</span>';
-    return '<p class="v green">💵 ' + (it.price ? won(it.price) : "가격 협의") + '</p>';
+    if(it.method === "swap") return '<p class="v">물물교환</p><span class="sub">' + esc(it.want || "서로 맞춰요") + ' 원해요</span>';
+    if(it.method === "both") return '<p class="v green">' + (it.price ? won(it.price) : "가격 협의") + '</p><span class="sub">또는 ' + esc(it.want || "물물교환") + ' 교환</span>';
+    return '<p class="v green">' + (it.price ? won(it.price) : "가격 협의") + '</p>';
   }
 
   function proposalTerms(p){
     var t = p.method === "swap"
-      ? "🔄 " + (p.want || "물물교환")
-      : "💵 " + (p.amount ? won(p.amount) : "가격 협의");
-    return t + (p.time ? " · ⏰ " + p.time : "");
+      ? (p.want || "물물교환") + " 교환"
+      : (p.amount ? won(p.amount) : "가격 협의");
+    return t + (p.time ? " · " + p.time : "");
   }
 
   function cardHTML(it){
@@ -3300,10 +3596,10 @@
       var where = state.scope === "apt" ? "우리 아파트엔"
                 : state.scope === "station" ? "같은 역엔"
                 : state.scope === "mart" ? "이 마트 앞엔" : "이 동네엔";
-      var tip = state.scope === "mart" ? "마트에서 1+1이나 대용량을 사면 마트 앞에서 바로 나눠요."
-              : state.filter !== "all" ? "다른 카테고리도 둘러보세요."
-              : "첫 나눔을 올리면 이웃에게 바로 보여요.";
-      feedEl.innerHTML = '<div class="empty"><span class="mascot-lg"></span><strong>' + where + ' 아직 이 나눔이 없어요</strong>' + tip + '</div>';
+      var tip = state.scope === "mart" ? "1+1이나 대용량을 샀다면 올려 보세요."
+              : state.filter !== "all" ? "다른 종류도 둘러보세요."
+              : "처음으로 글을 올려 보세요.";
+      feedEl.innerHTML = '<div class="empty"><span class="mascot-lg"></span><strong>' + where + ' 아직 글이 없어요</strong>' + tip + '</div>';
       return;
     }
     feedEl.innerHTML = list.map(cardHTML).join("");
@@ -3349,55 +3645,14 @@
       p.hidden = p.getAttribute("data-panel") !== state.scope;
     });
 
-    $("aptStatusName").textContent = state.apt;
-    $("stationStatusName").textContent = state.station;
-    $("martStatusName").textContent = state.mart;
-    syncScopePicks();
 
     $("writeSub").textContent =
-      state.scope === "apt"     ? "우리 아파트 주민에게만 보여요." :
-      state.scope === "station" ? "같은 역 이웃에게 보여요." :
-      "마트 앞 이웃에게 보여요.";
+      state.scope === "apt"     ? state.apt + " 사람들에게만 보여요." :
+      state.scope === "station" ? state.station + "을 고른 사람들에게 보여요." :
+      state.mart + "을 고른 사람들에게 보여요.";
     updatePlaceHint();
     $("submitBtn").textContent =
-      state.scope === "apt"     ? "우리 단지에 올리기" :
-      state.scope === "station" ? "같은 역에 올리기" :
-      state.scope === "mart"    ? "마트 앞에 올리기" : "나눔 올리기";
-  }
-
-  /* 내 프로필의 아파트·역·마트가 목록에 없어도 맨 위에 선택지로 보여 준다 */
-  function syncScopePicks(){
-    var cfg = [
-      ["aptList", "data-apt", state.apt, "🏢", "내 아파트"],
-      ["stationList", "data-station", state.station, "🚇", "내가 고른 역"],
-      ["martList", "data-mart", state.mart, "🛒", "내가 고른 마트"]
-    ];
-    cfg.forEach(function(c){
-      var listEl = $(c[0]);
-      if(!listEl) return;
-      var attr = c[1], val = String(c[2] || "").trim();
-      var found = null;
-      Array.prototype.forEach.call(listEl.querySelectorAll("button.pick"), function(b){
-        if(b.getAttribute(attr) === val) found = b;
-      });
-      if(!found && val){
-        found = document.createElement("button");
-        found.className = "pick";
-        found.type = "button";
-        found.setAttribute(attr, val);
-        found.innerHTML = '<span class="em">' + c[3] + '</span>' +
-          '<span class="txt"><span class="nm"></span><span class="mt">' + esc(c[4]) + '</span></span>' +
-          '<span class="ok">선택</span>';
-        found.querySelector(".nm").textContent = val;
-        listEl.insertBefore(found, listEl.firstChild);
-      }
-      Array.prototype.forEach.call(listEl.querySelectorAll("button.pick"), function(b){
-        var on = (b === found);
-        b.setAttribute("aria-pressed", String(on));
-        var ok = b.querySelector(".ok");
-        if(ok) ok.textContent = on ? "인증" : "선택";
-      });
-    });
+      "올리기";
   }
 
   function syncChips(){
@@ -3417,9 +3672,7 @@
     window.scrollTo(0, 0);
     await refreshFeed();
     if(announce && !openLayer){
-      toast(scope === "apt" ? "우리 아파트 주민 글만 보여요"
-          : scope === "station" ? state.station + " 기준으로 보여요"
-          : state.mart + " 앞 글만 모아 볼게요");
+      toast((scope === "apt" ? state.apt : scope === "station" ? state.station : state.mart) + " 글만 보여요");
     }
   }
 
@@ -3567,7 +3820,7 @@
     var html = '';
 
     if(mode === "signup"){
-      authHead("동네한줌 시작하기", "이메일과 닉네임만 있으면 30초면 끝나요.", true);
+      authHead("회원가입", "이메일로 가입해요.", true);
       html +=
         '<div class="write-field"><label class="field-label" for="auEmail">이메일 <span class="req" aria-label="필수">*</span></label>' +
           '<input class="input" id="auEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="' + esc(savedEmail()) + '"></div>' +
@@ -3591,10 +3844,10 @@
         '</div>' +
         '<p class="auth-err" id="authErr"></p>' +
         '<button class="btn primary" id="authGo" type="button">가입하고 시작하기</button>' +
-        '<p class="note" style="text-align:center;margin-top:9px">가입하면 한줌 온도 36.5°C로 시작해요.</p>';
+        '<p class="note" style="text-align:center;margin-top:9px">처음 매너 온도는 36.5°C예요.</p>';
 
     }else if(mode === "signin"){
-      authHead("다시 오셨네요", "로그인하면 글을 올리고 제안을 주고받을 수 있어요.", true);
+      authHead("로그인", "글을 올리거나 제안하려면 로그인해 주세요.", true);
       html +=
         '<div class="write-field"><label class="field-label" for="auEmail">이메일</label>' +
           '<input class="input" id="auEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="' + esc(savedEmail()) + '"></div>' +
@@ -3622,7 +3875,7 @@
         '<button class="btn-link" id="backSignin" type="button">로그인으로 돌아가기</button>';
 
     }else if(mode === "pending"){
-      authHead("가입 확인 메일을 보냈어요", "입력하신 이메일로 인증 메일을 보냈어요! 메일함의 확인 링크를 누르면 가입이 완료됩니다", false);
+      authHead("가입 확인 메일을 보냈어요", "메일의 확인 링크를 누르면 가입이 끝나요.", false);
       html +=
         mailBoxHTML(authDraft.sentEmail || savedEmail(), "메일이 안 보이면 스팸함도 확인해 주세요.") +
         '<p class="auth-err" id="authErr"></p>' +
@@ -3767,7 +4020,7 @@
         setTimeout(function(){ openProfileEdit(true); }, 150);
         return;
       }
-      toast(me.nickname + "님, 반가워요 · " + Number(me.temp).toFixed(1) + "°C");
+      toast(me.nickname + "님, 반가워요");
       var act = pendingAction;
       pendingAction = null;
       if(act) setTimeout(act, 140);
@@ -4033,7 +4286,7 @@
       '</div>' +
       '<p class="note" style="margin:0 2px 10px">' + chip + ' ' +
         (dbMode === "live"
-          ? "이웃과 같은 DB를 보고 있어요."
+          ? "이웃과 같은 글을 보고 있어요."
           : "지금은 이 기기에만 저장돼요. DB 연결 후에는 이웃과 함께 볼 수 있어요.") +
       '</p>' +
       '<button class="btn ghost" id="acctEdit" type="button">닉네임 · 동네 바꾸기</button>' +
@@ -4175,9 +4428,9 @@
       actions = prps.length
         ? '<button class="btn primary" id="propsBtn" type="button">받은 제안 보기 · ' + prps.length + '건' +
             (it.slots > 1 ? ' · ' + (it.slots - (it.acceptedCount||0) > 0 ? (it.slots - (it.acceptedCount||0)) + '자리 남음' : '모집 마감') : '') + '</button>' +
-          '<p class="note" style="text-align:center">' + (it.slots > 1 ? '정원 ' + it.slots + '명까지 여러 제안을 수락할 수 있어요.' : '마음에 드는 제안 하나를 고르면 약속 잡기로 이어져요.') + '</p>'
+          '<p class="note" style="text-align:center">' + (it.slots > 1 ? '정원 ' + it.slots + '명까지 여러 제안을 수락할 수 있어요.' : '제안 하나를 수락하면 약속을 잡아요.') + '</p>'
         : '<button class="btn primary" id="propsBtn" type="button" disabled>받은 제안 없음</button>' +
-          '<p class="note" style="text-align:center">이웃이 제안을 보내면 여기서 바로 골라요.</p>';
+          '<p class="note" style="text-align:center">제안이 오면 여기에 보여요.</p>';
     }else{
       actions =
         '<div class="btn-row">' +
@@ -4313,7 +4566,7 @@
       moved: p.status === "changed" || !!p.prevMeetTime,
       prevWhen: p.prevMeetTime ? whenText("", p.prevMeetTime) : "",
       prevPlace: p.prevMeetPlace || "",
-      terms: p.method === "swap" ? ("🔄 " + (p.want || "물물교환")) : ("💵 " + (p.amount ? won(p.amount) : "가격 협의")),
+      terms: p.method === "swap" ? ((p.want || "물물교환") + " 교환") : (p.amount ? won(p.amount) : "가격 협의"),
       proposal: p
     };
   }
@@ -4357,7 +4610,7 @@
         '<input class="input" id="pNote" type="text" maxlength="46" autocomplete="off" placeholder="예: 퇴근길 7시쯤 정문에서 만나요">' +
       '</div>' +
       '<button class="btn primary" id="proposeSend" type="button" style="margin-top:5px">제안 보내기</button>' +
-      '<p class="note" style="text-align:center">' + esc(it.owner) + '님이 제안을 고르면 약속 잡기로 이어져요.</p>';
+      '<p class="note" style="text-align:center">' + esc(it.owner) + '님이 수락하면 약속을 잡아요.</p>';
 
     openSheet("proposeSheet");
   }
@@ -4442,16 +4695,16 @@
       $("proposeBody").innerHTML = '' +
         '<div class="sheet-head" style="margin-bottom:12px">' +
           '<h2 class="sheet-title" id="proposeTitle">제안을 보냈어요</h2>' +
-          '<p class="sheet-sub">' + esc(it.owner) + '님에게 제안이 전해졌어요.</p>' +
+          '<p class="sheet-sub">' + esc(it.owner) + '님에게 보냈어요.</p>' +
         '</div>' +
         '<div class="appt-card">' +
-          '<div class="appt-check">' + icon("check") + '</div>' +
+          sticker("thanks") +
           '<p class="appt-kicker">내가 보낸 제안</p>' +
           '<h3>' + esc(it.title) + '</h3>' +
           '<p class="appt-when">' + proposalTerms(p) + '</p>' +
           (p.content && p.content !== p.want ? '<p class="appt-with">“' + esc(p.content) + '”</p>' : '') +
         '</div>' +
-        '<p class="note" style="text-align:center">' + esc(it.owner) + '님이 이 제안을 고르면 약속 잡기로 이어져요.<br>보낸 제안은 [내 나눔]에서 확인할 수 있어요.</p>' +
+        '<p class="note" style="text-align:center">' + '보낸 제안은 내 나눔에서 볼 수 있어요.</p>' +
         '<button class="btn primary" id="proposeDone" type="button" style="margin-top:2px">확인</button>';
       await refreshFeed();
     }catch(e){
@@ -4489,14 +4742,14 @@
 
     var _cat = CATS[it.cat] || CATS.veg;
     html += '<div class="appt-strip" style="margin-top:0;margin-bottom:10px">' +
-      '<div class="txt"><span class="k">내가 건 조건 · 정원 ' + total + '명</span><p>' + esc("💵 " + (it.price ? won(it.price) : "가격 협의")) +
-        (it.method !== "cash" ? " 또는 🔄 " + esc(it.want || "물물교환") : "") + '</p></div>' +
+      '<div class="txt"><span class="k">내가 건 조건 · 정원 ' + total + '명</span><p>' + esc(it.price ? won(it.price) : "가격 협의") +
+        (it.method !== "cash" ? " 또는 " + esc(it.want || "물물교환") + " 교환" : "") + '</p></div>' +
       '<span class="pill open">' + accepted + '/' + total + '명</span>' +
     '</div>' +
     '<p class="note" style="margin:1px 2px 10px">' +
       (total > 1
         ? "정원 " + total + "명까지 여러 제안을 수락할 수 있어요 · " + (left > 0 ? left + "자리 남음" : "모집 마감")
-        : "한 건을 수락하면 약속 잡기로 이어져요.") +
+        : "하나를 수락하면 약속을 잡아요.") +
     '</p>';
 
     if(list.length){
@@ -4536,7 +4789,7 @@
         '</div>';
       }).join("") + '</div>';
     }else{
-      html += '<div class="empty" style="margin:18px 0 10px"><strong>아직 도착한 제안이 없어요</strong>이웃이 제안하면 여기에서 골라요.</div>';
+      html += '<div class="empty" style="margin:18px 0 10px"><strong>아직 받은 제안이 없어요</strong></div>';
     }
 
     var sentForPost = sentList.filter(function(p){ return String(p.postId) === String(id); });
@@ -4660,7 +4913,7 @@
       dateChipsHTML() +
       ruleBoxHTML("before") +
       '<button class="btn primary" id="apptConfirm" type="button" style="margin-top:11px">약속 확정</button>' +
-      '<p class="note" style="text-align:center;margin:8px 2px 0">예약금 없이 무료로 확정돼요.</p>';
+      '<p class="note" style="text-align:center;margin:8px 2px 0">확정하면 상대에게도 같은 일정이 보여요.</p>';
 
     openSheet("apptSheet");
   }
@@ -4676,14 +4929,14 @@
     $("apptBody").innerHTML = '' +
       '<div class="sheet-head" style="margin-bottom:12px">' +
         '<h2 class="sheet-title" id="apptTitle">일정 변경</h2>' +
-        '<p class="sheet-sub">' + esc(appt.owner) + '님과 서로 합의한 변경이면 페널티가 없어요.</p>' +
+        '<p class="sheet-sub">' + esc(appt.owner) + '님과 이야기한 새 일정을 골라 주세요.</p>' +
       '</div>' +
       '<div class="appt-strip" style="margin-top:0;margin-bottom:12px">' +
         '<div class="txt"><span class="k">지금 일정</span><p>' + esc(appt.when + " · " + appt.place) + '</p></div>' +
       '</div>' +
       dateChipsHTML() +
-      '<button class="btn primary" id="apptMoveConfirm" type="button">합의로 일정 변경</button>' +
-      '<p class="note" style="text-align:center">변경한 일정은 상대에게도 그대로 전해져요. 페널티는 없어요.</p>';
+      '<button class="btn primary" id="apptMoveConfirm" type="button">이 일정으로 바꾸기</button>' +
+      '<p class="note" style="text-align:center">바꾼 일정은 상대에게도 보여요.</p>';
 
     $("apptSheet").scrollTop = 0;
   }
@@ -4738,7 +4991,7 @@
         })[0];
         if(appt) renderApptSheet(appt);
         else closeSheet($("apptSheet"));
-        toast("약속 확정 · 무료로 잡았어요");
+        toast("약속을 잡았어요");
       }catch(err){
         btn.disabled = false; btn.textContent = "약속 확정";
         toast(errText(err));
@@ -4755,7 +5008,7 @@
         await Store.reschedule(a, pick.date, pick.time, pick.place);
         reschedCtx = null;
         renderApptSheet(a);
-        toast(changed ? "합의로 일정 변경됨 · 페널티 없음" : "지금과 같은 일정이에요");
+        toast(changed ? "일정을 바꿨어요" : "지금과 같은 일정이에요");
       }catch(err){ toast(errText(err)); }
       return;
     }
@@ -4767,7 +5020,7 @@
       try{
         await Store.complete(apptNow);
         renderApptSheet(apptNow);
-        toast("만남 완료 · 한줌 온도 +0.5°C");
+        toast("만남 완료로 표시했어요");
       }catch(err){ toast(errText(err)); }
       return;
     }
@@ -4777,7 +5030,7 @@
       try{
         await Store.noshow(apptNow);
         renderApptSheet(apptNow);
-        toast("노쇼 신고 접수 · 상대 온도 -5°C · 7일 이용 제한");
+        toast("노쇼 신고를 접수했어요");
       }catch(err){ toast(errText(err)); }
       return;
     }
@@ -4821,44 +5074,45 @@
     apptNow = appt;
     var st = appt.check || "pending";
     var title, sub, chip, actions, note, extra = "";
+    var stk = (appt.reviewed || appt.status === "reviewed") ? "congrats" : st === "done" ? "goodjob" : st === "noshow" ? "careful" : "welcome";
 
     if(appt.reviewed || appt.status === "reviewed"){
       title = "후기까지 남겼어요";
-      sub = "이 나눔은 마무리됐어요. 고마워요!";
+      sub = "이 나눔은 끝났어요.";
       chip = '<span class="rule-chip ok">후기 완료</span>';
       actions = '<button class="btn primary" id="apptDone" type="button">확인</button>';
-      note = "새 나눔을 올리면 이웃에게 바로 보여요.";
+      note = "";
     }else if(st === "done"){
       var before = Math.round((appt.temp - DONE_TEMP) * 10) / 10;
-      title = "만남 완료로 남겼어요";
-      sub = "한줌 온도가 0.5°C 올라갔어요. 후기까지 남기면 마무리돼요.";
-      chip = '<span class="rule-chip ok">정상 완료</span>';
+      title = "만남 완료";
+      sub = "매너 온도가 0.5°C 올랐어요.";
+      chip = '<span class="rule-chip ok">완료</span>';
       extra = '<div class="temp-step" style="margin-top:10px"><span>' + before.toFixed(1) +
               '°C</span><span class="arrow">→</span><span class="to">' + Number(appt.temp).toFixed(1) + '°C</span></div>';
       actions = '<button class="btn primary" id="apptReview" type="button">후기 남기기</button>' +
                 '<button class="btn ghost" id="apptDone" type="button" style="margin-top:9px">나중에 하기</button>';
-      note = "후기를 남기면 상대의 한줌 온도가 조금 더 올라가요.";
+      note = "후기를 남기면 상대 매너 온도가 조금 더 올라요.";
     }else if(st === "noshow"){
       title = "노쇼 신고를 접수했어요";
-      sub = "상대방 한줌 온도가 5°C 차감되고 7일 동안 이용이 제한돼요.";
+      sub = "상대 매너 온도가 5°C 내려가고, 7일 동안 약속을 못 잡아요.";
       chip = '<span class="rule-chip bad">노쇼 신고 접수</span>';
       actions = '<button class="btn primary" id="apptDone" type="button">확인</button>';
-      note = "같은 일이 반복되면 이용이 더 제한될 수 있어요.";
+      note = "";
     }else{
       title = "약속이 잡혔어요";
-      sub = "예약금 없이 무료로 잡았어요. 상대에게도 같은 약속이 보여요.";
+      sub = "상대에게도 같은 약속이 보여요.";
       chip = appt.moved
-        ? '<span class="rule-chip ok">합의로 일정 변경됨 · 페널티 없음</span>'
-        : '<span class="rule-chip">무료 약속 · 확정</span>';
+        ? '<span class="rule-chip ok">일정 바뀜</span>'
+        : '<span class="rule-chip">약속 확정</span>';
       extra = (appt.moved && appt.prevWhen)
         ? '<p class="appt-with" style="margin-top:4px">이전 일정 · ' + esc(appt.prevWhen + (appt.prevPlace ? " · " + appt.prevPlace : "")) + '</p>'
         : '';
       actions =
-        '<button class="btn ghost" id="apptResched" type="button">일정 변경 (서로 합의 시 허용)</button>' +
-        '<button class="btn primary" id="apptComplete" type="button" style="margin-top:9px">만남 완료 · 후기 남기기</button>' +
-        '<button class="btn danger" id="apptNoShow" type="button" style="margin-top:9px">무단 노쇼 · 일방 취소 신고</button>' +
+        '<button class="btn ghost" id="apptResched" type="button">일정 바꾸기</button>' +
+        '<button class="btn primary" id="apptComplete" type="button" style="margin-top:9px">만났어요</button>' +
+        '<button class="btn danger" id="apptNoShow" type="button" style="margin-top:9px">상대가 안 나왔어요</button>' +
         '<button class="btn-link" id="apptClose" type="button">닫기</button>';
-      note = "합의한 변경은 페널티 없음 · 노쇼만 신고";
+      note = "";
     }
 
     $("apptBody").innerHTML = '' +
@@ -4867,7 +5121,7 @@
         '<p class="sheet-sub">' + sub + '</p>' +
       '</div>' +
       '<div class="appt-card">' +
-        '<div class="appt-check">' + icon("check") + '</div>' +
+        sticker(stk) +
         chip +
         '<h3>' + esc(appt.title) + '</h3>' +
         '<p class="appt-when">' + esc(appt.when) + ' · ' + esc(appt.place) + '</p>' +
@@ -4893,21 +5147,21 @@
     var cls = mode === "noshow" ? " warn" : (mode === "done") ? " ok" : "";
     var head = mode === "noshow" ? "노쇼 신고 접수"
              : mode === "done"   ? "만남 완료"
-             : "무료로 잡는 약속";
+             : "약속 규칙";
     var rows, foot = "";
     if(mode === "noshow"){
       rows =
-        '<div class="rb-row warn"><span class="k">상대방 한줌 온도</span><span class="v">-5°C 차감</span></div>' +
-        '<div class="rb-row warn"><span class="k">이용 제한</span><span class="v">7일</span></div>';
-      foot = "신고가 접수되면 상대는 7일 동안 새 약속을 잡을 수 없어요.";
+        '<div class="rb-row warn"><span class="k">상대 매너 온도</span><span class="v">-5°C</span></div>' +
+        '<div class="rb-row warn"><span class="k">약속 제한</span><span class="v">7일</span></div>';
+      foot = "";
     }else if(mode === "done"){
       rows =
-        '<div class="rb-row good"><span class="k">한줌 온도</span><span class="v">+0.5°C</span></div>' +
-        '<div class="rb-row good"><span class="k">후기까지 남기면</span><span class="v">+0.2°C 더</span></div>';
+        '<div class="rb-row good"><span class="k">매너 온도</span><span class="v">+0.5°C</span></div>' +
+        '<div class="rb-row good"><span class="k">후기를 남기면</span><span class="v">+0.2°C</span></div>';
     }else{
       rows =
-        '<div class="rb-row good"><span class="k">서로 합의한 일정 변경</span><span class="v">페널티 없이 허용</span></div>' +
-        '<div class="rb-row warn"><span class="k">무단 노쇼·일방 취소 시</span><span class="v">한줌 온도 -5°C · 7일 제한</span></div>';
+        '<div class="rb-row good"><span class="k">서로 얘기하고 일정 바꾸기</span><span class="v">괜찮아요</span></div>' +
+        '<div class="rb-row warn"><span class="k">연락 없이 안 나오면</span><span class="v">매너 온도 -5°C, 7일 제한</span></div>';
     }
     return '<div class="rule-box' + cls + '">' +
       '<div class="rb-head"><span class="em">🤝</span>' + head + '</div>' +
@@ -4939,7 +5193,7 @@
         }).join("") +
       '</div>' +
       '<button class="btn primary" id="reviewSend" type="button">후기 보내기</button>' +
-      '<p class="note" style="text-align:center">후기를 받으면 상대의 매너 온도가 조금 올라가요.</p>';
+      '';
     openSheet("reviewSheet");
   }
 
@@ -4956,7 +5210,7 @@
     }
     if(e.target.closest("#reviewSend")){
       if(!reviewTarget) return;
-      if(!reviewTarget.tags.length) return toast("한 가지만 골라 주세요");
+      if(!reviewTarget.tags.length) return toast("하나 이상 골라 주세요");
       var appt = reviewTarget.appt;
       var before = appt.temp;
       var after = Math.round((before + REVIEW_TEMP) * 10) / 10;
@@ -4978,16 +5232,16 @@
       $("reviewBody").innerHTML = '' +
         '<div class="sheet-head" style="margin-bottom:12px">' +
           '<h2 class="sheet-title" id="reviewTitle">후기를 남겼어요</h2>' +
-          '<p class="sheet-sub">' + esc(appt.owner) + '님에게 한마디가 전해졌어요.</p>' +
+          '<p class="sheet-sub">' + esc(appt.owner) + '님에게 후기를 보냈어요.</p>' +
         '</div>' +
         '<div class="appt-card">' +
-          '<div class="appt-check">' + icon("check") + '</div>' +
+          sticker("happy") +
           '<p class="appt-kicker">매너 온도</p>' +
           '<div class="temp-step"><span>' + before.toFixed(1) + '°C</span><span class="arrow">→</span><span class="to">' + after.toFixed(1) + '°C</span></div>' +
           '<h3 style="margin-top:10px">' + esc(appt.title) + '</h3>' +
           '<p class="appt-with">' + esc(chosen) + '</p>' +
         '</div>' +
-        '<p class="note" style="text-align:center">온도가 오르면 이웃이 더 편하게 나눔을 걸어요.</p>' +
+        '' +
         '<button class="btn primary" id="reviewDone" type="button" style="margin-top:4px">확인</button>';
       return;
     }
@@ -5192,7 +5446,7 @@
   function updatePlaceHint(){
     var el = $("wPlaceHint");
     if(!el) return;
-    el.textContent = "📍 " + (placeText() || "장소를 적어 주세요");
+    el.textContent = placeText() || "장소를 적어 주세요";
   }
 
   function placeText(){
@@ -5248,7 +5502,7 @@
       syncSeatStepper(false);
       closeSheet($("writeSheet"));
       await setScope(state.scope, false);
-      toast("올렸어요 · 이웃이 제안하면 [내 나눔]에서 골라요");
+      toast("글을 올렸어요");
     }catch(e){
       toast(errText(e));
     }
@@ -5269,7 +5523,7 @@
       $("mineBody").innerHTML =
         '<div class="sheet-head"><h2 class="sheet-title" id="mineTitle">내 나눔</h2>' +
         '<p class="sheet-sub">로그인하면 내 글·제안·약속을 모아 볼 수 있어요.</p></div>' +
-        '<div class="empty" style="margin:14px 0 16px"><span class="mascot-lg"></span><strong>아직 로그인 전이에요</strong>30초면 가입할 수 있어요.</div>' +
+        '<div class="empty" style="margin:14px 0 16px"><span class="mascot-lg"></span><strong>로그인이 필요해요</strong></div>' +
         '<button class="btn primary" id="mineLogin" type="button">로그인 · 회원가입</button>';
       $("mineLogin").addEventListener("click", function(){ closeSheet($("mineSheet"), true); setTimeout(function(){ openAuth("signup"); }, 60); });
       openSheet("mineSheet");
@@ -5307,7 +5561,7 @@
         '</div>';
       }).join("") + '</div>';
     }else{
-      html += '<p class="sheet-sub" style="margin:0 0 10px">아직 올린 나눔이 없어요. 30초면 올릴 수 있어요.</p>';
+      html += '<p class="sheet-sub" style="margin:0 0 10px">아직 올린 글이 없어요.</p>';
     }
 
     if(sent.length){
@@ -5384,80 +5638,35 @@
     var scope = btn.getAttribute("data-go");
     showFeed();
     setScope(scope, false);
-    var msg = scope === "apt" ? state.apt + " 주민 글만 보여요"
-            : scope === "station" ? state.station + " 기준으로 모았어요"
-            : state.mart + " 앞 글만 모았어요";
+    var msg = (scope === "apt" ? state.apt : scope === "station" ? state.station : state.mart) + " 글만 보여요";
     setTimeout(function(){ toast(msg); }, 90);
   });
 
   $("brandBtn").addEventListener("click", showLanding);
 
   /* ---------------- 21. 동네 인증 시트 ---------------- */
-  $("locBtn").addEventListener("click", function(){ openSheet("scopeSheet"); });
-  document.querySelector('[data-nav="scope"]').addEventListener("click", function(){ openSheet("scopeSheet"); });
+  function openScopePage(){
+    Array.prototype.forEach.call(document.querySelectorAll("#scopeSheet .sc-field"), function(box){
+      var key = box.getAttribute("data-sc");
+      box.innerHTML = locFieldHTML("sc", key, state[key]);
+    });
+    bindLocPickers($("scopeSheet"));
+    openSheet("scopeSheet");
+  }
+  $("locBtn").addEventListener("click", openScopePage);
+  document.querySelector('[data-nav="scope"]').addEventListener("click", openScopePage);
 
-  $("aptList").addEventListener("click", function(e){
-    var btn = e.target.closest(".pick");
+  $("scopeSheet").addEventListener("click", function(e){
+    var btn = e.target.closest("[data-sc-save]");
     if(!btn) return;
-    state.apt = btn.getAttribute("data-apt");
-    Array.prototype.forEach.call(this.querySelectorAll(".pick"), function(b){
-      b.setAttribute("aria-pressed", String(b === btn));
-      b.querySelector(".ok").textContent = b === btn ? "인증" : "선택";
-    });
+    var key = btn.getAttribute("data-sc-save");
+    var input = document.querySelector('#scopeSheet [data-loc-input="' + key + '"]');
+    var val = input ? input.value.trim() : "";
+    if(!val) return toast(key === "apt" ? "아파트 이름을 골라 주세요" : key === "station" ? "역 이름을 골라 주세요" : "마트 이름을 골라 주세요");
+    state[key] = val;
     closeSheet($("scopeSheet"), true);
-    setScope("apt", false);
-    toast(state.apt + " 주민으로 인증했어요");
-  });
-
-  $("stationList").addEventListener("click", function(e){
-    var btn = e.target.closest(".pick");
-    if(!btn) return;
-    state.station = btn.getAttribute("data-station");
-    Array.prototype.forEach.call(this.querySelectorAll(".pick"), function(b){
-      b.setAttribute("aria-pressed", String(b === btn));
-      b.querySelector(".ok").textContent = b === btn ? "인증" : "선택";
-    });
-    closeSheet($("scopeSheet"), true);
-    setScope("station", false);
-    toast(state.station + " 기준으로 모아 볼게요");
-  });
-
-  $("martList").addEventListener("click", function(e){
-    var btn = e.target.closest(".pick");
-    if(!btn) return;
-    state.mart = btn.getAttribute("data-mart");
-    Array.prototype.forEach.call(this.querySelectorAll(".pick"), function(b){
-      b.setAttribute("aria-pressed", String(b === btn));
-      b.querySelector(".ok").textContent = b === btn ? "인증" : "선택";
-    });
-    closeSheet($("scopeSheet"), true);
-    setScope("mart", false);
-    toast(state.mart + " 앞 글만 모아 볼게요");
-  });
-
-  Array.prototype.forEach.call(document.querySelectorAll("[data-gps]"), function(btn){
-    btn.addEventListener("click", function(){
-      var mode = btn.getAttribute("data-gps");
-      var label = btn.textContent;
-      if(!navigator.geolocation) return toast("이 브라우저에선 위치를 쓸 수 없어요");
-      btn.disabled = true;
-      btn.textContent = "위치 확인 중…";
-      navigator.geolocation.getCurrentPosition(
-        function(){
-          btn.disabled = false; btn.textContent = label;
-          closeSheet($("scopeSheet"), true);
-          setScope(mode, false);
-          toast(mode === "apt" ? "우리 단지 위치 확인 · " + state.apt + " 주민 인증"
-              : mode === "station" ? "가까운 역 확인 · " + state.station
-              : "가까운 마트 확인 · " + state.mart + " 앞");
-        },
-        function(){
-          btn.disabled = false; btn.textContent = label;
-          toast("위치를 가져오지 못했어요. 아래에서 직접 골라 주세요");
-        },
-        { enableHighAccuracy:true, timeout:8000, maximumAge:60000 }
-      );
-    });
+    setScope(key, false);
+    toast(val + " 글만 보여요");
   });
 
   /* ---------------- 22. 초기화 ---------------- */
