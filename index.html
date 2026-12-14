@@ -2328,6 +2328,25 @@
   .rtag[aria-pressed="true"]{ background:var(--pick-bg); border-color:var(--pick-line); color:var(--pick-ink); box-shadow:none; }
   .rtag[aria-pressed="true"] .chk{ background:var(--green); border-color:var(--green); }
 
+  /* 내 글 고치기 · 지우기 */
+  .own-tools{ display:flex; justify-content:center; gap:6px; margin-top:16px; padding-top:14px; border-top:1px solid var(--line); }
+  .own-btn{
+    display:inline-flex; align-items:center; gap:5px;
+    height:36px; padding:0 14px;
+    border:1.5px solid var(--soft-line); border-radius:999px;
+    background:#FFFFFF; color:var(--ink-2);
+    font:inherit; font-size:13px; font-weight:600; cursor:pointer;
+  }
+  .own-tools[hidden], .del-ask[hidden]{ display:none; }
+  .own-btn svg{ width:15px; height:15px; }
+  .own-btn:active{ background:var(--pick-bg); }
+  .own-btn.danger{ color:#B4471F; }
+  .del-ask{ margin-top:16px; padding:14px; border:1.5px dashed #EBC9B8; border-radius:16px; background:#FFF8F3; text-align:center; }
+  .del-ask .q{ margin:0; font-weight:700; color:var(--ink); }
+  .del-ask .s{ margin:4px 0 0; font-size:13px; color:var(--muted); }
+  .del-ask .btn-row{ margin-top:12px; }
+  .del-ask .btn.danger{ background:#C0532A; border-color:#C0532A; color:#FFFFFF; }
+
   @media (max-width:370px){
     .scope{ margin:0 12px; }
     .chips{ padding:10px 12px 12px; }
@@ -3084,7 +3103,9 @@
       tag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.6V5.2c0-.7.5-1.2 1.2-1.2h7.4c.4 0 .7.1.9.4l6 6c.5.5.5 1.2 0 1.7l-6.2 6.2c-.5.5-1.2.5-1.7 0l-6-6a1.3 1.3 0 0 1-.6-1.1Z"/><circle cx="9" cy="9" r="1.5"/></svg>',
       people: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M4 19.5c0-2.8 2.2-4.6 5-4.6s5 1.8 5 4.6"/><path d="M16.5 11.2A3 3 0 0 0 17 5.3"/><path d="M17.4 15.2c1.6.5 2.6 1.9 2.6 4.3"/></svg>',
       chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M20 12.4c0 3.6-3.6 6.4-8 6.4-1 0-2-.1-2.9-.4L4.6 20l1.2-3.3A6.2 6.2 0 0 1 4 12.4C4 8.8 7.6 6 12 6s8 2.8 8 6.4Z"/></svg>',
-      check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>'
+      check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+      pencil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>',
+      trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 7h15"/><path d="M9.5 7V4.8h5V7"/><path d="M6.5 7l.9 12.2c.1.7.6 1.3 1.3 1.3h6.6c.7 0 1.2-.6 1.3-1.3L17.5 7"/></svg>'
     };
     return map[name] || "";
   }
@@ -3291,6 +3312,55 @@
       d.posts.unshift(item);
       demoSave(d);
       return item;
+    },
+
+    /* 내 글 고치기. DB가 날짜·장소 종류 수정을 아직 막아 두었으면 그 둘만 빼고 저장 */
+    updatePost: async function(id, p){
+      if(dbMode === "live"){
+        var row = {
+          cat: p.cat, title: p.title,
+          method: p.method, price: p.price || 0, want: p.want || null,
+          slots: p.slots || 1,
+          meet_date: p.date, meet_time: p.time, meet_place: p.place,
+          place_kind: p.placeKind
+        };
+        var res = await sb.from("hanjum_posts").update(row).eq("id", Number(id)).eq("user_id", me.id).select().single();
+        var partial = false;
+        if(res.error && (res.error.code === "42501" || /permission denied/i.test(res.error.message || ""))){
+          delete row.meet_date; delete row.place_kind;
+          res = await sb.from("hanjum_posts").update(row).eq("id", Number(id)).eq("user_id", me.id).select().single();
+          partial = true;
+        }
+        if(res.error) throw res.error;
+        var item = rowToItem(res.data, me);
+        item.partial = partial;
+        return item;
+      }
+      var d = demoState();
+      var it = d.posts.filter(function(x){ return String(x.id) === String(id); })[0];
+      if(!it) throw rerun("글을 찾을 수 없어요");
+      Object.assign(it, {
+        cat:p.cat, title:p.title, method:p.method, price:p.price || 0, want:p.want || "",
+        slots:p.slots || 1, meetDate:p.date, meetTime:p.time, meetPlace:p.place, placeKind:p.placeKind,
+        emoji:(CATS[p.cat] || {}).def
+      });
+      demoSave(d);
+      return it;
+    },
+
+    /* 내 글 지우기 (받은 제안도 함께 지워짐) */
+    deletePost: async function(id){
+      if(dbMode === "live"){
+        var res = await sb.from("hanjum_posts").delete().eq("id", Number(id)).eq("user_id", me.id).select("id");
+        if(res.error) throw res.error;
+        if(!res.data || !res.data.length) throw rerun("글을 지우지 못했어요");
+        return true;
+      }
+      var d = demoState();
+      d.posts = d.posts.filter(function(x){ return String(x.id) !== String(id); });
+      d.proposals = (d.proposals || []).filter(function(x){ return String(x.postId) !== String(id); });
+      demoSave(d);
+      return true;
     },
 
     propose: async function(post, p){
@@ -3646,13 +3716,14 @@
     });
 
 
-    $("writeSub").textContent =
+    if(editingId){
+      $("writeSub").textContent = "올린 동네는 바꿀 수 없어요.";
+    }else $("writeSub").textContent =
       state.scope === "apt"     ? state.apt + " 사람들에게만 보여요." :
       state.scope === "station" ? state.station + "을 고른 사람들에게 보여요." :
       state.mart + "을 고른 사람들에게 보여요.";
     updatePlaceHint();
-    $("submitBtn").textContent =
-      "올리기";
+    $("submitBtn").textContent = editingId ? "고친 내용 저장" : "올리기";
   }
 
   function syncChips(){
@@ -4431,6 +4502,19 @@
           '<p class="note" style="text-align:center">' + (it.slots > 1 ? '정원 ' + it.slots + '명까지 여러 제안을 수락할 수 있어요.' : '제안 하나를 수락하면 약속을 잡아요.') + '</p>'
         : '<button class="btn primary" id="propsBtn" type="button" disabled>받은 제안 없음</button>' +
           '<p class="note" style="text-align:center">제안이 오면 여기에 보여요.</p>';
+      actions +=
+        '<div class="own-tools" id="ownTools">' +
+          '<button class="own-btn" id="editPostBtn" type="button">' + icon("pencil") + '글 고치기</button>' +
+          '<button class="own-btn danger" id="delPostBtn" type="button">' + icon("trash") + '지우기</button>' +
+        '</div>' +
+        '<div class="del-ask" id="delAsk" hidden>' +
+          '<p class="q">이 글을 지울까요?</p>' +
+          '<p class="s">' + (prps.length ? '받은 제안 ' + prps.length + '건도 같이 사라져요. ' : '') + '지운 글은 되돌릴 수 없어요.</p>' +
+          '<div class="btn-row">' +
+            '<button class="btn ghost grow" id="delNo" type="button">그대로 두기</button>' +
+            '<button class="btn danger grow" id="delYes" type="button">지우기</button>' +
+          '</div>' +
+        '</div>';
     }else{
       actions =
         '<div class="btn-row">' +
@@ -4458,6 +4542,33 @@
       (it.memo ? '<p class="d-memo">' + esc(it.memo) + '</p>' : '') +
       strips +
       actions;
+
+    if(it.mine){
+      $("editPostBtn").addEventListener("click", function(){ openEditPost(it); });
+      $("delPostBtn").addEventListener("click", function(){
+        if(it.acceptedCount > 0) return toast("약속이 잡힌 글은 지울 수 없어요. 먼저 상대와 이야기해 주세요");
+        $("ownTools").hidden = true;
+        $("delAsk").hidden = false;
+      });
+      $("delNo").addEventListener("click", function(){
+        $("delAsk").hidden = true;
+        $("ownTools").hidden = false;
+      });
+      $("delYes").addEventListener("click", async function(){
+        var b = this;
+        b.disabled = true; b.textContent = "지우는 중…";
+        try{
+          await Store.deletePost(it.id);
+          delete propCache[it.id];
+          closeSheet($("detailSheet"));
+          await reloadAll();
+          toast("글을 지웠어요");
+        }catch(e){
+          b.disabled = false; b.textContent = "지우기";
+          toast(errText(e));
+        }
+      });
+    }
 
     var propsBtn = $("propsBtn");
     if(propsBtn && prps.length){
@@ -5274,9 +5385,85 @@
 
   /* ---------------- 18. 글 올리기 ---------------- */
   $("writeBtn").addEventListener("click", function(){
+    if(editingId) resetWriteForm();
     if(!requireLogin(function(){ openSheet("writeSheet"); })) return;
     openSheet("writeSheet");
   });
+
+  /* ---- 글 고치기: 글쓰기 화면을 그대로 쓴다 ---- */
+  var editingId = null;
+
+  function pressOnly(box, attr, value){
+    var hit = false;
+    Array.prototype.forEach.call(box.querySelectorAll("[" + attr + "]"), function(b){
+      var on = b.getAttribute(attr) === String(value);
+      if(on) hit = true;
+      b.setAttribute("aria-pressed", String(on));
+    });
+    return hit;
+  }
+
+  function setWriteForm(v){
+    state.cat = v.cat; state.method = v.method; state.seats = v.slots;
+    state.placeKind = v.placeKind; state.wDate = v.date; state.wTime = v.time;
+    pressOnly($("catSeg"), "data-cat", v.cat);
+    pressOnly($("methodSeg"), "data-method", v.method);
+    syncWriteMethod();
+    if(pressOnly($("seatSeg"), "data-seat", v.slots <= 4 ? v.slots : "direct")) syncSeatStepper(v.slots > 4);
+    pressOnly($("placeSeg"), "data-place", v.placeKind);
+    $("wPlaceDirect").hidden = v.placeKind !== "etc";
+    $("wPlaceInput").value = v.placeInput || "";
+    updatePlaceHint();
+
+    var dDirect = document.querySelector('#writeSheet [data-direct="date"]');
+    var dPreset = pressOnly($("dateOpts"), "data-date", v.date);
+    dDirect.setAttribute("aria-pressed", String(!dPreset));
+    $("wDateWrap").hidden = dPreset;
+    $("wDate").value = dPreset ? "" : isoFromLabel(v.date);
+
+    var tDirect = document.querySelector('#writeSheet [data-direct="time"]');
+    var tPreset = pressOnly($("timeOpts"), "data-time", v.time);
+    tDirect.setAttribute("aria-pressed", String(!tPreset));
+    $("wTimeWrap").hidden = tPreset;
+    $("wTime").value = tPreset ? "" : v.time;
+
+    $("wTitle").value = v.title || "";
+    $("wPrice").value = v.priceText || "";
+  }
+
+  function resetWriteForm(){
+    editingId = null;
+    $("writeTitle").textContent = "나눔 올리기";
+    setWriteForm({ cat:"veg", method:"cash", slots:1, placeKind:"apt", date:"오늘", time:"저녁 7:00" });
+    syncScopeUI();
+  }
+
+  function defaultPlace(kind){
+    if(kind === "apt") return state.apt + " 정문";
+    if(kind === "mart") return state.mart + " 입구";
+    if(kind === "station") return state.station + " 3번 출구";
+    return "";
+  }
+
+  function openEditPost(it){
+    var won = it.price ? Number(it.price).toLocaleString("ko-KR") + "원" : "";
+    var priceText = it.method === "cash" ? won
+                  : it.method === "swap" ? (it.want || "")
+                  : [won, it.want].filter(Boolean).join(" / ");
+    editingId = it.id;
+    $("writeTitle").textContent = "글 고치기";
+    setWriteForm({
+      cat: it.cat, method: it.method, slots: it.slots || 1,
+      placeKind: it.placeKind || "etc",
+      placeInput: it.meetPlace === defaultPlace(it.placeKind) ? "" : (it.meetPlace || ""),
+      date: it.meetDate || "오늘", time: it.meetTime || "저녁 7:00",
+      title: it.title, priceText: priceText
+    });
+    editingAccepted = it.acceptedCount || 0;
+    syncScopeUI();
+    openSheet("writeSheet");
+  }
+  var editingAccepted = 0;
 
   $("catSeg").addEventListener("click", function(e){
     var btn = e.target.closest("button[data-cat]");
@@ -5485,6 +5672,28 @@
     }
 
     var btn = this;
+    if(editingId){
+      if(state.seats < editingAccepted) return toast("이미 " + editingAccepted + "명과 약속을 잡아서 그보다 줄일 수 없어요");
+      var editId = editingId;
+      btn.disabled = true; btn.textContent = "저장하는 중…";
+      try{
+        var saved = await Store.updatePost(editId, {
+          cat: state.cat, title: title,
+          method: state.method, price: price, want: want,
+          slots: state.seats, date: date, time: time, place: place, placeKind: state.placeKind
+        });
+        resetWriteForm();
+        closeSheet($("writeSheet"));
+        await reloadAll();
+        await openDetail(editId);
+        toast(saved && saved.partial ? "저장했어요 (날짜는 아직 못 바꿔요)" : "고친 내용을 저장했어요");
+      }catch(e){
+        toast(errText(e));
+      }
+      btn.disabled = false;
+      syncScopeUI();
+      return;
+    }
     btn.disabled = true; btn.textContent = "올리는 중…";
     try{
       await Store.createPost({

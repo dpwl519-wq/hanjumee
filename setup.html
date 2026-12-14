@@ -434,7 +434,7 @@ grant update (nickname, apt_name, station_name, mart_name, dong_name) on public.
 grant select on public.hanjum_posts to anon, authenticated;
 grant insert, delete on public.hanjum_posts to authenticated;
 grant update (scope, dong_name, apt_name, station_name, mart_name, cat, title, memo,
-              method, price, want, slots, meet_time, meet_place, status)
+              method, price, want, slots, meet_date, meet_time, meet_place, place_kind, status)
   on public.hanjum_posts to authenticated;
 
 grant select, insert on public.hanjum_proposals to authenticated;
