@@ -508,7 +508,94 @@ grant update (read_at) on public.hanjum_messages to authenticated;
 grant usage, select on all sequences in schema public to authenticated;
 
 -- ------------------------------------------------------------
--- 12. 확인
+-- 12. 약속 보강: 노쇼 7일 제한 · 제안 거절 · 내 제안 취소 · 후기 한 번만 온도 반영
+-- ------------------------------------------------------------
+-- 노쇼 신고를 받은 사람은 7일 동안 글·제안을 못 올린다
+create or replace function public.hanjum_not_blocked()
+returns boolean language sql stable security definer set search_path = public as $$
+  select not exists (
+    select 1 from public.hanjum_profiles
+     where user_id = auth.uid() and blocked_until is not null and blocked_until &gt; now()
+  );
+$$;
+grant execute on function public.hanjum_not_blocked() to authenticated;
+
+drop policy if exists hanjum_posts_insert on public.hanjum_posts;
+create policy hanjum_posts_insert on public.hanjum_posts for insert
+  with check (user_id = auth.uid() and public.hanjum_not_blocked());
+
+drop policy if exists hanjum_proposals_insert on public.hanjum_proposals;
+create policy hanjum_proposals_insert on public.hanjum_proposals for insert
+  with check (
+    user_id = auth.uid()
+    and status = &#x27;pending&#x27;
+    and public.hanjum_not_blocked()
+    and exists (select 1 from public.hanjum_posts p where p.id = post_id and p.user_id &lt;&gt; auth.uid())
+  );
+
+-- 글 주인이 대기 중인 제안을 거절
+create or replace function public.hanjum_reject_proposal(p_id bigint)
+returns public.hanjum_proposals
+language plpgsql security definer set search_path = public as $$
+declare
+  v_me   uuid := auth.uid();
+  v_pr   public.hanjum_proposals;
+  v_post public.hanjum_posts;
+begin
+  if v_me is null then raise exception &#x27;로그인이 필요해요&#x27;; end if;
+  select * into v_pr from public.hanjum_proposals where id = p_id for update;
+  if not found then raise exception &#x27;제안을 찾을 수 없어요&#x27;; end if;
+  select * into v_post from public.hanjum_posts where id = v_pr.post_id;
+  if v_post.user_id &lt;&gt; v_me then raise exception &#x27;글을 올린 사람만 거절할 수 있어요&#x27;; end if;
+  if v_pr.status &lt;&gt; &#x27;pending&#x27; then raise exception &#x27;이미 처리된 제안이에요&#x27;; end if;
+  update public.hanjum_proposals set status = &#x27;rejected&#x27; where id = p_id returning * into v_pr;
+  return v_pr;
+end $$;
+grant execute on function public.hanjum_reject_proposal(bigint) to authenticated;
+
+-- 보낸 사람은 아직 답을 못 받은 제안을 취소(삭제)할 수 있다
+drop policy if exists hanjum_proposals_delete on public.hanjum_proposals;
+create policy hanjum_proposals_delete on public.hanjum_proposals for delete
+  using (user_id = auth.uid() and status = &#x27;pending&#x27;);
+grant delete on public.hanjum_proposals to authenticated;
+
+-- 후기를 고쳐 보내도 온도는 처음 한 번만 오른다
+create or replace function public.hanjum_leave_review(p_id bigint, p_tags text[])
+returns public.hanjum_reviews
+language plpgsql security definer set search_path = public as $$
+declare
+  v_me    uuid := auth.uid();
+  v_pr    public.hanjum_proposals;
+  v_post  public.hanjum_posts;
+  v_other uuid;
+  v_row   public.hanjum_reviews;
+  v_new   boolean;
+begin
+  if v_me is null then raise exception &#x27;로그인이 필요해요&#x27;; end if;
+  select * into v_pr from public.hanjum_proposals where id = p_id for update;
+  if not found then raise exception &#x27;약속을 찾을 수 없어요&#x27;; end if;
+  select * into v_post from public.hanjum_posts where id = v_pr.post_id;
+  if v_pr.user_id &lt;&gt; v_me and v_post.user_id &lt;&gt; v_me then
+    raise exception &#x27;약속한 두 사람만 후기를 남길 수 있어요&#x27;;
+  end if;
+  if v_pr.status &lt;&gt; &#x27;completed&#x27; then raise exception &#x27;만남을 완료한 뒤에 후기를 남길 수 있어요&#x27;; end if;
+  v_other := case when v_pr.user_id = v_me then v_post.user_id else v_pr.user_id end;
+  v_new := not exists (select 1 from public.hanjum_reviews where proposal_id = p_id and reviewer_id = v_me);
+
+  insert into public.hanjum_reviews (proposal_id, post_id, reviewer_id, reviewee_id, tags)
+  values (p_id, v_pr.post_id, v_me, v_other, coalesce(p_tags, &#x27;{}&#x27;))
+  on conflict (proposal_id, reviewer_id) do update set tags = excluded.tags
+  returning * into v_row;
+
+  if v_new then
+    update public.hanjum_profiles set temp = least(99.0, temp + 0.2) where user_id = v_other;
+  end if;
+  update public.hanjum_proposals set reviewed = true where id = p_id;
+  return v_row;
+end $$;
+
+-- ------------------------------------------------------------
+-- 13. 확인
 -- ------------------------------------------------------------
 select table_name from information_schema.tables
  where table_schema = &#x27;public&#x27; and table_name like &#x27;hanjum_%&#x27;

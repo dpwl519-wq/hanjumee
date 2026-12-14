@@ -2382,6 +2382,13 @@
     font:inherit; font-size:13px; font-weight:600; cursor:pointer;
   }
   .own-tools[hidden], .del-ask[hidden]{ display:none; }
+  .btn[hidden]{ display:none; }
+  .prop-acts{ display:flex; gap:6px; flex:0 0 auto; }
+  .prop-pick.no{ background:#fff; color:#55554F; border:1px solid #E2E2DC; }
+  .prop-pick.no.armed{ background:#FDECEA; color:#B3261E; border-color:#F3C5C0; }
+  .sent-cancel{ display:block; margin-top:6px; padding:0; border:0; background:none; color:#8A8A80; font-size:12.5px; text-decoration:underline; cursor:pointer; }
+  .sent-cancel[hidden]{ display:none; }
+  .block-note{ margin:0 2px 12px; padding:10px 12px; border-radius:10px; background:#FDECEA; color:#B3261E; font-size:13px; line-height:1.45; }
   .own-btn svg{ width:15px; height:15px; }
   .own-btn:active{ background:var(--pick-bg); }
   .own-btn.danger{ color:#B4471F; }
@@ -3200,8 +3207,14 @@
     if(/rate limit|too many/i.test(raw)) return "잠시 뒤에 다시 시도해 주세요";
     if(/Email not confirmed/i.test(raw)) return "메일함의 확인 링크를 먼저 눌러 주세요";
     if(/로그인이 필요/.test(raw)) return "로그인이 필요해요";
+    if(/row-level security/i.test(raw) && blockedMsg()) return blockedMsg();
     if(/schema cache|does not exist|PGRST205/i.test(raw)) return "DB 준비 중이에요 (관리자에게 스키마 실행 요청)";
     return raw || "잠시 뒤에 다시 시도해 주세요";
+  }
+
+  function fnMissing(err){
+    var m = ((err && err.message) || "") + " " + ((err && err.code) || "");
+    return /PGRST202|Could not find the function/i.test(m);
   }
 
   function tableMissing(err){
@@ -3317,9 +3330,9 @@
         var ids = rows.map(function(r){ return r.user_id; })
                       .concat(rows.map(function(r){ return r.hanjum_posts && r.hanjum_posts.user_id; }));
         var profs = await Store.profiles(ids);
-        return rows.map(function(r){
+        return Store.markMyReviews(rows.map(function(r){
           return rowToProposal(r, profs[r.user_id], profs[r.hanjum_posts && r.hanjum_posts.user_id]);
-        });
+        }));
       }
       var d = demoState();
       return (d.proposals || []).map(function(p){ return p; });
@@ -3331,10 +3344,57 @@
         if(res.error) throw res.error;
         var rows = res.data || [];
         var profs = await Store.profiles(rows.map(function(r){ return r.user_id; }));
-        return rows.map(function(r){ return rowToProposal(r, profs[r.user_id]); });
+        return Store.markMyReviews(rows.map(function(r){ return rowToProposal(r, profs[r.user_id]); }));
       }
       var d = demoState();
       return (d.proposals || []).filter(function(p){ return String(p.postId) === String(postId); });
+    },
+
+    /* 후기 표시는 '내가' 남겼는지로 정한다 (한쪽이 남겨도 상대는 아직 남길 수 있게) */
+    markMyReviews: async function(list){
+      if(!me || !list.length) return list;
+      var res = await sb.from("hanjum_reviews").select("proposal_id").eq("reviewer_id", me.id);
+      if(res.error) return list;
+      var done = {};
+      (res.data || []).forEach(function(r){ done[String(r.proposal_id)] = true; });
+      list.forEach(function(p){ p.reviewed = !!done[String(p.id)]; });
+      return list;
+    },
+
+    /* 글 주인이 제안 거절 */
+    reject: async function(p){
+      if(dbMode === "live"){
+        var res = await sb.rpc("hanjum_reject_proposal", { p_id: Number(p.id) });
+        if(res.error){
+          if(fnMissing(res.error)) throw { userMessage:"거절은 DB 설정(setup.html 12번)을 실행한 뒤에 쓸 수 있어요" };
+          throw res.error;
+        }
+        p.status = "rejected";
+        return p;
+      }
+      var d = demoState();
+      var pr = (d.proposals || []).filter(function(x){ return String(x.id) === String(p.id); })[0];
+      if(pr) pr.status = "rejected";
+      demoSave(d);
+      p.status = "rejected";
+      return p;
+    },
+
+    /* 보낸 사람이 답을 기다리는 제안을 취소 */
+    cancelProposal: async function(p){
+      if(dbMode === "live"){
+        var res = await sb.from("hanjum_proposals").delete()
+          .eq("id", Number(p.id)).eq("user_id", me.id).eq("status", "pending").select("id");
+        if(res.error) throw res.error;
+        if(!res.data || !res.data.length) throw { userMessage:"제안 취소는 DB 설정(setup.html 12번)을 실행한 뒤에 쓸 수 있어요" };
+        return true;
+      }
+      var d = demoState();
+      d.proposals = (d.proposals || []).filter(function(x){ return String(x.id) !== String(p.id); });
+      var post = (d.posts || []).filter(function(x){ return String(x.id) === String(p.postId); })[0];
+      if(post) post.proposalCount = Math.max(0, (post.proposalCount || 1) - 1);
+      demoSave(d);
+      return true;
     },
 
     /* --- 쓰기 --- */
@@ -3580,6 +3640,7 @@
           id: me.id, email: me.email,
           nickname: res.data.nickname,
           temp: Number(res.data.temp),
+          blocked_until: res.data.blocked_until || null,
           apt_name: res.data.apt_name, dong_name: res.data.dong_name,
           station_name: res.data.station_name, mart_name: res.data.mart_name
         };
@@ -4471,6 +4532,7 @@
     me = {
       id: p.id || me.id, email: p.email || me.email,
       nickname: p.nickname, temp: Number(p.temp || 36.5),
+      blockedUntil: p.blocked_until || null,
       apt_name: p.apt_name || null, dong_name: p.dong_name || null,
       station_name: p.station_name || null, mart_name: p.mart_name || null
     };
@@ -4516,6 +4578,7 @@
         '<div class="txt"><p>' + esc(me.nickname) + '</p><small>' + esc(placeLine()) + '</small></div>' +
         tempHTML(me.temp) +
       '</div>' +
+      (blockedMsg() ? '<p class="block-note">' + esc(blockedMsg()) + '</p>' : '') +
       '<div class="info-panel" style="margin-bottom:12px">' +
         '<div class="info-row"><span class="ic">' + icon("pin") + '</span><div><span class="k">우리 아파트</span><p class="v">' + esc(state.apt || "아직 없어요") + '</p></div></div>' +
         '<div class="info-row"><span class="ic">' + icon("people") + '</span><div><span class="k">자주 가는 역</span><p class="v">' + esc(state.station || "아직 없어요") + '</p></div></div>' +
@@ -4596,6 +4659,21 @@
     openSheet("authSheet");
   }
 
+  /* 노쇼 신고를 받으면 7일 동안 글·제안을 못 올린다 */
+  function blockedDate(){
+    var t = me && me.blockedUntil ? new Date(me.blockedUntil).getTime() : 0;
+    return t > Date.now() ? new Date(t) : null;
+  }
+  function blockedMsg(){
+    var d = blockedDate();
+    return d ? (d.getMonth() + 1) + "월 " + d.getDate() + "일까지는 노쇼 신고 때문에 글·제안을 올릴 수 없어요" : "";
+  }
+  function stopIfBlocked(){
+    var m = blockedMsg();
+    if(m){ toast(m); return true; }
+    return false;
+  }
+
   function requireLogin(then){
     if(me) return true;
     toast("로그인하면 바로 할 수 있어요");
@@ -4624,20 +4702,35 @@
     var cat = CATS[it.cat] || CATS.veg;
     var st = statusOf(it);
     var prps = propCache[it.id] || [];
-    var mineSent = sentList.filter(function(p){ return String(p.postId) === String(it.id); })[0] || null;
+    var mySends = sentList.filter(function(p){ return String(p.postId) === String(it.id); });
+    var mineSent = mySends.filter(function(p){ return p.status !== "rejected"; })[0] || null;
+    var lastSent = mineSent || mySends[0] || null;
     var apptRows = apptList.filter(function(a){ return String(a.itemId) === String(it.id); });
     sheetDetailTitle = it.title;
     var body = $("detailBody");
 
     var strips = '';
-    if(mineSent && !it.mine){
+    if(lastSent && !it.mine){
+      var canCancel = !!(mineSent && mineSent.status === "pending");
       strips +=
         '<div class="appt-strip sent">' +
-          '<div class="txt"><span class="k">내가 보낸 제안 · ' + esc(propStateText(mineSent.status)) + '</span>' +
-            '<p>' + proposalTerms(mineSent) + '</p>' +
-            (mineSent.content !== mineSent.want ? '<p class="q">“' + esc(mineSent.content) + '”</p>' : '') +
+          '<div class="txt"><span class="k">내가 보낸 제안 · ' + esc(propStateText(lastSent.status)) + '</span>' +
+            '<p>' + proposalTerms(lastSent) + '</p>' +
+            (lastSent.content !== lastSent.want ? '<p class="q">“' + esc(lastSent.content) + '”</p>' : '') +
+            (lastSent.status === "rejected" ? '<p class="q">다른 조건으로 다시 제안할 수 있어요.</p>' : '') +
+            (canCancel ? '<button class="sent-cancel" id="cancelPropBtn" type="button">제안 취소</button>' : '') +
           '</div>' +
-        '</div>';
+        '</div>' +
+        (canCancel
+          ? '<div class="del-ask" id="cancelAsk" hidden>' +
+              '<p class="q">보낸 제안을 취소할까요?</p>' +
+              '<p class="s">' + esc(it.owner) + '님 받은 제안에서도 사라져요.</p>' +
+              '<div class="btn-row">' +
+                '<button class="btn ghost grow" id="cancelNo" type="button">그대로 두기</button>' +
+                '<button class="btn danger grow" id="cancelYes" type="button">취소하기</button>' +
+              '</div>' +
+            '</div>'
+          : '');
     }
     if(apptRows.length){
       var done = apptRows.filter(function(a){ return a.check !== "noshow"; }).length;
@@ -4769,8 +4862,27 @@
     var proposeBtn = $("proposeBtn");
     if(proposeBtn && !mineSent){
       proposeBtn.addEventListener("click", function(){
-        if(!requireLogin(function(){ openPropose(it); })) return;
-        openPropose(it);
+        var go = function(){ if(!stopIfBlocked()) openPropose(it); };
+        if(!requireLogin(go)) return;
+        go();
+      });
+    }
+    var cancelBtn = $("cancelPropBtn");
+    if(cancelBtn){
+      cancelBtn.addEventListener("click", function(){ cancelBtn.hidden = true; $("cancelAsk").hidden = false; });
+      $("cancelNo").addEventListener("click", function(){ cancelBtn.hidden = false; $("cancelAsk").hidden = true; });
+      $("cancelYes").addEventListener("click", async function(){
+        var b = this; b.disabled = true; b.textContent = "취소하는 중…";
+        try{
+          await Store.cancelProposal(mineSent);
+        }catch(err){
+          b.disabled = false; b.textContent = "취소하기";
+          return toast(errText(err));
+        }
+        await reloadSent();
+        await refreshFeed();
+        await openDetail(it.id);
+        toast("제안을 취소했어요");
       });
     }
     var chatBtn = $("chatBtn");
@@ -5100,7 +5212,10 @@
         }else if(full || p.status === "rejected"){
           foot = '<button class="prop-pick" type="button" disabled>' + (p.status === "rejected" ? "거절됨" : "모집 마감") + '</button>';
         }else{
-          foot = '<button class="prop-pick" type="button" data-pick="' + esc(p.id) + '">이 제안 수락</button>';
+          foot = '<span class="prop-acts">' +
+            '<button class="prop-pick no" type="button" data-reject="' + esc(p.id) + '">거절</button>' +
+            '<button class="prop-pick" type="button" data-pick="' + esc(p.id) + '">이 제안 수락</button>' +
+          '</span>';
         }
         return '<div class="prop' + (a ? ' on' : '') + '" data-pid="' + esc(p.id) + '">' +
           '<div class="prop-head">' +
@@ -5144,9 +5259,33 @@
     openSheet("propsSheet");
   }
 
-  $("propsBody").addEventListener("click", function(e){
+  $("propsBody").addEventListener("click", async function(e){
     var ap = e.target.closest("[data-appt]");
     if(ap){ openApptConfirm(ap.getAttribute("data-appt")); return; }
+    var rj = e.target.closest("[data-reject]");
+    if(rj){
+      /* 한 번 더 눌러야 거절 (잘못 누름 방지) */
+      if(!rj.classList.contains("armed")){
+        rj.classList.add("armed"); rj.textContent = "정말 거절";
+        setTimeout(function(){ if(rj.isConnected && !rj.disabled){ rj.classList.remove("armed"); rj.textContent = "거절"; } }, 3000);
+        return;
+      }
+      var rid = rj.getAttribute("data-reject"), rPost = null, rTarget = null;
+      Object.keys(propCache).forEach(function(k){
+        (propCache[k] || []).forEach(function(p){ if(String(p.id) === String(rid)){ rPost = k; rTarget = p; } });
+      });
+      if(!rTarget) return;
+      rj.disabled = true; rj.textContent = "거절하는 중…";
+      try{
+        await Store.reject(rTarget);
+      }catch(err){
+        rj.disabled = false; rj.classList.remove("armed"); rj.textContent = "거절";
+        return toast(errText(err));
+      }
+      await openProps(rPost);
+      toast("제안을 거절했어요");
+      return;
+    }
     var btn = e.target.closest("[data-pick]");
     if(!btn) return;
     var pid = btn.getAttribute("data-pick");
@@ -5362,6 +5501,14 @@
 
     if(e.target.closest("#apptNoShow")){
       if(!apptNow || apptNow.check !== "pending") return;
+      $("apptNoShow").hidden = true; $("noshowAsk").hidden = false;
+      return;
+    }
+    if(e.target.closest("#noshowNo")){ $("apptNoShow").hidden = false; $("noshowAsk").hidden = true; return; }
+
+    if(e.target.closest("#noshowYes")){
+      if(!apptNow || apptNow.check !== "pending") return;
+      e.target.closest("#noshowYes").disabled = true;
       try{
         await Store.noshow(apptNow);
         renderApptSheet(apptNow);
@@ -5446,6 +5593,14 @@
         '<button class="btn ghost" id="apptResched" type="button">일정 바꾸기</button>' +
         '<button class="btn primary" id="apptComplete" type="button" style="margin-top:9px">만났어요</button>' +
         '<button class="btn danger" id="apptNoShow" type="button" style="margin-top:9px">상대가 안 나왔어요</button>' +
+        '<div class="del-ask" id="noshowAsk" hidden style="margin-top:9px">' +
+          '<p class="q">' + esc(appt.owner) + '님이 정말 안 나왔나요?</p>' +
+          '<p class="s">신고하면 상대 매너 온도가 5°C 내려가고, 7일 동안 글·제안을 못 올려요. 되돌릴 수 없어요.</p>' +
+          '<div class="btn-row">' +
+            '<button class="btn ghost grow" id="noshowNo" type="button">아니에요</button>' +
+            '<button class="btn danger grow" id="noshowYes" type="button">노쇼 신고</button>' +
+          '</div>' +
+        '</div>' +
         '<button class="btn-link" id="apptClose" type="button">닫기</button>';
       note = "";
     }
@@ -5761,8 +5916,9 @@
   /* ---------------- 18. 글 올리기 ---------------- */
   $("writeBtn").addEventListener("click", function(){
     if(editingId) resetWriteForm();
-    if(!requireLogin(function(){ openSheet("writeSheet"); })) return;
-    openSheet("writeSheet");
+    var go = function(){ if(!stopIfBlocked()) openSheet("writeSheet"); };
+    if(!requireLogin(go)) return;
+    go();
   });
 
   /* ---- 글 고치기: 글쓰기 화면을 그대로 쓴다 ---- */
@@ -6250,6 +6406,7 @@
     $("mineBody").innerHTML = html;
     $("mineWrite").addEventListener("click", function(){
       if(editingId) resetWriteForm();
+      if(stopIfBlocked()) return;
       closeSheet($("mineSheet"), true);
       setTimeout(function(){ openSheet("writeSheet"); }, 60);
     });
