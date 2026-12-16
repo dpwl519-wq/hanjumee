@@ -269,3 +269,141 @@ test("카카오 취소를 한 번 처리한 뒤 같은 탭에서 만료된 메�
   await expect(page.locator("#toast")).toContainText("링크가 만료됐어요");
   await expect(page.locator("#authTitle")).toHaveText("비밀번호 찾기");
 });
+
+// ---------- 재검증: 프로필 조회 실패 (reviewer 지적 1, 앱 f88e068·296ad55) ----------
+// 테스트 훅: window.__app.failProfileLoad(n) 다음 n번 조회를 실패로 흉내(로그인 한 번은 2번 시도), signInForTest(user) 로그인 직후 처리
+
+const PROFILE_KEY = "hanjum.profile.v2";
+const KAKAO_USER = { id: "qa-kakao-1", app_metadata: { provider: "kakao" } };
+const SAVED_PROFILE = {
+  id: KAKAO_USER.id, email: "", nickname: "기존닉네임", temp: 38.2,
+  apt_name: "여의도 자이", dong_name: "여의도동", station_name: null, mart_name: null,
+};
+
+/** 이미 프로필이 있는 사용자로 만들어 둔다(데모 저장소) */
+async function seedSavedProfile(page) {
+  await page.evaluate(({ key, p }) => localStorage.setItem(key, JSON.stringify(p)), { key: PROFILE_KEY, p: SAVED_PROFILE });
+}
+const storedProfile = (page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), PROFILE_KEY);
+const meState = (page) => page.evaluate(() => {
+  const m = window.__app.me;
+  return m && { nickname: m.nickname, needsProfile: !!m.needsProfile, profileUnknown: !!m.profileUnknown };
+});
+
+async function signInWithProfileFails(page, fails) {
+  await page.evaluate((n) => window.__app.failProfileLoad(n), fails);
+  return page.evaluate((u) => window.__app.signInForTest(u), KAKAO_USER);
+}
+
+async function expectNoProfileSetup(page) {
+  await expect(page.locator("#authTitle")).not.toHaveText("프로필 설정");
+  await expect(page.locator("#pfSave")).toHaveCount(0);
+}
+
+test("프로필을 끝내 못 불러오면 프로필이 없어 보여도 처음 프로필 설정으로 보내지 않는다", async ({ page }) => {
+  const errors = await openApp(page);
+  const r = await signInWithProfileFails(page, 2);
+  expect(r).toEqual({ needsProfile: false, profileFailed: true });
+  expect(await page.evaluate(() => window.__app.profileFailsLeft)).toBe(0);
+  expect(await meState(page)).toMatchObject({ needsProfile: false, profileUnknown: true });
+  await expectNoProfileSetup(page);
+  await expect(page.locator("body")).not.toContainText("undefined");
+  expect(errors).toEqual([]);
+});
+
+test("프로필을 못 불러온 채 글 올리기를 누르면 불러오지 못했다는 안내만 뜨고 프로필 설정과 글쓰기 화면은 열리지 않는다", async ({ page }) => {
+  await openApp(page);
+  await goFeedPage(page);
+  await signInWithProfileFails(page, 2);
+  await page.evaluate(() => window.__app.failProfileLoad(2)); // 글쓰기 때 다시 불러오기도 실패
+  await page.locator("#writeBtn").click();
+  await expect(page.locator("#toast")).toHaveText("프로필을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요");
+  await expect.poll(() => page.evaluate(() => window.__app.profileFailsLeft)).toBe(0);
+  await expectNoProfileSetup(page);
+  await expect(page.locator("#writeSheet")).not.toHaveClass(/open/);
+  expect(await meState(page)).toMatchObject({ needsProfile: false, profileUnknown: true });
+});
+
+test("이미 프로필이 있는 사람은 프로필 조회가 실패해도 기존 닉네임과 동네가 덮어써지지 않는다", async ({ page }) => {
+  await openApp(page);
+  await goFeedPage(page);
+  await seedSavedProfile(page);
+  await signInWithProfileFails(page, 2);
+  await page.evaluate(() => window.__app.failProfileLoad(2));
+  await page.locator("#writeBtn").click();
+  await expect(page.locator("#toast")).toHaveText("프로필을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요");
+  await expect.poll(() => page.evaluate(() => window.__app.profileFailsLeft)).toBe(0);
+  await expectNoProfileSetup(page);
+  expect(await storedProfile(page)).toEqual(SAVED_PROFILE);
+  // 다음 글 올리기에서 조회가 되면 기존 프로필을 그대로 쓴다
+  await page.locator("#writeBtn").click();
+  await expect.poll(async () => (await meState(page)).nickname).toBe("기존닉네임");
+  expect(await meState(page)).toMatchObject({ needsProfile: false, profileUnknown: false });
+  await expectNoProfileSetup(page);
+  expect(await storedProfile(page)).toEqual(SAVED_PROFILE);
+});
+
+test("프로필 조회가 한 번 실패해도 다시 시도해 성공하면 기존 프로필로 로그인된다", async ({ page }) => {
+  await openApp(page);
+  await seedSavedProfile(page);
+  const r = await signInWithProfileFails(page, 1);
+  expect(r).toEqual({ needsProfile: false, profileFailed: false });
+  expect(await meState(page)).toEqual({ nickname: "기존닉네임", needsProfile: false, profileUnknown: false });
+  await expectNoProfileSetup(page);
+  expect(await storedProfile(page)).toEqual(SAVED_PROFILE);
+});
+
+test("프로필 조회가 한 번 실패해도 다시 시도해 프로필이 정말 없으면 글 올리기 때 처음 프로필 설정이 열린다", async ({ page }) => {
+  await openApp(page);
+  await goFeedPage(page);
+  const r = await signInWithProfileFails(page, 1);
+  expect(r).toEqual({ needsProfile: true, profileFailed: false });
+  await page.locator("#writeBtn").click();
+  await expect(page.locator("#toast")).toHaveText("닉네임과 동네를 먼저 정해 주세요");
+  await expect(page.locator("#authTitle")).toHaveText("프로필 설정");
+  await expect(page.locator("#pfNick")).toHaveValue("");
+});
+
+async function goFeedPage(page) {
+  await page.locator("#goFeed").click();
+  await expect(page.locator("#feed .card").first()).toBeVisible();
+}
+
+// ---------- 재검증: 토큰은 해시에서만 (reviewer 지적 2) ----------
+
+for (const marked of [false, true]) {
+  test(`토큰이 쿼리에만 있는 주소로 열면 로그인 처리를 하지 않는다${marked ? " (카카오로 떠난 탭)" : ""}`, async ({ page }) => {
+    if (marked) await markKakaoTab(page);
+    const errors = await openApp(page, "/?access_token=x&refresh_token=y&expires_in=3600&token_type=bearer");
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => window.__app.me)).toBeNull();
+    for (const t of ["반가워요", "이메일 확인이 끝났어요", "카카오 로그인에 실패했어요", "링크가 만료됐어요"]) {
+      await expect(page.locator("body")).not.toContainText(t);
+    }
+    await expect(page.locator("#authTitle")).not.toHaveText("새 비밀번호 정하기");
+    expect(errors).toEqual([]);
+  });
+}
+
+test("쿼리에 토큰과 취소 오류가 같이 있으면 토큰은 무시하고 카카오 취소로 처리한다", async ({ page }) => {
+  await markKakaoTab(page);
+  await openApp(page, "/?access_token=x&error=access_denied");
+  await expectKakaoCancelled(page);
+  expect(await page.evaluate(() => window.__app.me)).toBeNull();
+});
+
+// ---------- 재검증: 주소 정리 (reviewer 지적 5) ----------
+
+for (const [label, url, marked] of [
+  ["쿼리 카카오 취소", "/?sw=0&error=access_denied&error_description=denied", true],
+  ["해시 카카오 실패", "/?sw=0#error=server_error&error_code=unexpected_failure&error_description=x", true],
+  ["해시 메일 링크 만료", "/?sw=0#error=access_denied&error_code=otp_expired", false],
+  ["쿼리 토큰과 오류가 섞인 주소", "/?sw=0&access_token=x&refresh_token=y&error=access_denied", true],
+]) {
+  test(`${label}로 돌아온 뒤 주소에서 인증 값만 지우고 ?sw=0 은 남긴다`, async ({ page }) => {
+    if (marked) await markKakaoTab(page);
+    await openApp(page, url);
+    await expect(page.locator("#toast")).not.toHaveText("");
+    await expect.poll(() => { const u = new URL(page.url()); return u.pathname + u.search + u.hash; }).toBe("/?sw=0");
+  });
+}
