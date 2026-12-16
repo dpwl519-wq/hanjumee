@@ -4633,9 +4633,11 @@
 
   /* 프로필 조회: 없음(null)과 조회 실패(failed)를 나눈다. 실패를 "프로필 없음"으로 보면
      처음 프로필 설정으로 보내져 기존 프로필을 덮어쓸 수 있다. 실패하면 한 번 더 시도한다 */
+  var testProfileFails = 0;   /* 테스트 훅: 남은 횟수만큼 프로필 조회를 실패로 흉내 낸다 (운영에서는 늘 0) */
   async function loadProfileSafe(){
     for(var i = 0; i < 2; i++){
       try{
+        if(testProfileFails > 0){ testProfileFails--; throw new Error("test: profile load failed"); }
         return { failed:false, prof: await Store.loadProfile() };
       }catch(e){}
     }
@@ -6912,6 +6914,11 @@
       openAuth:openAuth,
       openProps:openProps,
       openAccount:openAccount,
+      /* 프로필 조회 실패 흉내: 다음 n번의 조회를 실패로 만든다 (한 번의 로그인은 2번 시도) */
+      failProfileLoad:function(n){ testProfileFails = Math.max(0, Number(n) || 0); return testProfileFails; },
+      get profileFailsLeft(){ return testProfileFails; },
+      /* 로그인 직후 처리(afterAuth)를 데모 모드에서 돌린다. user = { id, email, app_metadata:{ provider } } */
+      signInForTest:function(user){ return afterAuth(user, null); },
       renderMine:renderMine,
       refresh:reloadAll,
       greets:greets
