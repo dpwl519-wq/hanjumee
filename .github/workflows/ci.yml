@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # check.js가 main과 비교해 sw.js 캐시 이름 경고를 낸다
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: 정적 검사 (문법 · 파일 참조 · 비밀 키 · 캐시 이름)
+        run: npm run check
+        env:
+          BASE_REF: origin/main
+
+      - name: 브라우저 설치
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E 테스트 (데모 모드)
+        run: npx playwright test --trace off
+
+      - name: 실패하면 리포트 올리기
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
