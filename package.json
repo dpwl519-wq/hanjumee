@@ -1,0 +1,14 @@
+{
+  "name": "hanjumee",
+  "private": true,
+  "description": "동네한줌 — 빌드 없는 정적 PWA. 이 파일은 검사·테스트 도구용이다.",
+  "scripts": {
+    "check": "node scripts/check.js",
+    "serve": "node tests/serve.js",
+    "test": "npm run check && playwright test",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}
