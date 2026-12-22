@@ -2,6 +2,7 @@
 // 스펙: 브레인 product/hanjumee/kakao-login 의 AC, 테스트 방법: decisions/hanjumee/0004-kakao-oauth-implicit-callback "테스트" 절.
 // 실제 카카오·Supabase로 갔다 오는 흐름(AC8~AC13, AC16~AC19, AC21)은 수동 확인 대상이다. 여기서는 브라우저 안에서 확인할 수 있는 것만 본다.
 const { test, expect } = require("@playwright/test");
+const { expectToastShown } = require("./toast-check");
 
 const OAUTH_KEY = "hanjum.oauth";
 const KAKAO_YELLOW = "rgb(254, 229, 0)";
@@ -205,7 +206,7 @@ test("처음 프로필 설정에서 아파트·역·마트를 모두 비우고 �
 });
 
 async function expectKakaoCancelled(page) {
-  await expect(page.locator("#toast")).toHaveText("카카오 로그인을 취소했어요");
+  await expectToastShown(page, "카카오 로그인을 취소했어요");
   await expect(page.locator("#authSheet")).toHaveClass(/open/);
   await expect(page.locator("#authTitle")).toHaveText("로그인");
   await expect(page.locator('#authTabs [data-auth="signin"]')).toHaveAttribute("aria-pressed", "true");
@@ -230,7 +231,7 @@ test("카카오 동의 화면에서 취소하고 쿼리 오류로 돌아와도 �
 test("카카오에서 access_denied가 아닌 오류로 돌아오면 실패 안내와 로그인 화면이 열린다", async ({ page }) => {
   await markKakaoTab(page);
   await openApp(page, "/#error=server_error&error_description=Unable+to+exchange+external+code");
-  await expect(page.locator("#toast")).toHaveText("카카오 로그인에 실패했어요. 다시 시도해 주세요");
+  await expectToastShown(page, "카카오 로그인에 실패했어요. 다시 시도해 주세요");
   await expect(page.locator("#authSheet")).toHaveClass(/open/);
   await expect(page.locator("#authTitle")).toHaveText("로그인");
   await expect(page.locator("body")).not.toContainText("링크가 만료됐어요");
@@ -239,7 +240,7 @@ test("카카오에서 access_denied가 아닌 오류로 돌아오면 실패 안�
 test("카카오에서 쿼리로 다른 오류를 달고 돌아와도 실패 안내와 로그인 화면이 열린다", async ({ page }) => {
   await markKakaoTab(page);
   await openApp(page, "/?error=server_error&error_description=x");
-  await expect(page.locator("#toast")).toHaveText("카카오 로그인에 실패했어요. 다시 시도해 주세요");
+  await expectToastShown(page, "카카오 로그인에 실패했어요. 다시 시도해 주세요");
   await expect(page.locator("#authTitle")).toHaveText("로그인");
 });
 
@@ -247,7 +248,7 @@ test("카카오에서 쿼리로 다른 오류를 달고 돌아와도 실패 안�
 
 test("카카오로 떠난 적 없는 탭에서 만료된 메일 링크로 오면 링크 만료 안내와 비밀번호 찾기 화면이 열린다", async ({ page }) => {
   await openApp(page, "/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired");
-  await expect(page.locator("#toast")).toContainText("링크가 만료됐어요");
+  await expectToastShown(page, "링크가 만료됐어요. 다시 요청해 주세요");
   await expect(page.locator("#authSheet")).toHaveClass(/open/);
   await expect(page.locator("#authTitle")).toHaveText("비밀번호 찾기");
   await expect(page.locator("body")).not.toContainText("카카오 로그인을 취소했어요");
@@ -256,7 +257,7 @@ test("카카오로 떠난 적 없는 탭에서 만료된 메일 링크로 오면
 test("카카오로 떠난 지 15분이 넘은 탭에서 오류로 돌아오면 메일 링크로 보고 링크 만료 안내를 보여 준다", async ({ page }) => {
   await markKakaoTab(page, { ageMs: 16 * 60 * 1000 });
   await openApp(page, "/#error=access_denied&error_code=otp_expired");
-  await expect(page.locator("#toast")).toContainText("링크가 만료됐어요");
+  await expectToastShown(page, "링크가 만료됐어요. 다시 요청해 주세요");
   await expect(page.locator("#authTitle")).toHaveText("비밀번호 찾기");
 });
 
@@ -266,7 +267,7 @@ test("카카오 취소를 한 번 처리한 뒤 같은 탭에서 만료된 메�
   await expectKakaoCancelled(page);
   await page.goto("/index.html#error=access_denied&error_code=otp_expired");
   await page.waitForFunction(() => window.__app && window.__app.dbMode, null, { timeout: 15_000 });
-  await expect(page.locator("#toast")).toContainText("링크가 만료됐어요");
+  await expectToastShown(page, "링크가 만료됐어요. 다시 요청해 주세요");
   await expect(page.locator("#authTitle")).toHaveText("비밀번호 찾기");
 });
 
@@ -317,7 +318,7 @@ test("프로필을 못 불러온 채 글 올리기를 누르면 불러오지 못
   await signInWithProfileFails(page, 2);
   await page.evaluate(() => window.__app.failProfileLoad(2)); // 글쓰기 때 다시 불러오기도 실패
   await page.locator("#writeBtn").click();
-  await expect(page.locator("#toast")).toHaveText("프로필을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요");
+  await expectToastShown(page, "프로필을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요");
   await expect.poll(() => page.evaluate(() => window.__app.profileFailsLeft)).toBe(0);
   await expectNoProfileSetup(page);
   await expect(page.locator("#writeSheet")).not.toHaveClass(/open/);
@@ -331,7 +332,7 @@ test("이미 프로필이 있는 사람은 프로필 조회가 실패해도 기�
   await signInWithProfileFails(page, 2);
   await page.evaluate(() => window.__app.failProfileLoad(2));
   await page.locator("#writeBtn").click();
-  await expect(page.locator("#toast")).toHaveText("프로필을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요");
+  await expectToastShown(page, "프로필을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요");
   await expect.poll(() => page.evaluate(() => window.__app.profileFailsLeft)).toBe(0);
   await expectNoProfileSetup(page);
   expect(await storedProfile(page)).toEqual(SAVED_PROFILE);
@@ -359,7 +360,7 @@ test("프로필 조회가 한 번 실패해도 다시 시도해 프로필이 정
   const r = await signInWithProfileFails(page, 1);
   expect(r).toEqual({ needsProfile: true, profileFailed: false });
   await page.locator("#writeBtn").click();
-  await expect(page.locator("#toast")).toHaveText("닉네임과 동네를 먼저 정해 주세요");
+  await expectToastShown(page, "닉네임과 동네를 먼저 정해 주세요");
   await expect(page.locator("#authTitle")).toHaveText("프로필 설정");
   await expect(page.locator("#pfNick")).toHaveValue("");
 });
@@ -394,16 +395,16 @@ test("쿼리에 토큰과 취소 오류가 같이 있으면 토큰은 무시하�
 
 // ---------- 재검증: 주소 정리 (reviewer 지적 5) ----------
 
-for (const [label, url, marked] of [
-  ["쿼리 카카오 취소", "/?sw=0&error=access_denied&error_description=denied", true],
-  ["해시 카카오 실패", "/?sw=0#error=server_error&error_code=unexpected_failure&error_description=x", true],
-  ["해시 메일 링크 만료", "/?sw=0#error=access_denied&error_code=otp_expired", false],
-  ["쿼리 토큰과 오류가 섞인 주소", "/?sw=0&access_token=x&refresh_token=y&error=access_denied", true],
+for (const [label, url, marked, notice] of [
+  ["쿼리 카카오 취소", "/?sw=0&error=access_denied&error_description=denied", true, "카카오 로그인을 취소했어요"],
+  ["해시 카카오 실패", "/?sw=0#error=server_error&error_code=unexpected_failure&error_description=x", true, "카카오 로그인에 실패했어요. 다시 시도해 주세요"],
+  ["해시 메일 링크 만료", "/?sw=0#error=access_denied&error_code=otp_expired", false, "링크가 만료됐어요. 다시 요청해 주세요"],
+  ["쿼리 토큰과 오류가 섞인 주소", "/?sw=0&access_token=x&refresh_token=y&error=access_denied", true, "카카오 로그인을 취소했어요"],
 ]) {
   test(`${label}로 돌아온 뒤 주소에서 인증 값만 지우고 ?sw=0 은 남긴다`, async ({ page }) => {
     if (marked) await markKakaoTab(page);
     await openApp(page, url);
-    await expect(page.locator("#toast")).not.toHaveText("");
+    await expectToastShown(page, notice);
     await expect.poll(() => { const u = new URL(page.url()); return u.pathname + u.search + u.hash; }).toBe("/?sw=0");
   });
 }
