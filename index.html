@@ -3397,14 +3397,14 @@
       return out;
     },
 
-    /* 줌 기록 { zoom, noshow, tags }. 못 불러온 사람은 결과에 없다 (0과 다르다) */
+    /* 줌 기록 { zoom, noshow, tags }. 못 불러오거나 REC_WAIT_MS가 지난 사람은 결과에 없다 (0과 다르다) */
     records: async function(ids){
       ids = uniq(ids);
       var out = {};
       if(!ids.length) return out;
       if(dbMode === "live"){
         try{
-          var res = await sb.rpc("hanjum_record_counts", { p_ids: ids });
+          var res = await withRecLimit(sb.rpc("hanjum_record_counts", { p_ids: ids }));
           if(!res.error) (res.data || []).forEach(function(r){
             out[r.user_id] = { zoom: r.zoom, noshow: r.noshow, tags: r.tags || {} };
           });
@@ -3474,7 +3474,7 @@
     markNoShow: async function(list){
       if(!me || !list.some(function(p){ return p.status === "noshow"; })) return list;
       try{
-        var res = await sb.from("hanjum_records").select("proposal_id,user_id").eq("result", "noshow");
+        var res = await withRecLimit(sb.from("hanjum_records").select("proposal_id,user_id").eq("result", "noshow"));
         if(res.error || !me) return list;
         var side = {};
         (res.data || []).forEach(function(r){ side[String(r.proposal_id)] = r.user_id === me.id ? "me" : "other"; });
@@ -3837,14 +3837,25 @@
     }
   };
 
-  /* 완료·노쇼·후기 뒤 상대와 내 줌 기록을 다시 읽는다. 못 읽으면 전 값을 둔다 */
+  /* 줌 기록 요청에 응답이 없어도 피드와 완료 화면은 넘어가게, 정한 시간이 지나면 실패로 본다 */
+  var REC_WAIT_MS = 3000;
+  function withRecLimit(req){
+    return new Promise(function(resolve, reject){
+      var t = setTimeout(function(){ reject(new Error("records timeout")); }, REC_WAIT_MS);
+      req.then(function(v){ clearTimeout(t); resolve(v); }, function(e){ clearTimeout(t); reject(e); });
+    });
+  }
+
+  /* 완료·노쇼·후기 뒤 상대와 내 줌 기록을 다시 읽는다.
+     숫자가 막 바뀌었으니 못 읽으면 전 값 대신 비워 둔다 (틀린 숫자를 보이지 않게) */
   async function syncRecs(appt){
     if(!me) return;
     var myId = me.id;
     var recs = await Store.records([appt.otherId, myId]);
-    if(recs[appt.otherId]) appt.rec = recs[appt.otherId];
-    if(me && me.id === myId && recs[myId]) me.rec = recs[myId];
+    appt.rec = recs[appt.otherId] || null;
+    if(me && me.id === myId) me.rec = recs[myId] || null;
   }
+  /* 내 기록만 다시 읽는다. 바뀐 것이 없으니 못 읽으면 전 값을 둔다 */
   async function loadMyRec(){
     if(!me) return;
     var myId = me.id;
@@ -7000,8 +7011,7 @@
   }
 
   async function reloadAll(){
-    await loadMyRec();
-    await reloadSent();
+    await Promise.all([loadMyRec(), reloadSent()]);
     await refreshFeed();
     renderAcct();
     updateBadge();
