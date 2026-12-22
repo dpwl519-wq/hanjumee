@@ -3167,8 +3167,10 @@
   }
 
   var toastEl = $("toast"), toastTimer = null, toastSeq = 0;
+  var toastOld = false;   /* 토스트가 뜬 뒤 사용자가 다른 것을 눌렀는지. 새 화면을 열 때 숨길지 정한다 */
   function toast(msg){
     toastSeq++;
+    toastOld = false;
     toastEl.textContent = msg;
     toastEl.style.top = "";
     toastEl.style.bottom = "";
@@ -3176,6 +3178,10 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2400);
   }
+  /* 누른 순간 이미 떠 있던 토스트는 이전 화면 것이다 (화면의 처리 함수보다 먼저 적는다) */
+  ["click", "keydown"].forEach(function(type){
+    document.addEventListener(type, function(){ toastOld = true; }, true);
+  });
   /* 늦게 뜨는 "○○ 글만 보여요": 기다리는 사이(seq 이후) 다른 안내가 떴거나 화면이 열렸으면 덮지 않는다 */
   function scopeToast(msg, seq){
     if(openLayer || seq !== toastSeq) return;
@@ -4060,7 +4066,8 @@
     }else{
       lastScrollY = window.scrollY || 0;
     }
-    if(toastEl.classList.contains("show")) toastEl.classList.remove("show");
+    /* 이전 화면에서 남은 토스트만 숨긴다. 이 화면을 열면서 띄운 안내는 그대로 보인다 */
+    if(toastOld) toastEl.classList.remove("show");
     layer.classList.add("open");
     layer.setAttribute("aria-hidden", "false");
     openLayer = layer;
