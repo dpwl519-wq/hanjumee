@@ -6,6 +6,9 @@ const path = require("path");
 const { test, expect } = require("@playwright/test");
 const { expectToastShown } = require("./toast-check");
 
+// 테스트마다 새 브라우저 저장소를 쓰고 서로 기대지 않으므로 나눠서 돌린다. 한 줄로 돌리면 이 파일만 1분 40초쯤 걸린다
+test.describe.configure({ mode: "parallel" });
+
 const ME = "qa-me";
 const NICK = "나눔이";
 const APT = "여의도 자이";
