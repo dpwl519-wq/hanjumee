@@ -628,64 +628,245 @@ test("AC28 휴대폰에 온도만 있는 옛 프로필과 데모 글이 있어�
   expect(errors).toEqual([]);
 });
 
-// ---------- 실제 DB 흉내 (AC27 앞 절반, live 경로) ----------
+// ---------- 뒤로 가기 (완료·노쇼·후기 뒤 열어 둔 화면) ----------
 
-const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
-/** 가짜 Supabase. db를 바꾸면 다음 응답부터 바뀐다. db.recordsFail = 상태 코드면 기록 함수만 실패한다 */
-async function openLive(page, db) {
-  const errors = [], calls = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  await page.route(/supabase\.co/, (r) => {
-    const url = new URL(r.request().url());
-    const send = (status, json) => r.fulfill({ status, headers: CORS, contentType: "application/json", body: JSON.stringify(json) });
-    if (r.request().method() === "OPTIONS") return r.fulfill({ status: 200, headers: CORS });
-    const what = url.pathname.split("/rest/v1/")[1] || "";
-    const eq = (k) => (url.searchParams.get(k) || "").replace(/^eq\./, "");
-    const body = () => r.request().postDataJSON() || {};
-    calls.push(what);
-    switch (what) {
-      case "rpc/hanjum_record_counts":
-        if (db.recordsFail) return send(db.recordsFail, { code: db.recordsFail === 404 ? "PGRST202" : "XX000", message: "Could not find the function" });
-        return send(200, body().p_ids.map((id) => ({ user_id: id, zoom: 0, noshow: 0, tags: {}, ...(db.counts[id] || {}) })));
-      case "rpc/hanjum_complete_meet":
-      case "rpc/hanjum_report_noshow":
-        db.onRpc(what);
-        return send(200, db.proposals[0]);
-      case "hanjum_posts": {
-        const uid = eq("user_id");
-        return send(200, db.posts.filter((p) => !uid || p.user_id === uid));
-      }
-      case "hanjum_profiles": {
-        const uid = eq("user_id");
-        return send(200, db.profiles.filter((p) => !/^in\./.test(url.searchParams.get("user_id")) ? p.user_id === uid : true));
-      }
-      case "hanjum_proposals": return send(200, (db.proposals || []).map((p) => ({ ...p, hanjum_posts: db.posts.find((x) => x.id === p.post_id) })));
-      case "hanjum_records": return send(200, db.ledger || []);
-      default: return send(200, []);
-    }
-  });
-  await page.goto("/index.html");
-  await ready(page);
-  expect(await page.evaluate(() => window.__app.dbMode)).toBe("live");
-  return { errors, calls };
+const openId = (page) => page.evaluate(() => Array.from(document.querySelectorAll(".page-view.open")).map((e) => e.id).join(","));
+const back = (page, sheet) => page.locator(`#${sheet} [data-back]`).click();
+const mineAppt = (page) => page.locator("#mineBody .mine-item").filter({ hasText: "감자도리" });
+
+/** 약속 화면에서 하는 일 세 가지와, 그 뒤 화면에 보여야 할 값. 상대는 감자도리(12줌), 나는 12줌에서 시작한다 */
+const ACTIONS = {
+  "만남 완료": {
+    start: "accepted", other: "13줌 · 약속 100%", mine: "13줌 · 약속 100%", state: "만남 완료", row: "후기 쓰기",
+    act: async (page) => {
+      await page.locator("#apptComplete").click();
+      await expect(page.locator("#apptTitle")).toHaveText("만남 완료");
+    },
+  },
+  "노쇼 신고": {
+    start: "accepted", other: "12줌 · 약속 92%", mine: "12줌 · 약속 100%", state: "노쇼 신고", row: "노쇼 신고",
+    act: async (page) => {
+      await page.locator("#apptNoShow").click();
+      await page.locator("#noshowYes").click();
+      await expect(page.locator("#apptTitle")).toHaveText("노쇼 신고를 접수했어요");
+    },
+  },
+  "후기": {
+    start: "completed", other: "12줌 · 약속 100%", mine: "12줌 · 약속 100%", state: "후기 완료", row: "후기 완료", timeTag: 9,
+    act: async (page) => {
+      await page.locator("#apptReview").click();
+      await sendReview(page);
+      expect(await openId(page)).toBe("apptSheet");
+      await expect(page.locator("#apptTitle")).toHaveText("후기까지 남겼어요");
+    },
+  },
+};
+async function sendReview(page) {
+  await page.locator("#reviewBody .rtag").nth(0).click();
+  await page.locator("#reviewSend").click();
+  await expect(page.locator("#reviewTitle")).toHaveText("후기를 남겼어요");
+  await page.locator("#reviewDone").click();
 }
+
+for (const [name, a] of Object.entries(ACTIONS)) {
+  test(`${name} 뒤에 뒤로 가면 받은 제안, 글 상세, 피드 순서로 돌아가고 모두 새 값이 보인다`, async ({ page }) => {
+    const deal = dealWith("감자도리", { status: a.start });
+    deal.posts.push(...[1, 2, 3, 4].map((n) => otherPost({ id: `f${n}`, title: `채움 글 ${n}` })));
+    const errors = await openApp(page, { demo: deal, login: true });
+    await goFeed(page);
+    // 피드를 내려 둔 채로 글을 연다
+    const y = await page.evaluate(() => { window.scrollTo(0, 180); const y0 = window.scrollY; document.querySelector('#feed .card[data-id="l1"]').click(); return y0; });
+    expect(y).toBeGreaterThan(100);
+    await expect(page.locator("#detailSheet")).toHaveClass(/open/);
+    await page.locator("#propsBtn").click();
+    await propCard(page, "p1").locator("[data-appt]").click();
+    await a.act(page);
+
+    await back(page, "apptSheet");
+    expect(await openId(page)).toBe("propsSheet");
+    await expect(propCard(page, "p1").locator(".who small")).toHaveText(`${APT} 인증 · ${a.other}`);
+    await expect(propCard(page, "p1").locator(".prop-state")).toHaveText(a.state);
+    await expect(propCard(page, "p1").locator(".rec-tags > span").first()).toHaveText(`⏰ ${T.time} ${a.timeTag || 8}`);
+
+    await back(page, "propsSheet");
+    expect(await openId(page)).toBe("detailSheet");
+    await expect(ownerRow(page).locator(".rec")).toHaveText(a.mine);
+    await expect(page.locator("#detailBody .pt-state")).toHaveText(a.state);
+
+    await back(page, "detailSheet");
+    expect(await openId(page)).toBe("");
+    expect(await page.evaluate(() => window.scrollY)).toBe(y);
+    await expect(card(page, "s1").locator(".rec")).toHaveText(a.other);
+    expect(errors).toEqual([]);
+  });
+
+  test(`내 나눔에서 연 약속에서 ${name} 뒤에 뒤로 가면 내 나눔에 새 값이 보인다`, async ({ page }) => {
+    await openApp(page, { demo: dealWith("감자도리", { status: a.start }), login: true });
+    await goFeed(page);
+    await openMine(page);
+    if (a.start === "completed") {
+      await mineAppt(page).locator("[data-review]").click();
+      await sendReview(page);
+    } else {
+      await mineAppt(page).locator("[data-appt]").click();
+      await a.act(page);
+      await back(page, "apptSheet");
+    }
+    expect(await openId(page)).toBe("mineSheet");
+    await expect(page.locator("#mineBody .profile .rec")).toHaveText(a.mine);
+    await expect(mineAppt(page)).toContainText(a.row);
+    await expect(mineAppt(page).locator("[data-appt]")).toHaveCount(0);
+    await back(page, "mineSheet");
+    expect(await openId(page)).toBe("");
+  });
+}
+
+// ---------- 실제 DB 흉내 (AC27 앞 절반, live 경로) ----------
+// 가짜 서버는 받은 요청을 검사한다. 모르는 주소나 틀린 값에는 실패로 답하고, 정해 두지 않은 요청이 하나라도 오면 테스트가 실패한다.
+// 브레인 lessons/ci/fake-server-must-check-requests
+
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*", "access-control-expose-headers": "*" };
+const RPC = { counts: "rpc/hanjum_record_counts", complete: "rpc/hanjum_complete_meet", noshow: "rpc/hanjum_report_noshow", review: "rpc/hanjum_leave_review" };
+
 const liveDb = (over = {}) => ({
   posts: [
     { id: 1, user_id: "A", scope: "apt", apt_name: APT, dong_name: "여의도동", cat: "veg", title: "이웃 글", method: "cash", price: 1000, slots: 3, created_at: new Date().toISOString() },
-    { id: 2, user_id: ME, scope: "apt", apt_name: APT, dong_name: "여의도동", cat: "veg", title: "내 글", method: "cash", price: 1000, slots: 3, created_at: new Date().toISOString() },
+    { id: 2, user_id: ME, scope: "apt", apt_name: APT, dong_name: "여의도동", cat: "veg", title: "내 글", method: "cash", price: 1000, slots: 9, created_at: new Date().toISOString() },
   ],
-  profiles: [{ user_id: "A", nickname: "에이" }, { user_id: ME, nickname: NICK, apt_name: APT, dong_name: "여의도동" }],
-  proposals: [], counts: { A: { zoom: 12, noshow: 1, tags: { [T.kind]: 2 } }, [ME]: { zoom: 4 } },
+  profiles: [{ user_id: "A", nickname: "에이" }, { user_id: "B", nickname: "비" }, { user_id: ME, nickname: NICK, apt_name: APT, dong_name: "여의도동" }],
+  proposals: [], reviews: [], ledger: [],
+  counts: { A: rec(12, 1, { [T.kind]: 2 }), B: rec(1), [ME]: rec(4) },
+  hold: {},  // { 주소: true } 이면 답하지 않는다. release로 풀 때까지 기다린다
+  fail: {},  // { 주소: 상태 코드 } 이면 그 코드로 실패한다
   ...over,
 });
 const liveProposal = (over = {}) => ({ id: 7, post_id: 2, user_id: "A", method: "cash", amount: 1000, content: "주세요", status: "accepted", meet_date: "내일", meet_time: "저녁 7:00", meet_place: "105동 앞", created_at: new Date().toISOString(), ...over });
 
-for (const [name, status] of [["SQL 실행 전이라 기록 함수가 없어도", 404], ["기록 함수가 오류를 내도", 500]]) {
-  test(`AC27·AC5 ${name} 피드와 닉네임은 보이고 줌 기록 자리만 비어 있다`, async ({ page }) => {
-    const { errors, calls } = await openLive(page, liveDb({ recordsFail: status }));
-    await signIn(page);
+/** 가짜 Supabase가 한 요청에 줄 답 [상태, 내용]. 정해 두지 않은 요청이면 null */
+function answer(db, method, what, query, body) {
+  const no = (message) => [400, { code: "P0001", message }];
+  const only = (...keys) => Object.keys(query).every((k) => ["select", "order", "limit"].includes(k) || keys.includes(k));
+  const eq = (k) => (query[k] === undefined ? undefined : /^eq\./.test(query[k]) ? query[k].slice(3) : "?");
+  const same = (row, ...keys) => keys.every((k) => eq(k) === undefined || String(row[k]) === eq(k));
+  const bodyIs = (...keys) => JSON.stringify(Object.keys(body || {}).sort()) === JSON.stringify(keys.sort());
+
+  if (method === "POST" && what === RPC.counts) {
+    if (!bodyIs("p_ids") || !Array.isArray(body.p_ids) || !body.p_ids.length || !body.p_ids.every((id) => db.counts[id])) return null;
+    return [200, body.p_ids.map((id) => ({ user_id: id, ...db.counts[id] }))];
+  }
+  if (method === "POST" && [RPC.complete, RPC.noshow, RPC.review].includes(what)) {
+    if (what === RPC.review ? !bodyIs("p_id", "p_tags") : !bodyIs("p_id")) return null;
+    const p = db.proposals.find((x) => x.id === body.p_id);
+    if (!p) return no("약속을 찾을 수 없어요");
+    const owner = db.posts.find((x) => x.id === p.post_id).user_id;
+    const other = p.user_id === ME ? owner : p.user_id;
+    if (what === RPC.review) {
+      if (!Array.isArray(body.p_tags) || !body.p_tags.length || !body.p_tags.every((t) => Object.values(T).includes(t))) return null;
+      if (p.status !== "completed") return no("만남을 완료한 뒤에 후기를 남길 수 있어요");
+      db.reviews.push({ proposal_id: p.id, reviewer_id: ME });
+      body.p_tags.forEach((t) => { db.counts[other].tags[t] = (db.counts[other].tags[t] || 0) + 1; });
+      return [200, { proposal_id: p.id }];
+    }
+    if (!["accepted", "changed"].includes(p.status)) return no("확정된 약속만 처리할 수 있어요");
+    if (what === RPC.complete) {
+      p.status = "completed";
+      db.counts[other].zoom++; db.counts[ME].zoom++;
+    } else {
+      p.status = "noshow";
+      db.counts[other].noshow++;
+      db.ledger.push({ proposal_id: p.id, user_id: other });
+    }
+    return [200, p];
+  }
+  if (method === "HEAD" && what === "hanjum_messages" && only("receiver_id", "read_at")) return [200, []];
+  if (method !== "GET") return null;
+  switch (what) {
+    case "hanjum_posts":
+      return only("scope", "apt_name", "user_id") ? [200, db.posts.filter((r) => same(r, "scope", "apt_name", "user_id"))] : null;
+    case "hanjum_profiles": {
+      const list = /^in\.\((.+)\)$/.exec(query.user_id || "");
+      if (!only("user_id") || !query.user_id) return null;
+      return [200, db.profiles.filter((r) => (list ? list[1].replace(/"/g, "").split(",").includes(r.user_id) : same(r, "user_id")))];
+    }
+    case "hanjum_proposals":
+      if (!only("post_id")) return null;
+      return [200, db.proposals.filter((r) => same(r, "post_id")).map((p) => (/hanjum_posts\(/.test(query.select) ? { ...p, hanjum_posts: db.posts.find((x) => x.id === p.post_id) } : p))];
+    case "hanjum_reviews":
+      return only("reviewer_id") && eq("reviewer_id") === ME ? [200, db.reviews] : null;
+    case "hanjum_records":
+      return only("result") && eq("result") === "noshow" ? [200, db.ledger] : null;
+    case "hanjum_messages":
+      return only() ? [200, []] : null;
+    default: return null;
+  }
+}
+
+/** 화면 시계를 1초씩 앞당기며 기다린다. 3초 제한이 여러 번 이어지는 화면도 실제로는 1초 안에 끝난다 */
+async function skipUntil(page, done, what) {
+  for (let s = 0; s <= 15; s++) {
+    if (await done()) return;
+    await page.clock.fastForward(1000);
+    await new Promise((r) => setTimeout(r, 40));
+  }
+  throw new Error(`화면 시계로 15초가 지나도 안 됨: ${what}`);
+}
+
+test.describe("실제 DB 흉내", () => {
+  let unexpected;
+  test.beforeEach(() => { unexpected = []; });
+  test.afterEach(() => { expect(unexpected, "가짜 서버에 정해 두지 않은 요청").toEqual([]); });
+
+  /** 가짜 Supabase로 앱을 연다. db를 바꾸면 다음 답부터 바뀐다 */
+  async function openLive(page, db, { clock = false } = {}) {
+    const errors = [], calls = [], waiting = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    if (clock) await page.clock.install();
+    await page.route(/supabase\.co/, (r) => {
+      const req = r.request(), url = new URL(req.url());
+      if (req.method() === "OPTIONS") return r.fulfill({ status: 200, headers: CORS });
+      const what = url.pathname.replace("/rest/v1/", ""), query = Object.fromEntries(url.searchParams);
+      const body = req.method() === "POST" ? req.postDataJSON() : undefined;
+      calls.push({ what, method: req.method(), query, body });
+      const run = () => {
+        const [status, json] = db.fail[what]
+          ? [db.fail[what], { code: db.fail[what] === 404 ? "PGRST202" : "XX000", message: db.fail[what] === 404 ? "Could not find the function" : "서버가 잠시 아파요" }]
+          : answer(db, req.method(), what, query, body) || [418, { code: "QA", message: "정해 두지 않은 요청" }];
+        if (status === 418) unexpected.push(`${req.method()} ${what} ${url.search} ${JSON.stringify(body)}`);
+        return r.fulfill({ status, headers: { ...CORS, "content-range": "*/0" }, contentType: "application/json", body: req.method() === "HEAD" ? "" : JSON.stringify(json) });
+      };
+      if (db.hold[what]) waiting.push({ what, run }); else return run();
+    });
+    await page.goto("/index.html");
+    const booted = () => page.evaluate(() => !!(window.__app && window.__app.dbMode));
+    if (clock) await skipUntil(page, booted, "앱 열기"); else await ready(page);
+    expect(await page.evaluate(() => window.__app.dbMode)).toBe("live");
+    return {
+      errors, calls,
+      sent: (what) => calls.filter((c) => c.what === what).map((c) => c.body),
+      release: async (what) => { delete db.hold[what]; for (const w of waiting.splice(0)) if (w.what === what) await w.run(); else waiting.push(w); },
+    };
+  }
+
+  async function openLiveAppt(page) {
     await goFeed(page);
-    expect(calls).toContain("rpc/hanjum_record_counts");
+    await openDetail(page, "2");
+    await page.locator("#propsBtn").click();
+    await propCard(page, "7").locator("[data-appt]").click();
+    await expect(page.locator("#apptSheet")).toHaveClass(/open/);
+  }
+
+  for (const [name, status] of [["SQL 실행 전이라 기록 함수가 없어도", 404], ["기록 함수가 오류를 내도", 500]]) {
+    test(`AC27·AC5 ${name} 피드와 닉네임은 보이고 줌 기록 자리만 비어 있다`, async ({ page }) => {
+      const { errors, sent } = await openLive(page, liveDb({ fail: { [RPC.counts]: status } }));
+      await signIn(page);
+      await goFeed(page);
+      expect(sent(RPC.counts).length).toBeGreaterThan(0);
+      await expectBlankRecords(page);
+      expect(errors).toEqual([]);
+    });
+  }
+  /** 이웃 글과 내 계정에 닉네임은 나오고 기록 자리만 비어 있다 */
+  async function expectBlankRecords(page) {
     await expect(card(page, "1").locator(".rec")).toHaveCount(0);
     await expectNoLeftover(card(page, "1").locator(".card-foot"));
     await expectAcct(page, "", "");
@@ -698,51 +879,209 @@ for (const [name, status] of [["SQL 실행 전이라 기록 함수가 없어도"
     await expect(page.locator("#accountBody")).toContainText(NICK);
     await expect(page.locator("#accountBody .rec, #accountBody .my-rec")).toHaveCount(0);
     await expect(page.locator("#accountBody")).not.toContainText(/첫 나눔이에요|아직 마친 나눔이 없어요|아직 받은 후기가 없어요/);
-    expect(errors).toEqual([]);
-  });
-}
+    await closeAll(page);
+  }
 
-test("실제 DB에서 기록을 불러오면 이웃과 나의 줌 기록이 보이고 잠깐 실패해도 내 기록은 사라지지 않는다", async ({ page }) => {
-  const db = liveDb();
-  await openLive(page, db);
-  await signIn(page);
-  await goFeed(page);
-  await expect(card(page, "1").locator(".rec")).toHaveText("12줌 · 약속 92%");
-  await expectAcct(page, "4줌", "4줌 · 약속 100%");
-  db.recordsFail = 500;
-  await settle(page);
-  await expectAcct(page, "4줌", "4줌 · 약속 100%");
-  await expect(card(page, "1").locator(".rec")).toHaveCount(0);
-});
-
-test("실제 DB에서 만났어요를 누르면 상대와 내 계정 버튼의 줌이 바로 늘어난다", async ({ page }) => {
-  const db = liveDb({ proposals: [liveProposal()] });
-  db.onRpc = () => { db.proposals[0].status = "completed"; db.counts.A.zoom++; db.counts[ME].zoom++; };
-  const { errors } = await openLive(page, db);
-  await signIn(page);
-  await goFeed(page);
-  await openMine(page);
-  await page.locator("#mineBody [data-appt]").click();
-  await expect(apptWith(page)).toHaveText("에이 · 12줌 · 약속 92%");
-  await page.locator("#apptComplete").click();
-  await expect(appt(page).locator(".sheet-sub")).toHaveText("에이님과 나에게 1줌씩 쌓였어요.");
-  await expect(apptWith(page)).toHaveText("에이 · 13줌 · 약속 92%");
-  await expectAcct(page, "5줌", "5줌 · 약속 100%");
-  expect(errors).toEqual([]);
-});
-
-for (const [side, name, ledger] of [
-  ["me", "장부에 내가 안 나온 것으로 적힌", [{ proposal_id: 7, user_id: ME }]],
-  ["other", "장부에 상대가 안 나온 것으로 적힌", [{ proposal_id: 7, user_id: "A" }]],
-  ["", "장부에 줄이 없는", []],
-]) {
-  test(`AC20 실제 DB에서 ${name} 노쇼 약속은 그에 맞는 문구로 보인다`, async ({ page }) => {
-    await openLive(page, liveDb({ proposals: [liveProposal({ status: "noshow" })], ledger }));
+  test("기록을 불러오면 이웃과 나의 줌 기록이 보이고 잠깐 실패해도 내 기록은 사라지지 않는다", async ({ page }) => {
+    const db = liveDb();
+    await openLive(page, db);
     await signIn(page);
     await goFeed(page);
-    await openDetail(page, "2");
-    await page.locator("#propsBtn").click();
-    await propCard(page, "7").locator("[data-appt]").click();
-    await expectNoshowSide(page, side);
+    await expect(card(page, "1").locator(".rec")).toHaveText("12줌 · 약속 92%");
+    await expectAcct(page, "4줌", "4줌 · 약속 100%");
+    db.fail[RPC.counts] = 500;
+    await settle(page);
+    await expectAcct(page, "4줌", "4줌 · 약속 100%");
+    await expect(card(page, "1").locator(".rec")).toHaveCount(0);
   });
-}
+
+  for (const [side, name, ledger] of [
+    ["me", "장부에 내가 안 나온 것으로 적힌", [{ proposal_id: 7, user_id: ME }]],
+    ["other", "장부에 상대가 안 나온 것으로 적힌", [{ proposal_id: 7, user_id: "A" }]],
+    ["", "장부에 줄이 없는", []],
+  ]) {
+    test(`AC20 ${name} 노쇼 약속은 그에 맞는 문구로 보인다`, async ({ page }) => {
+      await openLive(page, liveDb({ proposals: [liveProposal({ status: "noshow" })], ledger }));
+      await signIn(page);
+      await openLiveAppt(page);
+      await expectNoshowSide(page, side);
+    });
+  }
+
+  // 약속 화면에서 서버로 보내는 세 가지. prep은 누르기 직전까지, press는 보내는 버튼
+  const SENDS = {
+    "만났어요": {
+      start: "accepted", rpc: RPC.complete, body: { p_id: 7 }, press: "#apptComplete", busy: "기록하는 중…", from: "propsSheet", sheet: "apptSheet",
+      prep: async () => {}, title: ["#apptTitle", "만남 완료"], notice: "만남 완료로 표시했어요", state: "만남 완료", other: "13줌 · 약속 92%", me: "5줌",
+      locked: ["#apptResched", "#apptNoShow"], reopen: (page) => propCard(page, "7").locator("[data-appt]").click(),
+    },
+    "노쇼 신고": {
+      start: "accepted", rpc: RPC.noshow, body: { p_id: 7 }, press: "#noshowYes", busy: "신고하는 중…", from: "propsSheet", sheet: "apptSheet",
+      prep: (page) => page.locator("#apptNoShow").click(), title: ["#apptTitle", "노쇼 신고를 접수했어요"], notice: "노쇼 신고를 접수했어요", state: "노쇼 신고", other: "12줌 · 약속 85%", me: "4줌",
+      locked: ["#apptResched", "#apptComplete", "#noshowNo"],
+      reopen: async (page) => { await propCard(page, "7").locator("[data-appt]").click(); },
+    },
+    "후기 보내기": {
+      start: "completed", rpc: RPC.review, body: { p_id: 7, p_tags: [T.time, T.kind] }, press: "#reviewSend", busy: "보내는 중…", from: "apptSheet", sheet: "reviewSheet",
+      prep: async (page) => { await page.locator("#apptReview").click(); await page.locator("#reviewBody .rtag").nth(0).click(); await page.locator("#reviewBody .rtag").nth(2).click(); },
+      title: ["#reviewTitle", "후기를 남겼어요"], state: "후기 완료", other: "12줌 · 약속 92%", me: "4줌",
+      locked: [], reopen: (page) => page.locator("#apptReview").click(),
+    },
+  };
+  async function openSend(page, s, over = {}, opts) {
+    // 다른 이웃의 제안을 더해 받은 제안 화면이 스크롤되게 한다
+    const db = liveDb({ proposals: [liveProposal({ status: s.start }), ...[8, 9, 10, 11, 12].map((id) => liveProposal({ id, user_id: "B", status: "pending" }))], ...over });
+    const live = await openLive(page, db, opts);
+    await signIn(page);
+    await openLiveAppt(page);
+    await s.prep(page);
+    return { db, live };
+  }
+
+  for (const [name, s] of Object.entries(SENDS)) {
+    const idle = name;
+    const title = (page) => page.locator(s.title[0]);
+
+    test(`${name}를 두 번 눌러도 맞는 약속 번호와 값으로 한 번만 보내고 처리 중이라고 보인다`, async ({ page }) => {
+      const { db, live } = await openSend(page, s);
+      db.hold[s.rpc] = true;
+      await page.evaluate((q) => { document.querySelector(q).click(); document.querySelector(q).click(); }, s.press);
+      await expect(page.locator(s.press)).toHaveText(s.busy);
+      await expect(page.locator(s.press)).toBeDisabled();
+      for (const q of s.locked) await expect(page.locator(q)).toBeDisabled();
+      await page.evaluate((q) => document.querySelector(q).click(), s.press);
+      await live.release(s.rpc);
+      await expect(title(page)).toHaveText(s.title[1]);
+      if (s.notice) await expectToastShown(page, s.notice);
+      if (s.sheet === "apptSheet") await expect(apptWith(page)).toHaveText(`에이 · ${s.other}`);
+      await expect(page.locator("#acctRec")).toHaveText(s.me);
+      await settle(page);
+      expect(live.sent(s.rpc)).toEqual([s.body]);
+      expect(live.errors).toEqual([]);
+    });
+
+    test(`${name}가 실패하면 이유가 보이고 버튼이 풀려 다시 보낼 수 있다`, async ({ page }) => {
+      const { db, live } = await openSend(page, s);
+      db.fail[s.rpc] = 500;
+      await page.locator(s.press).click();
+      await expectToastShown(page, "서버가 잠시 아파요");
+      await expect(page.locator(s.press)).toHaveText(idle);
+      for (const q of [s.press, ...s.locked]) await expect(page.locator(q)).toBeEnabled();
+      await expect(page.locator("#acctRec")).toHaveText("4줌");
+      delete db.fail[s.rpc];
+      await page.locator(s.press).click();
+      await expect(title(page)).toHaveText(s.title[1]);
+      expect(live.sent(s.rpc)).toEqual([s.body, s.body]);
+    });
+
+    test(`${name} 처리 중에 뒤로 가면 그 화면에 머물고 끝나면 그 자리에서 새 값으로 바뀐다`, async ({ page }) => {
+      const { db, live } = await openSend(page, s);
+      db.hold[s.rpc] = true;
+      await page.locator(s.press).click();
+      await expect(page.locator(s.press)).toHaveText(s.busy);
+      await back(page, s.sheet);
+      expect(await openId(page)).toBe(s.from);
+      // 다시 열어도 처리 중이라 또 보낼 수 없다
+      await s.reopen(page);
+      expect(await openId(page)).toBe(s.sheet);
+      await expect(page.locator(s.press)).toHaveText(s.busy);
+      await expect(page.locator(s.press)).toBeDisabled();
+      await back(page, s.sheet);
+      const y = await page.evaluate(() => { window.scrollTo(0, 120); return window.scrollY; });
+      if (s.from === "propsSheet") expect(y).toBe(120);
+      await live.release(s.rpc);
+      if (s.from === "propsSheet") {
+        await expect(propCard(page, "7").locator(".prop-state")).toHaveText(s.state);
+        await expect(propCard(page, "7").locator(".who small")).toHaveText(`${APT} 인증 · ${s.other}`);
+      } else await expect(page.locator("#apptTitle")).toHaveText("후기까지 남겼어요");
+      await settle(page);
+      expect(await openId(page)).toBe(s.from);
+      if (s.from === "propsSheet") expect(await page.evaluate(() => window.scrollY)).toBe(y);
+      expect(live.sent(s.rpc)).toEqual([s.body]);
+      expect(live.errors).toEqual([]);
+    });
+
+    test(`${name} 뒤에 기록 함수가 답하지 않아도 화면이 넘어가고 옛 숫자 대신 빈칸이며 다시 답하면 숫자가 돌아온다`, async ({ page }) => {
+      const { db, live } = await openSend(page, s, {}, { clock: true });
+      await expect(page.locator("#acctRec")).toHaveText("4줌");
+      db.hold[RPC.counts] = db.hold.hanjum_records = true;
+      await page.locator(s.press).click();
+      await expect(page.locator(s.press)).toHaveText(s.busy);
+      const done = async () => (await title(page).textContent()) === s.title[1];
+      expect(await done(), "기록을 기다리는 중").toBe(false);
+      await skipUntil(page, done, s.title[1]);
+      await expectAcct(page, "", "");
+      if (s.sheet === "apptSheet") await expect(apptWith(page)).toHaveText("에이");
+      else { await page.locator("#reviewDone").click(); await expect(apptWith(page)).toHaveText("에이"); }
+      await back(page, "apptSheet");
+      const blank = async () => {
+        await expect(propCard(page, "7").locator(".who small")).toHaveText(`${APT} 인증`);
+        await expect(propCard(page, "7").locator(".prop-state")).toHaveText(s.state);
+        await expect(propCard(page, "7").locator(".rec-tags")).toHaveCount(0);
+        await expectAcct(page, "", "");
+      };
+      await blank();
+      // 뒤에서 도는 다시 불러오기까지 제한 시간이 지나도 그대로다
+      const asked = live.sent(RPC.counts).length;
+      for (let i = 0; i < 10; i++) { await page.clock.fastForward(1000); await new Promise((r) => setTimeout(r, 40)); }
+      expect(live.sent(RPC.counts).length).toBeGreaterThan(asked);
+      await blank();
+
+      db.hold = {};
+      await page.evaluate(() => { window.__done = false; window.__app.refresh().then(() => { window.__done = true; }); });
+      await skipUntil(page, () => page.evaluate(() => window.__done), "다시 불러오기");
+      await expect(page.locator("#acctRec")).toHaveText(s.me);
+      await closeAll(page);
+      await expect(card(page, "1").locator(".rec")).toHaveText(s.other);
+      await openDetail(page, "2");
+      await page.locator("#propsBtn").click();
+      await expect(propCard(page, "7").locator(".who small")).toHaveText(`${APT} 인증 · ${s.other}`);
+      expect(live.sent(s.rpc)).toEqual([s.body]);
+      expect(live.errors).toEqual([]);
+    });
+  }
+
+  test("후기를 보내면 이웃 글 상세의 태그 횟수가 늘고 줌은 그대로다", async ({ page }) => {
+    const { db } = await openSend(page, SENDS["후기 보내기"]);
+    await page.locator("#reviewSend").click();
+    await expect(page.locator("#reviewBody .appt-kicker")).toHaveText("에이님이 받은 후기에 더했어요");
+    await settle(page);
+    await closeAll(page);
+    await openDetail(page, "1");
+    await expect(ownerRow(page).locator(".rec")).toHaveText("12줌 · 약속 92%");
+    await expect(ownerRow(page).locator(".rec-tags > span")).toHaveText([`😊 ${T.kind} 3`, `⏰ ${T.time} 1`]);
+    expect(db.reviews).toHaveLength(1);
+  });
+
+  test("만났어요 뒤에 목록을 다시 불러오지 못해도 뒤로 간 화면에는 새 값이 남는다", async ({ page }) => {
+    const { db, live } = await openSend(page, SENDS["만났어요"]);
+    db.fail.hanjum_proposals = 500;
+    const before = live.calls.length;
+    await page.locator("#apptComplete").click();
+    await expect(page.locator("#apptTitle")).toHaveText("만남 완료");
+    await settle(page);
+    expect(live.calls.slice(before).some((c) => c.what === "hanjum_proposals")).toBe(true);
+    await back(page, "apptSheet");
+    await expect(propCard(page, "7").locator(".prop-state")).toHaveText("만남 완료");
+    await expect(propCard(page, "7").locator(".who small")).toHaveText(`${APT} 인증 · 13줌 · 약속 92%`);
+    await back(page, "propsSheet");
+    await expect(page.locator("#detailBody .pt-state")).toHaveText("만남 완료");
+    await expect(ownerRow(page).locator(".rec")).toHaveText("5줌 · 약속 100%");
+  });
+
+  test("기록 함수가 끝까지 답하지 않아도 피드와 닉네임은 보이고 기록만 빈칸이며 다시 답하면 숫자가 돌아온다", async ({ page }) => {
+    const db = liveDb({ hold: { [RPC.counts]: true } });
+    const { errors } = await openLive(page, db, { clock: true });
+    await page.evaluate((id) => { window.__done = false; window.__app.signInForTest({ id, app_metadata: { provider: "kakao" } }).then(() => { window.__done = true; }); }, ME);
+    await skipUntil(page, () => page.evaluate(() => window.__done), "로그인");
+    await page.locator('.ld-card[data-go="apt"]').click();
+    await skipUntil(page, () => card(page, "1").isVisible(), "피드");
+    await expectBlankRecords(page);
+    db.hold = {};
+    await page.evaluate(() => { window.__done = false; window.__app.refresh().then(() => { window.__done = true; }); });
+    await skipUntil(page, () => page.evaluate(() => window.__done), "다시 불러오기");
+    await expect(card(page, "1").locator(".rec")).toHaveText("12줌 · 약속 92%");
+    await expectAcct(page, "4줌", "4줌 · 약속 100%");
+    expect(errors).toEqual([]);
+  });
+});
