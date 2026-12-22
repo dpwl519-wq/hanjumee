@@ -115,17 +115,18 @@ begin
         blocked_until = null;
 
   -- 3) 샘플 이웃 8명과 글 (만날 날짜는 오늘부터 며칠 뒤로)
+  --    닉네임 다음 다섯 칸은 줌 기록: 줌, 신고받은 노쇼, 후기(시간 약속 / 신선 / 친절). index.html의 SAMPLE_RECORDS와 같은 숫자
   for n in
     select * from (values
-      (&#x27;감자도리&#x27;,   38.2, &#x27;apt&#x27;,     &#x27;veg&#x27;, &#x27;대파 1단 반만 나눌 분&#x27;,        &#x27;cash&#x27;, 1500, null::text,   2, 1, &#x27;저녁 7:00&#x27;,  &#x27;아파트 정문&#x27;,          &#x27;apt&#x27;,     &#x27;마트에서 1단 사면 양이 많아서요. 씻지 않은 그대로 반만 나눠 드려요.&#x27;),
-      (&#x27;밤산책&#x27;,     36.8, &#x27;station&#x27;, &#x27;bb&#x27;,  &#x27;올리브영 클렌징폼 1+1 반반&#x27;,   &#x27;cash&#x27;, 6900, null,         2, 2, &#x27;저녁 8:00&#x27;,  &#x27;여의도역 3번 출구&#x27;,    &#x27;station&#x27;, &#x27;1+1 행사로 샀는데 한 개만 필요해서 반쪽만 넘겨요.&#x27;),
-      (&#x27;요리하는곰&#x27;, 37.4, &#x27;apt&#x27;,     &#x27;veg&#x27;, &#x27;양파 3개 ↔ 마늘 한 줌&#x27;,        &#x27;swap&#x27;, 0,    &#x27;마늘 한 줌&#x27;, 1, 3, &#x27;오전 10:00&#x27;, &#x27;105동 앞&#x27;,             &#x27;apt&#x27;,     &#x27;양파가 남아서요. 마늘이나 대파 쪽이면 더 좋아요.&#x27;),
-      (&#x27;토마토밭&#x27;,   39.0, &#x27;station&#x27;, &#x27;veg&#x27;, &#x27;방울토마토 1kg 반반 나눠요&#x27;,   &#x27;cash&#x27;, 4000, null,         3, 4, &#x27;저녁 8:00&#x27;,  &#x27;여의도역 5번 출구&#x27;,    &#x27;station&#x27;, &#x27;1kg 한 판을 셋이 나눠요. 퇴근길에 공원 입구에서 만나요.&#x27;),
-      (&#x27;102동주민&#x27;,  36.5, &#x27;apt&#x27;,     &#x27;bb&#x27;,  &#x27;생수 2L 6병 반반 나눠요&#x27;,      &#x27;cash&#x27;, 3000, null,         2, 5, &#x27;오후 6:00&#x27;,  &#x27;102동 로비&#x27;,           &#x27;apt&#x27;,     &#x27;한 박스 사면 남아서요. 102동 로비에서 바로 드려요.&#x27;),
-      (&#x27;장보는토끼&#x27;, 37.1, &#x27;mart&#x27;,    &#x27;bb&#x27;,  &#x27;이마트 1+1 즉석밥 반반&#x27;,       &#x27;both&#x27;, 2000, &#x27;계란 한 판&#x27;, 2, 6, &#x27;오후 6:00&#x27;,  &#x27;이마트 입구 카트 앞&#x27;,  &#x27;mart&#x27;,    &#x27;1+1로 사면 12개라 절반만 가져가실 분.&#x27;),
-      (&#x27;감자러버&#x27;,   36.9, &#x27;mart&#x27;,    &#x27;veg&#x27;, &#x27;대용량 감자 5kg 셋이 소분&#x27;,    &#x27;cash&#x27;, 5000, null,         3, 7, &#x27;오전 10:00&#x27;, &#x27;이마트 주차장 1번 기둥&#x27;, &#x27;mart&#x27;,  &#x27;5kg 한 봉지를 셋이 나눠요. 1.6kg씩 담아 드립니다.&#x27;),
-      (&#x27;밤장보기&#x27;,   38.4, &#x27;mart&#x27;,    &#x27;bb&#x27;,  &#x27;이마트 1+1 우유 반반&#x27;,         &#x27;swap&#x27;, 0,    &#x27;1+1 두부&#x27;,   1, 8, &#x27;저녁 8:00&#x27;,  &#x27;이마트 입구&#x27;,          &#x27;mart&#x27;,    &#x27;우유 1+1을 샀는데 한 팩만 필요해요.&#x27;)
-    ) as t(nick, temp, scope, cat, title, method, price, want, slots, days, mtime, mplace, pkind, memo)
+      (&#x27;감자도리&#x27;,   12,  0,  8,  5,  3, &#x27;apt&#x27;,     &#x27;veg&#x27;, &#x27;대파 1단 반만 나눌 분&#x27;,        &#x27;cash&#x27;, 1500, null::text,   2, 1, &#x27;저녁 7:00&#x27;,  &#x27;아파트 정문&#x27;,          &#x27;apt&#x27;,     &#x27;마트에서 1단 사면 양이 많아서요. 씻지 않은 그대로 반만 나눠 드려요.&#x27;),
+      (&#x27;밤산책&#x27;,      1,  0,  0,  0,  0, &#x27;station&#x27;, &#x27;bb&#x27;,  &#x27;올리브영 클렌징폼 1+1 반반&#x27;,   &#x27;cash&#x27;, 6900, null,         2, 2, &#x27;저녁 8:00&#x27;,  &#x27;여의도역 3번 출구&#x27;,    &#x27;station&#x27;, &#x27;1+1 행사로 샀는데 한 개만 필요해서 반쪽만 넘겨요.&#x27;),
+      (&#x27;요리하는곰&#x27;,  5,  0,  3,  0,  2, &#x27;apt&#x27;,     &#x27;veg&#x27;, &#x27;양파 3개 ↔ 마늘 한 줌&#x27;,        &#x27;swap&#x27;, 0,    &#x27;마늘 한 줌&#x27;, 1, 3, &#x27;오전 10:00&#x27;, &#x27;105동 앞&#x27;,             &#x27;apt&#x27;,     &#x27;양파가 남아서요. 마늘이나 대파 쪽이면 더 좋아요.&#x27;),
+      (&#x27;토마토밭&#x27;,   23,  1, 12, 15,  9, &#x27;station&#x27;, &#x27;veg&#x27;, &#x27;방울토마토 1kg 반반 나눠요&#x27;,   &#x27;cash&#x27;, 4000, null,         3, 4, &#x27;저녁 8:00&#x27;,  &#x27;여의도역 5번 출구&#x27;,    &#x27;station&#x27;, &#x27;1kg 한 판을 셋이 나눠요. 퇴근길에 공원 입구에서 만나요.&#x27;),
+      (&#x27;102동주민&#x27;,   0,  0,  0,  0,  0, &#x27;apt&#x27;,     &#x27;bb&#x27;,  &#x27;생수 2L 6병 반반 나눠요&#x27;,      &#x27;cash&#x27;, 3000, null,         2, 5, &#x27;오후 6:00&#x27;,  &#x27;102동 로비&#x27;,           &#x27;apt&#x27;,     &#x27;한 박스 사면 남아서요. 102동 로비에서 바로 드려요.&#x27;),
+      (&#x27;장보는토끼&#x27;,  3,  1,  0,  0,  2, &#x27;mart&#x27;,    &#x27;bb&#x27;,  &#x27;이마트 1+1 즉석밥 반반&#x27;,       &#x27;both&#x27;, 2000, &#x27;계란 한 판&#x27;, 2, 6, &#x27;오후 6:00&#x27;,  &#x27;이마트 입구 카트 앞&#x27;,  &#x27;mart&#x27;,    &#x27;1+1로 사면 12개라 절반만 가져가실 분.&#x27;),
+      (&#x27;감자러버&#x27;,    2,  1,  1,  0,  0, &#x27;mart&#x27;,    &#x27;veg&#x27;, &#x27;대용량 감자 5kg 셋이 소분&#x27;,    &#x27;cash&#x27;, 5000, null,         3, 7, &#x27;오전 10:00&#x27;, &#x27;이마트 주차장 1번 기둥&#x27;, &#x27;mart&#x27;,  &#x27;5kg 한 봉지를 셋이 나눠요. 1.6kg씩 담아 드립니다.&#x27;),
+      (&#x27;밤장보기&#x27;,   15,  0,  9,  4,  9, &#x27;mart&#x27;,    &#x27;bb&#x27;,  &#x27;이마트 1+1 우유 반반&#x27;,         &#x27;swap&#x27;, 0,    &#x27;1+1 두부&#x27;,   1, 8, &#x27;저녁 8:00&#x27;,  &#x27;이마트 입구&#x27;,          &#x27;mart&#x27;,    &#x27;우유 1+1을 샀는데 한 팩만 필요해요.&#x27;)
+    ) as t(nick, zoom, noshow, tag_time, tag_fresh, tag_kind, scope, cat, title, method, price, want, slots, days, mtime, mplace, pkind, memo)
   loop
     v_uid := gen_random_uuid();
     insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -139,8 +140,20 @@ begin
             jsonb_build_object(&#x27;nickname&#x27;, n.nick), now(), now(),
             &#x27;&#x27;, &#x27;&#x27;, &#x27;&#x27;, &#x27;&#x27;, &#x27;&#x27;, &#x27;&#x27;, &#x27;&#x27;);
 
-    insert into public.hanjum_profiles (user_id, nickname, temp, apt_name, station_name, mart_name, dong_name)
-    values (v_uid, n.nick, n.temp, &#x27;여의도 자이&#x27;, &#x27;여의도역&#x27;, &#x27;이마트 여의도점&#x27;, &#x27;여의도동&#x27;);
+    insert into public.hanjum_profiles (user_id, nickname, apt_name, station_name, mart_name, dong_name)
+    values (v_uid, n.nick, &#x27;여의도 자이&#x27;, &#x27;여의도역&#x27;, &#x27;이마트 여의도점&#x27;, &#x27;여의도동&#x27;);
+
+    -- 견본 나눔 기록: 장부에 줄을 넣는다 (proposal_id가 비어 있으면 견본)
+    insert into public.hanjum_records (user_id, result, tags, happened_at)
+    select v_uid, &#x27;met&#x27;,
+           array_remove(array[case when g &lt;= n.tag_time  then &#x27;시간 약속 잘 지켜요&#x27; end,
+                              case when g &lt;= n.tag_fresh then &#x27;재료가 신선해요&#x27; end,
+                              case when g &lt;= n.tag_kind  then &#x27;친절해요&#x27; end], null),
+           now() - interval &#x27;30 days&#x27; - g * interval &#x27;1 day&#x27;
+      from generate_series(1, n.zoom) as g;
+    insert into public.hanjum_records (user_id, result, happened_at)
+    select v_uid, &#x27;noshow&#x27;, now() - interval &#x27;30 days&#x27; - g * interval &#x27;1 day&#x27;
+      from generate_series(1, n.noshow) as g;
 
     insert into public.hanjum_posts (user_id, scope, dong_name, apt_name, station_name, mart_name, cat, title, memo,
                                      method, price, want, slots, meet_date, meet_time, meet_place, place_kind)
