@@ -3166,14 +3166,21 @@
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
 
-  var toastEl = $("toast"), toastTimer = null;
+  var toastEl = $("toast"), toastTimer = null, toastSeq = 0;
   function toast(msg){
+    toastSeq++;
     toastEl.textContent = msg;
     toastEl.style.top = "";
     toastEl.style.bottom = "";
     toastEl.classList.add("show");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2400);
+  }
+  /* 늦게 뜨는 "○○ 글만 보여요": 기다리는 사이(seq 이후) 다른 안내가 떴거나 화면이 열렸으면 덮지 않는다 */
+  function scopeToast(msg, seq){
+    if(openLayer || seq !== toastSeq) return;
+    toast(msg);
+    toastSeq = seq;   /* 동네 안내끼리는 나중 것이 보인다 */
   }
 
   /* 한줌이 스티커 (stickers/*.png) */
@@ -3981,6 +3988,7 @@
   }
 
   async function setScope(scope, announce){
+    var seq = toastSeq;
     state.scope = scope;
     rememberPlaces();
     /* 범위가 바뀌면 카테고리는 항상 '전체'로 초기화 */
@@ -3991,8 +3999,8 @@
     renderFeed();
     window.scrollTo(0, 0);
     await refreshFeed();
-    if(announce && !openLayer){
-      toast((scope === "apt" ? state.apt : scope === "station" ? state.station : state.mart) + " 글만 보여요");
+    if(announce){
+      scopeToast((scope === "apt" ? state.apt : scope === "station" ? state.station : state.mart) + " 글만 보여요", seq);
     }
   }
 
@@ -6713,7 +6721,8 @@
     showFeed();
     setScope(scope, false);
     var msg = (scope === "apt" ? state.apt : scope === "station" ? state.station : state.mart) + " 글만 보여요";
-    setTimeout(function(){ toast(msg); }, 90);
+    var seq = toastSeq;
+    setTimeout(function(){ scopeToast(msg, seq); }, 90);
   });
 
   $("brandBtn").addEventListener("click", showLanding);
