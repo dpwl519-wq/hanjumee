@@ -2,7 +2,7 @@
    - 페이지(index.html)는 항상 네트워크 먼저, 안 되면 저장해 둔 것
    - 아이콘·스티커·supabase.js 같은 고정 파일만 저장해 두고 씀
    - Supabase API 같은 다른 주소의 요청은 건드리지 않음 */
-var CACHE = "hanjum-v2";
+var CACHE = "hanjum-v3";
 var FILES = [
   "./", "./index.html", "./manifest.json", "./supabase.js",
   "./hanjumi.png", "./hanjumi-face.png", "./hanjumi-hero.png", "./app-icon.png", "./apple-touch-icon.png",

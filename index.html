@@ -544,24 +544,12 @@
     flex:0 0 auto;
   }
 
-  .temp{
-    display:inline-flex;
-    align-items:center;
-    gap:4px;
-    height:19px;
-    padding:0 6px;
-    border-radius:6px;
-    background:var(--wood-tint);
-    color:var(--wood);
-    font-size:10.5px;
-    font-weight:700;
-    letter-spacing:-.01em;
-    white-space:nowrap;
-    flex:0 0 auto;
-  }
-  .temp::before{ content:""; width:4px; height:4px; border-radius:50%; background:currentColor; }
-  .temp.warm{ background:var(--green-tint); color:var(--green-deep); }
-  .temp.hot{ background:var(--carrot-tint); color:var(--carrot-ink); }
+  /* 줌 기록. 줌이 많고 적음을 색으로 나누지 않는다 */
+  .rec{ flex:0 0 auto; font-size:12px; font-weight:500; letter-spacing:-.01em; color:var(--muted); white-space:nowrap; }
+  .rec-line{ display:block; margin-top:3px; font-size:12px; font-weight:500; color:var(--muted); letter-spacing:-.02em; line-height:1.45; }
+  .rec-tags{ display:flex; flex-wrap:wrap; gap:4px 10px; margin-top:6px; font-size:12px; font-weight:500; color:var(--ink-2); letter-spacing:-.02em; }
+  .rec-tags span{ white-space:nowrap; }
+  .my-rec{ margin:-4px 2px 14px; }
 
   .empty{
     margin:auto 4px;
@@ -1352,20 +1340,6 @@
   }
   .rtag[aria-pressed="true"] .chk{ background:var(--green); border-color:var(--green); color:#fff; }
 
-  .temp-step{
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    gap:8px;
-    margin:0 0 6px;
-    font-size:15px;
-    font-weight:800;
-    letter-spacing:-.03em;
-    color:var(--green-deep);
-  }
-  .temp-step .arrow{ color:#8FB79C; font-weight:700; }
-  .temp-step .to{ color:var(--carrot-ink); }
-
   /* profile + mine */
   .profile{
     display:flex;
@@ -1397,6 +1371,7 @@
     letter-spacing:-.03em;
     color:var(--ink);
   }
+  .profile .txt .rec{ display:block; margin-top:3px; }
   .profile .txt small{
     display:block;
     margin-top:2px;
@@ -1496,9 +1471,7 @@
     font-weight:500;
     color:#8B957C;
     letter-spacing:-.02em;
-    white-space:nowrap;
-    overflow:hidden;
-    text-overflow:ellipsis;
+    word-break:keep-all;   /* 줌 기록이 잘리지 않게 길면 줄을 바꾼다 */
   }
   .prop-head .ago{ font-size:10.5px; font-weight:600; color:#A8AF9A; flex:0 0 auto; }
   .prop-terms{ display:flex; align-items:center; gap:5px; margin-top:8px; flex-wrap:wrap; }
@@ -1645,7 +1618,7 @@
   }
   .toast.show{ opacity:1; transform:translate(-50%,0); }
 
-  /* ---------- 헤더 계정 (닉네임·온도·로그아웃 진입) ---------- */
+  /* ---------- 헤더 계정 (닉네임·줌 기록·로그아웃 진입) ---------- */
   .appbar-tools{ display:flex; align-items:center; gap:6px; min-width:0; }
   .acct{
     flex:0 0 auto;
@@ -2103,10 +2076,6 @@
   .pill.hot::before{ display:none; }
   .pill.open{ color:var(--green); }
   .pill.neutral{ color:var(--muted); }
-  .temp{ height:auto; padding:0; background:none !important; font-size:12px; font-weight:500; color:var(--muted); }
-  .temp::before{ display:none; }
-  .temp.warm{ color:var(--green); }
-  .temp.hot{ color:var(--carrot-ink); }
   .dist{ font-size:12px; font-weight:400; color:var(--faint); }
 
   /* 하단 탭 */
@@ -2492,7 +2461,7 @@
         </button>
         <button class="acct guest" id="acctBtn" type="button" aria-haspopup="dialog" aria-label="로그인 · 내 계정">
           <span class="acct-av" id="acctAv">👤</span>
-          <span class="acct-tx"><b id="acctName">로그인</b><small id="acctTemp"></small></span>
+          <span class="acct-tx"><b id="acctName">로그인</b><small id="acctRec"></small></span>
         </button>
       </div>
     </div>
@@ -2716,7 +2685,7 @@
         <div class="av" id="chatAvatar">🥬</div>
         <div>
           <strong id="chatName">감자도리</strong>
-          <small id="chatMeta">여의도동 인증 · 매너 38.2°C</small>
+          <small id="chatMeta"></small>
         </div>
       </div>
       <div class="bubbles" id="bubbles" aria-live="polite"></div>
@@ -2797,10 +2766,14 @@
   };
   var PLACE_CHIPS = ["아파트 정문", "105동 앞", "마트 입구", "여의도역 3번 출구"];
 
-  var NO_SHOW_TEMP = 5;     /* 무단 노쇼·일방 취소 차감(°C) */
+  /* 글자(text)는 setup.html 13번의 hanjum_clean_tags와 똑같아야 한다. 다르면 후기가 세어지지 않는다 */
+  var REVIEW_TAGS = [
+    { emo:"⏰", text:"시간 약속 잘 지켜요" },
+    { emo:"🥬", text:"재료가 신선해요" },
+    { emo:"😊", text:"친절해요" }
+  ];
+
   var NO_SHOW_DAYS = 7;
-  var DONE_TEMP    = 0.5;   /* 만남 완료 상승(°C) */
-  var REVIEW_TEMP  = 0.2;   /* 후기 상승(°C) */
   var SEAT_MIN = 2, SEAT_MAX = 20;
 
 
@@ -3127,8 +3100,41 @@
     list.forEach(function(v){ if(v && out.indexOf(v) === -1) out.push(v); });
     return out;
   }
-  function tempBand(t){ return t >= 38 ? "hot" : (t >= 37 ? "warm" : ""); }
-  function tempHTML(t){ return '<span class="temp ' + tempBand(t) + '">' + Number(t).toFixed(1) + '°C</span>'; }
+  /* 줌 기록 rec = { zoom, noshow, tags }. null이면 못 불러온 것이라 아무것도 안 보인다 (0과 다르다) */
+  function recShort(rec){
+    if(!rec) return "";
+    return rec.zoom + rec.noshow > 0 ? rec.zoom + "줌" : "첫 나눔이에요";
+  }
+  function recText(rec){
+    if(!rec) return "";
+    var total = rec.zoom + rec.noshow;
+    /* 소수점은 버린다. 한 번이라도 어겼으면 100%로 보이지 않게 */
+    return total > 0 ? rec.zoom + "줌 · 약속 " + Math.floor(rec.zoom * 100 / total) + "%" : "첫 나눔이에요";
+  }
+  function recHTML(rec){
+    var t = recText(rec);
+    return t ? '<span class="rec">' + esc(t) + '</span>' : "";
+  }
+  function recLine(rec){
+    var total = rec ? rec.zoom + rec.noshow : 0;
+    return total > 0 ? "약속 " + total + "번 중 " + rec.zoom + "번 지켰어요" : "";
+  }
+  /* 받은 후기 횟수: 많은 순, 같으면 REVIEW_TAGS 순서 */
+  function recTagsHTML(rec){
+    if(!rec) return "";
+    var list = REVIEW_TAGS.map(function(t, i){ return { t:t, i:i, n:Number((rec.tags || {})[t.text]) || 0 }; })
+      .filter(function(x){ return x.n > 0; })
+      .sort(function(a, b){ return b.n - a.n || a.i - b.i; });
+    if(!list.length) return "";
+    return '<div class="rec-tags">' + list.map(function(x){
+      return '<span>' + x.t.emo + ' ' + esc(x.t.text) + ' ' + x.n + '</span>';
+    }).join("") + '</div>';
+  }
+  var REC_NOTE = '<span class="rec-line">1줌은 이웃과 나눔을 한 번 마쳤다는 뜻이에요</span>';
+  /* 빈 값은 빼고 ·로 잇는다 (혼자 남는 · 막기) */
+  function joinDot(list){
+    return list.filter(function(v){ return v; }).join(" · ");
+  }
 
   function whenText(date, time){
     var s = [date, time].filter(function(v){ return v && String(v).trim(); }).join(" ");
@@ -3258,35 +3264,35 @@
   var SAMPLE = [
     { id:"s1", cat:"veg", title:"대파 1단 반만 나눌 분", method:"cash", price:1500, want:"",
       meetDate:"오늘", meetTime:"저녁 7:00", meetPlace:"아파트 정문", placeKind:"apt",
-      scope:"apt", aptName:"여의도 자이", dongName:"여의도동", owner:"감자도리", emoji:"🥬", temp:38.2,
+      scope:"apt", aptName:"여의도 자이", dongName:"여의도동", owner:"감자도리", emoji:"🥬",
       slots:2, acceptedCount:1, proposalCount:1, memo:"마트에서 1단 사면 양이 많아서요. 씻지 않은 그대로 반만 나눠 드려요." },
     { id:"s2", cat:"bb", title:"올리브영 클렌징폼 1+1 반반", method:"cash", price:6900, want:"",
       meetDate:"오늘", meetTime:"저녁 8:00", meetPlace:"여의도역 3번 출구", placeKind:"station",
-      scope:"station", stationName:"여의도역", dongName:"여의도동", owner:"밤산책", emoji:"🧴", temp:36.8,
+      scope:"station", stationName:"여의도역", dongName:"여의도동", owner:"밤산책", emoji:"🧴",
       slots:2, acceptedCount:1, proposalCount:1, memo:"1+1 행사로 샀는데 한 개만 필요해서 반쪽만 넘겨요." },
     { id:"s3", cat:"veg", title:"양파 3개 ↔ 마늘 한 줌", method:"swap", price:0, want:"마늘 한 줌",
       meetDate:"내일", meetTime:"오전 10:00", meetPlace:"105동 앞", placeKind:"apt",
-      scope:"apt", aptName:"여의도 자이", dongName:"여의도동", owner:"요리하는곰", emoji:"🧅", temp:37.4,
+      scope:"apt", aptName:"여의도 자이", dongName:"여의도동", owner:"요리하는곰", emoji:"🧅",
       slots:1, acceptedCount:0, proposalCount:0, memo:"양파가 남아서요. 마늘이나 대파 쪽이면 더 좋아요." },
     { id:"s4", cat:"veg", title:"방울토마토 1kg 반반 나눠요", method:"cash", price:4000, want:"",
       meetDate:"오늘", meetTime:"저녁 8:00", meetPlace:"여의도역 5번 출구", placeKind:"station",
-      scope:"station", stationName:"여의도역", dongName:"여의도동", owner:"토마토밭", emoji:"🍅", temp:39.0,
+      scope:"station", stationName:"여의도역", dongName:"여의도동", owner:"토마토밭", emoji:"🍅",
       slots:3, acceptedCount:1, proposalCount:2, memo:"1kg 한 판을 셋이 나눠요. 퇴근길에 공원 입구에서 만나요." },
     { id:"s5", cat:"bb", title:"생수 2L 6병 반반 나눠요", method:"cash", price:3000, want:"",
       meetDate:"오늘", meetTime:"오후 6:00", meetPlace:"102동 로비", placeKind:"apt",
-      scope:"apt", aptName:"여의도 자이", dongName:"여의도동", owner:"102동주민", emoji:"💧", temp:36.5,
+      scope:"apt", aptName:"여의도 자이", dongName:"여의도동", owner:"102동주민", emoji:"💧",
       slots:2, acceptedCount:1, proposalCount:1, memo:"한 박스 사면 남아서요. 102동 로비에서 바로 드려요." },
     { id:"k1", cat:"bb", title:"이마트 1+1 즉석밥 반반", method:"both", price:2000, want:"계란 한 판",
       meetDate:"오늘", meetTime:"오후 6:00", meetPlace:"이마트 입구 카트 앞", placeKind:"mart",
-      scope:"mart", martName:"이마트 여의도점", dongName:"여의도동", owner:"장보는토끼", emoji:"🍚", temp:37.1,
+      scope:"mart", martName:"이마트 여의도점", dongName:"여의도동", owner:"장보는토끼", emoji:"🍚",
       slots:2, acceptedCount:1, proposalCount:1, memo:"1+1로 사면 12개라 절반만 가져가실 분." },
     { id:"k2", cat:"veg", title:"대용량 감자 5kg 셋이 소분", method:"cash", price:5000, want:"",
       meetDate:"내일", meetTime:"오전 10:00", meetPlace:"이마트 주차장 1번 기둥", placeKind:"mart",
-      scope:"mart", martName:"이마트 여의도점", dongName:"여의도동", owner:"감자러버", emoji:"🥔", temp:36.9,
+      scope:"mart", martName:"이마트 여의도점", dongName:"여의도동", owner:"감자러버", emoji:"🥔",
       slots:3, acceptedCount:1, proposalCount:1, memo:"5kg 한 봉지를 셋이 나눠요. 1.6kg씩 담아 드립니다." },
     { id:"k3", cat:"bb", title:"롯데마트 1+1 우유 반반", method:"swap", price:0, want:"1+1 두부",
       meetDate:"오늘", meetTime:"저녁 8:00", meetPlace:"롯데마트 입구", placeKind:"mart",
-      scope:"mart", martName:"롯데마트 제타플러스", dongName:"여의도동", owner:"밤장보기", emoji:"🥛", temp:38.4,
+      scope:"mart", martName:"롯데마트 제타플러스", dongName:"여의도동", owner:"밤장보기", emoji:"🥛",
       slots:1, acceptedCount:0, proposalCount:0, memo:"우유 1+1을 샀는데 한 팩만 필요해요." }
   ];
 
@@ -3380,7 +3386,7 @@
       if(!ids.length) return {};
       /* 줌 기록은 따로 부른다. 기록을 못 불러와도 닉네임은 나와야 한다 */
       var both = await Promise.all([
-        sb.from("hanjum_profiles").select("user_id,nickname,temp,apt_name,dong_name").in("user_id", ids),
+        sb.from("hanjum_profiles").select("user_id,nickname,apt_name,dong_name").in("user_id", ids),
         Store.records(ids)
       ]);
       var res = both[0], recs = both[1];
@@ -3547,7 +3553,7 @@
       var d = demoState();
       var item = {
         id:"l" + (d.seq++), mine:true, owner: (me && me.nickname) || "나", ownerId: (me && me.id) || "me",
-        temp: (me && me.temp) || 36.5, cat:p.cat, title:p.title, memo:p.memo || "",
+        cat:p.cat, title:p.title, memo:p.memo || "",
         method:p.method, price:p.price || 0, want:p.want || "",
         meetDate:p.date, meetTime:p.time, meetPlace:p.place, placeKind:p.placeKind,
         scope:state.scope,
@@ -3659,7 +3665,7 @@
       var d = demoState();
       var pr = {
         id:"dp" + (d.seq++), postId: post.id, mine:true,
-        by:(me && me.nickname) || "나", av:"🌿", temp:(me && me.temp) || 36.5,
+        by:(me && me.nickname) || "나", av:"🌿",
         method:p.method, amount:p.amount || 0, want:p.method === "swap" ? p.content : "",
         content:p.content, note:p.note || "", time:p.time,
         status:"pending", createdAt: Date.now()
@@ -3727,7 +3733,6 @@
       }
       appt.check = "done";
       appt.status = "completed";
-      appt.temp = Math.round((appt.temp + DONE_TEMP) * 10) / 10;
       await syncRecs(appt);
       return appt;
     },
@@ -3770,7 +3775,6 @@
           demoSave(d);
         }
       }
-      appt.temp = Math.round((appt.temp + REVIEW_TEMP) * 10) / 10;
       appt.reviewed = true;
       appt.status = "reviewed";
       await syncRecs(appt);
@@ -3788,7 +3792,6 @@
         return {
           id: me.id, email: me.email,
           nickname: res.data.nickname,
-          temp: Number(res.data.temp),
           blocked_until: res.data.blocked_until || null,
           apt_name: res.data.apt_name, dong_name: res.data.dong_name,
           station_name: res.data.station_name, mart_name: res.data.mart_name
@@ -3802,7 +3805,7 @@
       var apt = p.apt_name != null ? String(p.apt_name).trim() : state.apt;
       var stn = p.station_name != null ? String(p.station_name).trim() : state.station;
       var mrt = p.mart_name != null ? String(p.mart_name).trim() : state.mart;
-      var local = { id: me.id, email: me.email, nickname:p.nickname, temp: p.temp || 36.5,
+      var local = { id: me.id, email: me.email, nickname:p.nickname,
         apt_name: apt || null, dong_name: p.dong_name || dongNameFrom(apt || stn || mrt, apt ? "apt" : (stn ? "station" : "mart")),
         station_name: stn || null, mart_name: mrt || null };
       try{ localStorage.setItem(PROFILE_KEY, JSON.stringify(local)); }catch(e){}
@@ -3824,7 +3827,7 @@
           data = ins.data;
         }
         return {
-          id: me.id, email: me.email, nickname: data.nickname, temp: Number(data.temp),
+          id: me.id, email: me.email, nickname: data.nickname,
           blocked_until: data.blocked_until || null,
           apt_name: data.apt_name, dong_name: data.dong_name,
           station_name: data.station_name, mart_name: data.mart_name
@@ -3878,7 +3881,6 @@
       mine: !!(me && r.user_id === me.id),
       ownerId: r.user_id,
       owner: prof ? prof.nickname : "이웃",
-      temp: prof ? Number(prof.temp) : 36.5,
       rec: prof ? (prof.rec || null) : null,   /* null: 못 불러옴 */
       cat: r.cat, title: r.title, memo: r.memo || "",
       method: r.method, price: r.price || 0, want: r.want || "",
@@ -3903,7 +3905,6 @@
       userId: p.user_id,
       by: prof ? prof.nickname : "이웃",
       av: "🌿",
-      temp: prof ? Number(prof.temp) : 36.5,
       rec: prof ? (prof.rec || null) : null,   /* null: 못 불러옴 */
       method: p.method, amount: p.amount || 0, want: p.want || "",
       content: p.content, note: p.note || "",
@@ -3915,7 +3916,6 @@
       createdAt: p.created_at,
       post: p.hanjum_posts || null,
       ownerName: ownerProf ? ownerProf.nickname : (me && me.nickname) || "나",
-      ownerTemp: ownerProf ? Number(ownerProf.temp) : 36.5,
       ownerRec: ownerProf ? (ownerProf.rec || null) : null,
       noshowSide: ""
     };
@@ -3991,7 +3991,7 @@
           '<p class="meta">' + icon("clock") + esc(whenText(it.meetDate, it.meetTime)) + ' · ' + esc(it.meetPlace || "장소 협의") + '</p>' +
           '<div class="card-foot">' +
             '<span class="pill ' + st.type + '">' + esc(st.text) + '</span>' +
-            tempHTML(it.temp) +
+            recHTML(it.rec) +
           '</div>' +
         '</div>' +
       '</article>';
@@ -4327,7 +4327,7 @@
         '</div>' +
         '<p class="auth-err" id="authErr"></p>' +
         '<button class="btn primary" id="authGo" type="button">가입하고 시작하기</button>' +
-        '<p class="note" style="text-align:center;margin-top:9px">처음 매너 온도는 36.5°C예요.</p>';
+        '<p class="note" style="text-align:center;margin-top:9px">나눔을 한 번 마칠 때마다 1줌씩 쌓여요.</p>';
 
     }else if(mode === "signin"){
       authHead("로그인", "글을 올리거나 제안하려면 로그인해 주세요.", true);
@@ -4807,7 +4807,7 @@
   }
 
   async function afterAuth(user, profileSeed){
-    me = { id: user.id, email: user.email || "", nickname: "이웃", temp: 36.5, rec: null, provider: authProvider(user) };
+    me = { id: user.id, email: user.email || "", nickname: "이웃", rec: null, provider: authProvider(user) };
     var needsProfile = false;
     var lp = await loadProfileSafe();
     var prof = lp.prof;
@@ -4831,7 +4831,7 @@
         me.dong_name = profileSeed.dong_name || dongNameFrom(profileSeed.apt_name || profileSeed.station_name || profileSeed.mart_name);
         // 테이블이 아직 없어도 로컬 프로필로 계속 쓸 수 있게
         try{ localStorage.setItem(PROFILE_KEY, JSON.stringify({
-          id:me.id, email:me.email, nickname:me.nickname, temp:36.5,
+          id:me.id, email:me.email, nickname:me.nickname,
           apt_name:me.apt_name, dong_name:me.dong_name,
           station_name:me.station_name, mart_name:me.mart_name
         })); }catch(_){}
@@ -4884,7 +4884,7 @@
     me = {
       id: p.id || prev.id, email: p.email || prev.email || "",
       provider: prev.provider || "email",
-      nickname: p.nickname, temp: Number(p.temp || 36.5),
+      nickname: p.nickname,
       rec: prev.rec || null,
       blockedUntil: p.blocked_until || null,
       apt_name: p.apt_name || null, dong_name: p.dong_name || null,
@@ -4903,13 +4903,13 @@
       btn.classList.remove("guest");
       $("acctAv").textContent = (me.nickname || "나").slice(0, 1);
       $("acctName").textContent = me.nickname;
-      $("acctTemp").textContent = Number(me.temp).toFixed(1) + "°C";
-      btn.setAttribute("aria-label", me.nickname + " · " + Number(me.temp).toFixed(1) + "°C · 내 계정");
+      $("acctRec").textContent = recShort(me.rec);
+      btn.setAttribute("aria-label", joinDot([me.nickname, recText(me.rec), "내 계정"]));
     }else{
       btn.classList.add("guest");
       $("acctAv").textContent = "👤";
       $("acctName").textContent = "로그인";
-      $("acctTemp").textContent = "";
+      $("acctRec").textContent = "";
       btn.setAttribute("aria-label", "로그인 · 내 계정");
     }
   }
@@ -4918,6 +4918,16 @@
     if(me) openAccount();
     else openAuth("signin");
   });
+
+  /* 내 계정: 내 기록을 풀어서 보여 준다 */
+  function myRecHTML(){
+    if(!me.rec) return "";
+    return '<div class="my-rec">' +
+      '<span class="rec-line">' + (recLine(me.rec) || "아직 마친 나눔이 없어요") + '</span>' +
+      (recTagsHTML(me.rec) || '<span class="rec-line">아직 받은 후기가 없어요</span>') +
+      REC_NOTE +
+    '</div>';
+  }
 
   function openAccount(){
     var chip = dbMode === "live"
@@ -4930,9 +4940,9 @@
       '</div>' +
       '<div class="profile">' +
         '<div class="av">' + esc((me.nickname || "나").slice(0,1)) + '</div>' +
-        '<div class="txt"><p>' + esc(me.nickname) + '</p><small>' + esc(placeLine()) + '</small></div>' +
-        tempHTML(me.temp) +
+        '<div class="txt"><p>' + esc(me.nickname) + '</p><small>' + esc(placeLine()) + '</small>' + recHTML(me.rec) + '</div>' +
       '</div>' +
+      myRecHTML() +
       (blockedMsg() ? '<p class="block-note">' + esc(blockedMsg()) + '</p>' : '') +
       '<div class="info-panel" style="margin-bottom:12px">' +
         '<div class="info-row"><span class="ic">' + icon("pin") + '</span><div><span class="k">우리 아파트</span><p class="v">' + esc(state.apt || "아직 없어요") + '</p></div></div>' +
@@ -5019,7 +5029,7 @@
           nickname: nick, apt_name: apt, station_name: stn, mart_name: mrt,
           dong_name: (apt || stn || mrt) ? dongNameFrom(apt || stn || mrt, apt ? "apt" : (stn ? "station" : "mart")) : state.dong
         });
-        applyProfile(saved || { nickname:nick, apt_name:apt, station_name:stn, mart_name:mrt, dong_name:(apt || stn || mrt) ? dongNameFrom(apt || stn || mrt, apt ? "apt" : (stn ? "station" : "mart")) : state.dong, temp:me.temp });
+        applyProfile(saved || { nickname:nick, apt_name:apt, station_name:stn, mart_name:mrt, dong_name:(apt || stn || mrt) ? dongNameFrom(apt || stn || mrt, apt ? "apt" : (stn ? "station" : "mart")) : state.dong });
         /* 처음 설정이면 고른 곳을 기준으로 처음 보는 범위를 정한다 (회원가입과 같게) */
         if(fresh){ state.scope = apt ? "apt" : (stn ? "station" : "mart"); rememberPlaces(); }
         renderAcct();
@@ -5201,7 +5211,9 @@
         '<div class="info-row"><span class="ic">' + icon("clock") + '</span><div><span class="k">만날 날짜 · 시간</span><p class="v">' + esc(whenText(it.meetDate, it.meetTime)) + '</p></div></div>' +
         '<div class="info-row"><span class="ic">' + icon("pin") + '</span><div><span class="k">만날 장소 · ' + esc((PLACE_KINDS[it.placeKind] || PLACE_KINDS.etc).label) + '</span><p class="v">' + esc(it.meetPlace || "장소 협의") + '</p></div></div>' +
         '<div class="info-row"><span class="ic">' + icon("tag") + '</span><div><span class="k">나눔 방식</span>' + methodRow(it) + '</div></div>' +
-        '<div class="info-row"><span class="ic">' + icon("people") + '</span><div><span class="k">나눔자 · 매너 온도</span><p class="v">' + esc(it.mine ? "나" : it.owner) + tempHTML(it.temp) + '<span class="sub">' + esc((it.mine ? "내 글 · " : scopeLabel(it) + " · ") + seatLine(it)) + '</span></p></div></div>' +
+        '<div class="info-row"><span class="ic">' + icon("people") + '</span><div><span class="k">나눔자 · 나눔 기록</span><p class="v">' + esc(it.mine ? "나" : it.owner) + recHTML(it.rec) + '<span class="sub">' + esc((it.mine ? "내 글 · " : scopeLabel(it) + " · ") + seatLine(it)) + '</span></p>' +
+          (recLine(it.rec) ? '<span class="rec-line">' + recLine(it.rec) + '</span>' : '') +
+          recTagsHTML(it.rec) + (it.rec ? REC_NOTE : '') + '</div></div>' +
       '</div>' +
       (it.memo ? '<p class="d-memo">' + esc(it.memo) + '</p>' : '') +
       strips +
@@ -5283,7 +5295,7 @@
           openChat({
             postId: it.id, title: it.title, emoji: it.emoji || cat.def,
             otherId: it.ownerId || ("name:" + it.owner), otherName: it.owner,
-            meta: scopeLabel(it) + " · 매너 " + Number(it.temp).toFixed(1) + "°C"
+            meta: joinDot([scopeLabel(it), recText(it.rec)])
           });
         };
         if(!requireLogin(go)) return;
@@ -5358,7 +5370,6 @@
       title: post.title,
       owner: other.name,
       av: other.av || "🌿",
-      temp: other.temp,
       rec: other.rec || null,
       otherId: other.id,
       noshowSide: p.noshowSide || "",
@@ -5393,7 +5404,7 @@
     $("proposeBody").innerHTML = '' +
       '<div class="sheet-head">' +
         '<h2 class="sheet-title" id="proposeTitle">제안 보내기</h2>' +
-        '<p class="sheet-sub">' + esc(it.title) + ' · ' + esc(it.owner) + ' · 매너 ' + Number(it.temp).toFixed(1) + '°C</p>' +
+        '<p class="sheet-sub">' + esc(joinDot([it.title, it.owner, recText(it.rec)])) + '</p>' +
       '</div>' +
       '<span class="field-label">제안 방식</span>' +
       '<div class="seg two" id="propMethodSeg" role="group" aria-label="제안 방식" style="margin-bottom:12px">' +
@@ -5615,9 +5626,10 @@
           '<div class="prop-head">' +
             '<span class="av">' + esc(p.av) + '</span>' +
             '<div class="who"><strong>' + esc(p.by) + '</strong>' +
-              '<small>' + esc(scopeLabel(it)) + ' 인증 · 매너 ' + Number(p.temp).toFixed(1) + '°C</small></div>' +
+              '<small>' + esc(joinDot([scopeLabel(it) + " 인증", recText(p.rec)])) + '</small></div>' +
             '<span class="ago">' + esc(p.ago) + '</span>' +
           '</div>' +
+          recTagsHTML(p.rec) +
           (p.time ? '<div class="prop-time"><span class="em">⏰</span>' + esc(p.time) + ' 가능</div>' : '') +
           '<div class="prop-terms">' +
             (p.method === "swap"
@@ -5759,13 +5771,13 @@
     selectedPlace = pick.place;
 
     var who = proposal ? proposal.by : it.owner;
-    var temp = proposal ? proposal.temp : it.temp;
+    var rec = proposal ? proposal.rec : it.rec;
     var accepted = it.acceptedCount || 0;
     var total = it.slots || 1;
 
     var termsStrip = proposal
       ? '<div class="appt-strip" style="margin-top:0;margin-bottom:10px">' +
-          '<div class="txt"><span class="k">수락할 제안 · ' + esc(proposal.by) + ' · ' + esc(proposal.ago) + '</span>' +
+          '<div class="txt"><span class="k">' + esc(joinDot(["수락할 제안", proposal.by, proposal.ago])) + '</span>' +
             '<p>' + proposalTerms(proposal) + '</p></div>' +
         '</div>'
       : '';
@@ -5773,7 +5785,7 @@
     $("apptBody").innerHTML = '' +
       '<div class="sheet-head">' +
         '<h2 class="sheet-title" id="apptTitle">약속 잡기</h2>' +
-        '<p class="sheet-sub">' + esc(it.title) + ' · ' + esc(who) + ' · 매너 ' + Number(temp).toFixed(1) + '°C' +
+        '<p class="sheet-sub">' + esc(joinDot([it.title, who, recText(rec)])) +
           (total > 1 ? '<br>정원 ' + total + '명 · 지금 ' + accepted + '명 확정 · ' + Math.max(0, total - accepted) + '자리 남음' : '') +
         '</p>' +
       '</div>' +
@@ -5888,6 +5900,7 @@
       try{
         await Store.complete(apptNow);
         renderApptSheet(apptNow);
+        recsChanged();
         toast("만남 완료로 표시했어요");
       }catch(err){ toast(errText(err)); }
       return;
@@ -5906,6 +5919,7 @@
       try{
         await Store.noshow(apptNow);
         renderApptSheet(apptNow);
+        recsChanged();
         toast("노쇼 신고를 접수했어요");
       }catch(err){ toast(errText(err)); }
       return;
@@ -5959,19 +5973,25 @@
       actions = '<button class="btn primary" id="apptDone" type="button">확인</button>';
       note = "";
     }else if(st === "done"){
-      var before = Math.round((appt.temp - DONE_TEMP) * 10) / 10;
       title = "만남 완료";
-      sub = "매너 온도가 0.5°C 올랐어요.";
+      sub = esc(appt.owner) + "님과 나에게 1줌씩 쌓였어요.";
       chip = '<span class="rule-chip ok">완료</span>';
-      extra = '<div class="temp-step" style="margin-top:10px"><span>' + before.toFixed(1) +
-              '°C</span><span class="arrow">→</span><span class="to">' + Number(appt.temp).toFixed(1) + '°C</span></div>';
       actions = '<button class="btn primary" id="apptReview" type="button">후기 남기기</button>' +
                 '<button class="btn ghost" id="apptDone" type="button" style="margin-top:9px">나중에 하기</button>';
-      note = "후기를 남기면 상대 매너 온도가 조금 더 올라요.";
+      note = "좋았던 점을 후기로 남겨 주세요. 상대 기록에 횟수로 보여요.";
     }else if(st === "noshow"){
-      title = "노쇼 신고를 접수했어요";
-      sub = "상대 매너 온도가 5°C 내려가고, 7일 동안 약속을 못 잡아요.";
-      chip = '<span class="rule-chip bad">노쇼 신고 접수</span>';
+      /* 신고한 사람, 신고받은 사람, 누군지 모르는 옛 약속을 나눠 보여 준다 */
+      if(appt.noshowSide === "me"){
+        title = "노쇼 신고를 받았어요";
+        sub = "내 약속 %가 내려가고, 신고받은 날부터 7일 동안 글·제안을 못 올려요.";
+      }else if(appt.noshowSide === "other"){
+        title = "노쇼 신고를 접수했어요";
+        sub = "상대의 약속 %가 내려가고, 상대는 7일 동안 글·제안을 못 올려요.";
+      }else{
+        title = "노쇼 신고가 있었던 약속이에요";
+        sub = "이 약속은 끝났어요.";
+      }
+      chip = '<span class="rule-chip bad">' + (appt.noshowSide === "other" ? "노쇼 신고 접수" : "노쇼 신고") + '</span>';
       actions = '<button class="btn primary" id="apptDone" type="button">확인</button>';
       note = "";
     }else{
@@ -5989,7 +6009,7 @@
         '<button class="btn danger" id="apptNoShow" type="button" style="margin-top:9px">상대가 안 나왔어요</button>' +
         '<div class="del-ask" id="noshowAsk" hidden style="margin-top:9px">' +
           '<p class="q">' + esc(appt.owner) + '님이 정말 안 나왔나요?</p>' +
-          '<p class="s">신고하면 상대 매너 온도가 5°C 내려가고, 7일 동안 글·제안을 못 올려요. 되돌릴 수 없어요.</p>' +
+          '<p class="s">신고하면 상대의 약속 %가 내려가고, 상대는 7일 동안 글·제안을 못 올려요. 되돌릴 수 없어요.</p>' +
           '<div class="btn-row">' +
             '<button class="btn ghost grow" id="noshowNo" type="button">아니에요</button>' +
             '<button class="btn danger grow" id="noshowYes" type="button">노쇼 신고</button>' +
@@ -6009,16 +6029,22 @@
         chip +
         '<h3>' + esc(appt.title) + '</h3>' +
         '<p class="appt-when">' + esc(appt.when) + ' · ' + esc(appt.place) + '</p>' +
-        '<p class="appt-with">' + esc(appt.owner) + ' · 매너 ' + Number(appt.temp).toFixed(1) + '°C</p>' +
+        '<p class="appt-with">' + esc(joinDot([appt.owner, recText(appt.rec)])) + '</p>' +
         (appt.terms ? '<p class="appt-with" style="margin-top:3px;color:#3F8A5C;font-weight:700">' + esc(appt.terms) + '</p>' : '') +
         extra +
       '</div>' +
-      ruleBoxHTML(st) +
+      ruleBoxHTML(st, appt.noshowSide) +
       '<div style="margin-top:13px">' + actions + '</div>' +
       '<p class="note" style="text-align:center;margin:8px 2px 0">' + note + '</p>';
 
     $("apptSheet").scrollTop = 0;
     if(!$("apptSheet").classList.contains("open")) openSheet("apptSheet");
+  }
+
+  /* 완료·노쇼·후기 뒤: 내 줌은 바로, 피드와 약속 목록은 뒤에서 다시 불러온다 */
+  function recsChanged(){
+    renderAcct();
+    reloadAll();
   }
 
   function openApptConfirm(key){
@@ -6027,25 +6053,29 @@
     renderApptSheet(a);
   }
 
-  function ruleBoxHTML(mode){
+  /* side: 노쇼일 때만. "me" 내가 신고받음, "other" 상대가 신고받음, "" 모름(상자를 안 그린다) */
+  function ruleBoxHTML(mode, side){
+    if(mode === "noshow" && !side) return "";
     var cls = mode === "noshow" ? " warn" : (mode === "done") ? " ok" : "";
-    var head = mode === "noshow" ? "노쇼 신고 접수"
+    var head = mode === "noshow" ? (side === "me" ? "노쇼 신고" : "노쇼 신고 접수")
              : mode === "done"   ? "만남 완료"
              : "약속 규칙";
     var rows, foot = "";
     if(mode === "noshow"){
+      var whose = side === "me" ? "내" : "상대";
       rows =
-        '<div class="rb-row warn"><span class="k">상대 매너 온도</span><span class="v">-5°C</span></div>' +
-        '<div class="rb-row warn"><span class="k">약속 제한</span><span class="v">7일</span></div>';
+        '<div class="rb-row warn"><span class="k">' + whose + ' 약속 %</span><span class="v">내려가요</span></div>' +
+        '<div class="rb-row warn"><span class="k">' + whose + ' 글·제안 제한</span><span class="v">7일</span></div>';
       foot = "";
     }else if(mode === "done"){
       rows =
-        '<div class="rb-row good"><span class="k">매너 온도</span><span class="v">+0.5°C</span></div>' +
-        '<div class="rb-row good"><span class="k">후기를 남기면</span><span class="v">+0.2°C</span></div>';
+        '<div class="rb-row good"><span class="k">나눔 기록</span><span class="v">둘 다 +1줌</span></div>' +
+        '<div class="rb-row good"><span class="k">후기를 남기면</span><span class="v">상대 후기에 더해져요</span></div>';
     }else{
       rows =
+        '<div class="rb-row good"><span class="k">만나서 나누면</span><span class="v">둘 다 1줌</span></div>' +
         '<div class="rb-row good"><span class="k">서로 얘기하고 일정 바꾸기</span><span class="v">괜찮아요</span></div>' +
-        '<div class="rb-row warn"><span class="k">연락 없이 안 나오면</span><span class="v">매너 온도 -5°C, 7일 제한</span></div>';
+        '<div class="rb-row warn"><span class="k">연락 없이 안 나오면</span><span class="v">약속 % 내려감, 7일 제한</span></div>';
     }
     return '<div class="rule-box' + cls + '">' +
       '<div class="rb-head"><span class="em">🤝</span>' + head + '</div>' +
@@ -6054,12 +6084,6 @@
   }
 
   /* ---------------- 16. 후기 ---------------- */
-  /* 글자(text)는 setup.html 13번의 hanjum_clean_tags와 똑같아야 한다. 다르면 후기가 세어지지 않는다 */
-  var REVIEW_TAGS = [
-    { emo:"⏰", text:"시간 약속 잘 지켜요" },
-    { emo:"🥬", text:"재료가 신선해요" },
-    { emo:"😊", text:"친절해요" }
-  ];
   var reviewTarget = null;
 
   function openReview(appt){
@@ -6067,7 +6091,7 @@
     $("reviewBody").innerHTML = '' +
       '<div class="sheet-head">' +
         '<h2 class="sheet-title" id="reviewTitle">후기 남기기</h2>' +
-        '<p class="sheet-sub">' + esc(appt.owner) + ' · 매너 ' + Number(appt.temp).toFixed(1) + '°C · ' + esc(appt.when) + ' · ' + esc(appt.place) + '</p>' +
+        '<p class="sheet-sub">' + esc(joinDot([appt.owner, recText(appt.rec), appt.when, appt.place])) + '</p>' +
       '</div>' +
       '<span class="field-label">잘한 점을 골라 주세요 <span class="soft">· 여러 개도 좋아요</span></span>' +
       '<div class="review-tags">' +
@@ -6097,8 +6121,6 @@
       if(!reviewTarget) return;
       if(!reviewTarget.tags.length) return toast("하나 이상 골라 주세요");
       var appt = reviewTarget.appt;
-      var before = appt.temp;
-      var after = Math.round((before + REVIEW_TEMP) * 10) / 10;
       var tags = reviewTarget.tags.slice();
       var btn = e.target.closest("#reviewSend");
       btn.disabled = true; btn.textContent = "보내는 중…";
@@ -6108,10 +6130,8 @@
         btn.disabled = false; btn.textContent = "후기 보내기";
         return toast(errText(err));
       }
-      appt.temp = after;
-      appt.reviewed = true;
-      appt.status = "reviewed";
       reviewTarget = null;
+      recsChanged();
       var chosen = tags.map(function(i){ return REVIEW_TAGS[i].text; }).join(" · ");
 
       $("reviewBody").innerHTML = '' +
@@ -6121,8 +6141,7 @@
         '</div>' +
         '<div class="appt-card">' +
           sticker("happy") +
-          '<p class="appt-kicker">매너 온도</p>' +
-          '<div class="temp-step"><span>' + before.toFixed(1) + '°C</span><span class="arrow">→</span><span class="to">' + after.toFixed(1) + '°C</span></div>' +
+          '<p class="appt-kicker">' + esc(appt.owner) + '님이 받은 후기에 더했어요</p>' +
           '<h3 style="margin-top:10px">' + esc(appt.title) + '</h3>' +
           '<p class="appt-with">' + esc(chosen) + '</p>' +
         '</div>' +
@@ -6206,14 +6225,13 @@
           var p0 = posts[r.postId] || {};
           r.title = p0.title || "지운 글"; r.emoji = (CATS[p0.cat] || CATS.veg).def;
           r.otherName = profs[r.other] ? profs[r.other].nickname : "이웃";
-          r.temp = profs[r.other] ? Number(profs[r.other].temp) : 36.5;
           r.rec = profs[r.other] ? profs[r.other].rec : null;
         });
       }else{
         rows = chatLocal().slice().reverse().map(function(m){
           var mine = m.from === myKey();
           return { postId: m.postId, other: mine ? m.to : m.from, body: m.body, at: m.at, unread: !mine && !m.read,
-                   title: m.title, emoji: m.emoji, otherName: m.otherName, temp: 36.5, rec: null };
+                   title: m.title, emoji: m.emoji, otherName: m.otherName, rec: null };
         });
       }
       var seen = {}, out = [];
@@ -6732,8 +6750,7 @@
     var html = "";
     html += '<div class="profile">' +
       '<div class="av">' + esc((me.nickname || "나").slice(0,1)) + '</div>' +
-      '<div class="txt"><p>' + esc(me.nickname) + '</p><small>' + esc(placeLine()) + ' 인증</small></div>' +
-      tempHTML(me.temp) +
+      '<div class="txt"><p>' + esc(me.nickname) + '</p><small>' + esc(placeLine()) + ' 인증</small>' + recHTML(me.rec) + '</div>' +
     '</div>';
 
     html += '<p class="note" style="margin:-6px 2px 12px">' + shiny + '</p>';
@@ -6817,7 +6834,7 @@
     if(th){
       var t = chatThreads[Number(th.getAttribute("data-thread"))];
       if(t) openChat({ postId: t.postId, title: t.title, emoji: t.emoji, otherId: t.other, otherName: t.otherName,
-                       meta: "매너 " + Number(t.temp || 36.5).toFixed(1) + "°C" });
+                       meta: recText(t.rec) });
       return;
     }
     var ub = e.target.closest("[data-unblock]");
@@ -6921,7 +6938,7 @@
     if(!me || !changed) return "ok";
     try{
       var saved = await Store.saveProfile({
-        nickname: me.nickname, temp: me.temp,
+        nickname: me.nickname,
         apt_name: state.apt, station_name: state.station, mart_name: state.mart, dong_name: state.dong
       });
       var keepBlock = me.blockedUntil;
@@ -6962,8 +6979,8 @@
       if(!post) post = { id:String(p.postId), title:"나눔", meetDate:"", meetTime:"", meetPlace:"", emoji:"🌿", tint:"#E7F6EC" };
       var iAmOwner = !!(me && (post.ownerId ? post.ownerId === me.id : p.ownerName === me.nickname));
       var other = iAmOwner
-        ? { id:p.userId || p.by, name:p.by, temp:p.temp, rec:p.rec, av:p.av }
-        : { name:(p.ownerName && p.ownerName !== me.nickname ? p.ownerName : post.owner), temp:p.ownerTemp || post.temp, rec:p.ownerRec, av:post.emoji };
+        ? { id:p.userId || p.by, name:p.by, rec:p.rec, av:p.av }
+        : { name:(p.ownerName && p.ownerName !== me.nickname ? p.ownerName : post.owner), rec:p.ownerRec, av:post.emoji };
       if(!iAmOwner) other.id = post.ownerId || other.name;
       out.push(apptFromProposal(p, post, other));
     });
@@ -6972,7 +6989,7 @@
 
   function postRowToItem(r){
     return {
-      id:String(r.id), ownerId:r.user_id, owner:"이웃", temp:36.5,
+      id:String(r.id), ownerId:r.user_id, owner:"이웃",
       cat:r.cat, title:r.title, memo:r.memo||"",
       method:r.method, price:r.price||0, want:r.want||"", slots:r.slots||1,
       meetDate:r.meet_date||"", meetTime:r.meet_time||"", meetPlace:r.meet_place||"",
@@ -7006,7 +7023,7 @@
       var res = await sb.auth.getSession();
       var session = res && res.data && res.data.session;
       if(!session) return null;
-      me = { id: session.user.id, email: session.user.email || "", nickname:"이웃", temp:36.5, rec:null, provider: authProvider(session.user) };
+      me = { id: session.user.id, email: session.user.email || "", nickname:"이웃", rec:null, provider: authProvider(session.user) };
       var lp = await loadProfileSafe();
       if(lp.prof) applyProfile(lp.prof);
       else{
