@@ -4204,6 +4204,20 @@
     document.body.classList.remove("is-locked");
   }
 
+  /* 화면 내용을 넣는다. redraw면 같은 내용일 때 건드리지 않고(누르던 것이 풀리지 않게), 보던 스크롤을 지킨다 */
+  function setBody(body, html, redraw){
+    if(redraw && body.lastHTML === html) return false;
+    var y = window.scrollY;
+    body.lastHTML = html;
+    body.innerHTML = html;
+    if(redraw && openLayer && openLayer.contains(body)) window.scrollTo(0, y);
+    return true;
+  }
+  /* 보고 있거나 뒤로 가면 나올 화면인지 */
+  function inStack(id){
+    return openLayer === $(id) || pageStack.indexOf($(id)) >= 0;
+  }
+
   function openSheet(id){
     var layer = typeof id === "string" ? $(id) : id;
     if(!layer || layer === openLayer) return;
@@ -5094,7 +5108,8 @@
   }
 
   /* ---------------- 11. 상세 ---------------- */
-  async function openDetail(id){
+  var detailNow = null;   /* 상세에 그려 둔 글 */
+  async function loadPost(id){
     var it = findPost(id);
     if(!it){
       try{
@@ -5108,9 +5123,18 @@
         it = mine.filter(function(x){ return x.id === id; })[0];
       }catch(e){}
     }
+    return it || null;
+  }
+  async function openDetail(id){
+    var it = await loadPost(id);
     if(!it) return;
     if(it.mine) await loadProposals(it.id);
-
+    renderDetail(it);
+    openSheet("detailSheet");
+  }
+  /* 불러온 값으로 상세를 그린다. redraw면 이미 열어 둔 화면을 고치는 것이라, 달라진 것이 있을 때만 바꾼다 */
+  function renderDetail(it, redraw){
+    detailNow = it;
     var cat = CATS[it.cat] || CATS.veg;
     var st = statusOf(it);
     var prps = propCache[it.id] || [];
@@ -5208,7 +5232,7 @@
         '</div>';
     }
 
-    body.innerHTML = '' +
+    var html = '' +
       '<div class="d-pills">' +
         catPill(cat) +
         '<span class="pill ' + st.type + '">' + esc(st.text) + '</span>' +
@@ -5229,6 +5253,7 @@
       (it.memo ? '<p class="d-memo">' + esc(it.memo) + '</p>' : '') +
       strips +
       actions;
+    if(!setBody(body, html, redraw)) return;
 
     if(!it.mine && $("blockBtn")){
       $("blockBtn").addEventListener("click", function(){ $("blockTools").hidden = true; $("blockAsk").hidden = false; });
@@ -5323,8 +5348,6 @@
     Array.prototype.forEach.call(body.querySelectorAll("[data-appt]"), function(btn){
       btn.addEventListener("click", function(){ openApptConfirm(btn.getAttribute("data-appt")); });
     });
-
-    openSheet("detailSheet");
   }
 
   var sheetDetailTitle = "";
@@ -5587,12 +5610,19 @@
   setInterval(function(){ if(document.visibilityState === "visible") updateBadge(); }, 30000);
   document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible") updateBadge(); });
 
+  var propsNow = null;    /* 받은 제안에 그려 둔 글 */
   async function openProps(id){
     var it = items.filter(function(x){ return x.id === id; })[0];
     if(!it) return;
     var list = await loadProposals(id);
     markPropsSeen({ id: it.id, proposalCount: Math.max(list.length, it.proposalCount || 0) });
     updateBadge();
+    renderProps(it);
+    openSheet("propsSheet");
+  }
+  function renderProps(it, redraw){
+    propsNow = it;
+    var id = it.id, list = propCache[id] || [];
     var total = it.slots || 1;
     var accepted = list.filter(function(p){ return p.status === "accepted" || p.status === "changed" || p.status === "completed"; }).length;
     var left = Math.max(0, total - accepted);
@@ -5672,8 +5702,7 @@
     }
 
     html += '<div style="height:10px"></div>';
-    $("propsBody").innerHTML = html;
-    openSheet("propsSheet");
+    setBody($("propsBody"), html, redraw);
   }
 
   $("propsBody").addEventListener("click", async function(e){
@@ -5906,16 +5935,7 @@
 
     if(e.target.closest("#apptResched")){ if(apptNow) openApptReschedule(apptNow); return; }
 
-    if(e.target.closest("#apptComplete")){
-      if(!apptNow || apptNow.check !== "pending") return;
-      try{
-        await Store.complete(apptNow);
-        renderApptSheet(apptNow);
-        recsChanged();
-        toast("만남 완료로 표시했어요");
-      }catch(err){ toast(errText(err)); }
-      return;
-    }
+    if(e.target.closest("#apptComplete")){ finishAppt("complete", "만남 완료로 표시했어요"); return; }
 
     if(e.target.closest("#apptNoShow")){
       if(!apptNow || apptNow.check !== "pending") return;
@@ -5924,17 +5944,7 @@
     }
     if(e.target.closest("#noshowNo")){ $("apptNoShow").hidden = false; $("noshowAsk").hidden = true; return; }
 
-    if(e.target.closest("#noshowYes")){
-      if(!apptNow || apptNow.check !== "pending") return;
-      e.target.closest("#noshowYes").disabled = true;
-      try{
-        await Store.noshow(apptNow);
-        renderApptSheet(apptNow);
-        recsChanged();
-        toast("노쇼 신고를 접수했어요");
-      }catch(err){ toast(errText(err)); }
-      return;
-    }
+    if(e.target.closest("#noshowYes")){ finishAppt("noshow", "노쇼 신고를 접수했어요"); return; }
 
     if(e.target.closest("#apptReview")){ if(apptNow) openReview(apptNow); return; }
 
@@ -5972,6 +5982,11 @@
   });
 
   function renderApptSheet(appt){
+    drawAppt(appt);
+    $("apptSheet").scrollTop = 0;
+    if(!$("apptSheet").classList.contains("open")) openSheet("apptSheet");
+  }
+  function drawAppt(appt, redraw){
     apptNow = appt;
     var st = appt.check || "pending";
     var title, sub, chip, actions, note, extra = "";
@@ -6030,7 +6045,7 @@
       note = "";
     }
 
-    $("apptBody").innerHTML = '' +
+    setBody($("apptBody"), '' +
       '<div class="sheet-head" style="margin-bottom:10px">' +
         '<h2 class="sheet-title" id="apptTitle">' + title + '</h2>' +
         '<p class="sheet-sub">' + sub + '</p>' +
@@ -6046,16 +6061,111 @@
       '</div>' +
       ruleBoxHTML(st, appt.noshowSide) +
       '<div style="margin-top:13px">' + actions + '</div>' +
-      '<p class="note" style="text-align:center;margin:8px 2px 0">' + note + '</p>';
-
-    $("apptSheet").scrollTop = 0;
-    if(!$("apptSheet").classList.contains("open")) openSheet("apptSheet");
+      '<p class="note" style="text-align:center;margin:8px 2px 0">' + note + '</p>', redraw);
+    showApptBusy(appt.pid);
   }
 
-  /* 완료·노쇼·후기 뒤: 내 줌은 바로, 피드와 약속 목록은 뒤에서 다시 불러온다 */
-  function recsChanged(){
+  /* 처리 중인 약속: pid -> "complete" | "noshow". 뒤로 갔다 다시 열어도 두 번 보내지 않는다 */
+  var apptBusy = {};
+  function showApptBusy(pid){
+    if(!apptNow || String(apptNow.pid) !== String(pid)) return;
+    var kind = apptBusy[pid] || "";
+    ["apptResched", "apptComplete", "apptNoShow", "noshowNo", "noshowYes"].forEach(function(id){
+      if($(id)) $(id).disabled = !!kind;
+    });
+    if($("apptComplete")) $("apptComplete").textContent = kind === "complete" ? "기록하는 중…" : "만났어요";
+    if($("noshowYes")) $("noshowYes").textContent = kind === "noshow" ? "신고하는 중…" : "노쇼 신고";
+  }
+  /* 만났어요 · 노쇼 신고: 누르자마자 막고, 실패하면 푼다 */
+  async function finishAppt(kind, doneMsg){
+    var appt = apptNow;
+    if(!appt || appt.check !== "pending" || apptBusy[appt.pid]) return;
+    apptBusy[appt.pid] = kind;
+    showApptBusy(appt.pid);
+    try{
+      await Store[kind](appt);
+    }catch(err){
+      delete apptBusy[appt.pid];
+      showApptBusy(appt.pid);
+      return toast(errText(err));
+    }
+    delete apptBusy[appt.pid];
+    recsChanged(appt);
+    toast(doneMsg);
+  }
+
+  /* 완료·노쇼·후기 뒤: 가진 값으로 열어 둔 화면을 바로 고치고, 뒤에서 다시 불러와 한 번 더 맞춘다.
+     화면을 새로 열지 않으므로 뒤로 가기 순서는 그대로다 */
+  var recSeq = 0, recJob = Promise.resolve();
+  function recsChanged(appt){
     renderAcct();
-    reloadAll();
+    if(!me) return;
+    var seq = ++recSeq;
+    patchAppt(appt);
+    redrawScreens();
+    renderFeed();
+    /* 앞의 불러오기가 나중에 끝나 새 값을 덮지 않게 차례로 한다 */
+    recJob = recJob.then(async function(){
+      await reloadAll();
+      if(seq !== recSeq || !me) return;
+      /* 불러오기에 실패하면 약속 목록이 빈다. 그때는 고쳐 둔 화면을 그대로 둔다 */
+      var fresh = findApptById(appt.pid);
+      if(!fresh) return;
+      if(apptNow && String(apptNow.pid) === String(appt.pid)) apptNow.rec = fresh.rec;
+      await reloadScreens();
+    }).catch(function(){});
+  }
+  /* 끝난 약속 하나를 화면이 쓰는 목록에 모두 적는다. rec은 null(못 불러옴)일 수 있다 */
+  function patchAppt(appt){
+    var pid = String(appt.pid);
+    function prop(p){
+      if(String(p.id) === pid){
+        p.status = appt.check === "noshow" ? "noshow" : "completed";
+        p.reviewed = !!appt.reviewed;
+        p.noshowSide = appt.noshowSide;
+      }
+      if(!p.mine && (p.userId || p.by) === appt.otherId) p.rec = appt.rec;
+    }
+    function post(it){
+      if(it.mine) it.rec = me.rec;
+      else if((it.ownerId || it.owner) === appt.otherId) it.rec = appt.rec;
+    }
+    apptList.concat(apptNow || []).forEach(function(a){
+      if(String(a.pid) === pid){
+        a.check = appt.check; a.status = appt.status; a.reviewed = appt.reviewed; a.noshowSide = appt.noshowSide;
+      }
+      if(a.otherId === appt.otherId) a.rec = appt.rec;
+    });
+    Object.keys(propCache).forEach(function(k){ propCache[k].forEach(prop); });
+    sentList.forEach(prop);
+    if(mineNow) mineNow.sent.forEach(prop);
+    items.concat(detailNow || [], propsNow || []).forEach(post);
+  }
+  function redrawScreens(){
+    if(inStack("detailSheet") && detailNow) renderDetail(detailNow, true);
+    if(inStack("propsSheet") && propsNow) renderProps(propsNow, true);
+    if(inStack("mineSheet") && mineNow) drawMine(mineNow, true);
+    /* 끝난 약속을 보여 줄 때만. 약속 잡기·일정 변경 입력은 건드리지 않는다 */
+    if(inStack("apptSheet") && apptNow && apptNow.check !== "pending" && !$("apptConfirm") && !$("apptMoveConfirm")) drawAppt(apptNow, true);
+  }
+  async function reloadScreens(){
+    var d = detailNow, p = propsNow, m = mineNow, ids = [];
+    var showD = inStack("detailSheet") && d, showP = inStack("propsSheet") && p, showM = inStack("mineSheet") && m;
+    var newD = showD ? (await loadPost(d.id)) || d : null;
+    var newP = showP ? findPost(p.id) || p : null;
+    if(showD && newD.mine) ids.push(d.id);
+    if(showP) ids.push(p.id);
+    ids = uniq(ids);
+    for(var i = 0; i < ids.length; i++){
+      try{ propCache[ids[i]] = await Store.proposalsOf(ids[i]); }catch(e){}   /* 실패하면 전 목록을 둔다 */
+    }
+    var newM = showM ? await loadMine(m) : null;
+    /* 기다리는 동안 다른 글을 열었으면 그 화면은 건드리지 않는다 */
+    if(!me) return;
+    if(newD && detailNow === d) detailNow = newD;
+    if(newP && propsNow === p) propsNow = newP;
+    if(newM && mineNow === m) mineNow = newM;
+    redrawScreens();
   }
 
   function openApptConfirm(key){
@@ -6097,6 +6207,14 @@
   /* ---------------- 16. 후기 ---------------- */
   var reviewTarget = null;
 
+  var reviewBusy = {};   /* 보내는 중인 후기: pid -> true */
+  function showReviewBusy(pid){
+    var btn = $("reviewSend");
+    if(!btn || !reviewTarget || String(reviewTarget.appt.pid) !== String(pid)) return;
+    btn.disabled = !!reviewBusy[pid];
+    btn.textContent = reviewBusy[pid] ? "보내는 중…" : "후기 보내기";
+  }
+
   function openReview(appt){
     reviewTarget = { appt: appt, tags: [] };
     $("reviewBody").innerHTML = '' +
@@ -6114,6 +6232,7 @@
       '</div>' +
       '<button class="btn primary" id="reviewSend" type="button">후기 보내기</button>' +
       '';
+    showReviewBusy(appt.pid);
     openSheet("reviewSheet");
   }
 
@@ -6133,16 +6252,21 @@
       if(!reviewTarget.tags.length) return toast("하나 이상 골라 주세요");
       var appt = reviewTarget.appt;
       var tags = reviewTarget.tags.slice();
-      var btn = e.target.closest("#reviewSend");
-      btn.disabled = true; btn.textContent = "보내는 중…";
+      if(reviewBusy[appt.pid]) return;
+      reviewBusy[appt.pid] = true;
+      showReviewBusy(appt.pid);
       try{
         await Store.review(appt, tags.map(function(i){ return REVIEW_TAGS[i].text; }));
       }catch(err){
-        btn.disabled = false; btn.textContent = "후기 보내기";
+        delete reviewBusy[appt.pid];
+        showReviewBusy(appt.pid);
         return toast(errText(err));
       }
+      delete reviewBusy[appt.pid];
+      recsChanged(appt);
+      /* 기다리는 동안 다른 약속의 후기를 열었으면 그 화면은 건드리지 않는다 */
+      if(!reviewTarget || String(reviewTarget.appt.pid) !== String(appt.pid)) return;
       reviewTarget = null;
-      recsChanged();
       var chosen = tags.map(function(i){ return REVIEW_TAGS[i].text; }).join(" · ");
 
       $("reviewBody").innerHTML = '' +
@@ -6736,6 +6860,15 @@
       right + '</div>';
   }
 
+  var mineNow = null;     /* 내 나눔에 그려 둔 { mine, sent, threads } */
+  /* 못 불러온 칸은 before(이미 그려 둔 값)가 있으면 그것을, 없으면 빈 목록을 쓴다 */
+  async function loadMine(before){
+    var d = Object.assign({ mine:[], sent:sentList, threads:[] }, before);
+    try{ d.mine = await Store.myPosts(); }catch(e){}
+    try{ d.threads = await Chat.threads(); }catch(e){}
+    try{ d.sent = await Store.myProposals(); }catch(e){}
+    return d;
+  }
   async function renderMine(){
     if(!me){
       $("mineBody").innerHTML =
@@ -6748,11 +6881,15 @@
       return;
     }
 
-    var mine, sent = sentList, appts = apptList, threads = [];
-    try{ mine = await Store.myPosts(); }catch(e){ mine = []; }
-    try{ threads = await Chat.threads(); }catch(e){ threads = []; }
+    var data = await loadMine();
+    if(!me) return;
+    drawMine(data);
+    openSheet("mineSheet");
+  }
+  function drawMine(data, redraw){
+    mineNow = data;
+    var mine = data.mine, sent = data.sent, threads = data.threads, appts = apptList;
     chatThreads = threads;
-    try{ sent = await Store.myProposals(); }catch(e){ sent = sentList; }
 
     var shiny = dbMode === "live"
       ? '<span class="dbchip live">실시간 공유</span>'
@@ -6827,14 +6964,13 @@
 
     html += '<div style="height:16px"></div><button class="btn primary" id="mineWrite" type="button">새 나눔 올리기</button>';
 
-    $("mineBody").innerHTML = html;
+    if(!setBody($("mineBody"), html, redraw)) return;
     $("mineWrite").addEventListener("click", function(){
       if(editingId) resetWriteForm();
       if(stopIfBlocked()) return;
       closeSheet($("mineSheet"), true);
       setTimeout(function(){ openSheet("writeSheet"); }, 60);
     });
-    openSheet("mineSheet");
   }
 
   document.querySelector('[data-nav="mine"]').addEventListener("click", renderMine);
